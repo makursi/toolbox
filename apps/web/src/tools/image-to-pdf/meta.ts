@@ -4,7 +4,7 @@ import type { ToolMeta } from "@/tools/types";
  * The Tool Registry entry for this Tool — see `apps/web/src/tools/registry.ts`.
  *
  * The description states the capability only, because the "stays on your device"
- * promise is the footer's (`apps/web/docs/adding-a-tool.md`).
+ * promise belongs in the Tool's README (`apps/web/docs/adding-a-tool.md`).
  *
  * The cover is the owner's illustration of the site's mark character, cropped to
  * 4:3 here and not re-licensed by being here
