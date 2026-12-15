@@ -276,7 +276,9 @@
   `py="md"`、`Container size="md"`、`--mantine-color-default-border`，后者解析出来正是
   `--site-hairline`，所以发丝线是搬家而不是重新挑色）。**这条「不吸顶」是站点外壳的规则，不是「任何行都不许吸顶」**：一条每次击键都要用的工具行可以把自己钉在视口顶端（rich-text-editor 的画布上方那一行，#252），只要它不盖住正在写的字——那是三个固定浮层把行的下沿当作视口上沿、光标由
   `scroll-padding-top` 留在行下面换来的；页头没有这个需要，工具行有。
-- **页脚**（`src/components/site-footer/site-footer.tsx`）：发丝上边框加一行小字——**12px、1.4 行高、dimmed**，内容列同上，上下各 20px，与正文之间 32px。**它只说它所在那一页的真话**：默认是站点级的「本地运行」标记——bold 的
+- **页脚**（`src/components/site-footer/site-footer.tsx`）：发丝上边框加一行小字——**12px、1.4 行高、dimmed**，内容列同上，上下各 20px，与正文之间 32px。路由用
+  `usePathname`
+  在组件里读：布局拿不到 pathname，而它在路由的静态渲染时已经解析，所以第一次绘制就是正确的那一句。**它只说它所在那一页的真话**：默认是站点级的「本地运行」标记——bold 的
   `shield-check`
   字形（`icon-[ph--shield-check-bold]`，14px，与文字相距 6px，装饰性、`aria-hidden`）在前，后面是「本地运行」，没有边框、药丸或底色，页脚的边框、内距与对齐不变；富文本编辑器那一页只写它的例外（文档在本机，插入的图片上传到本站。）。例外只写在那一条路由上，不写进全站，理由见
   `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`。**不复述导航**（页头已经有一份），不放第二组链接，不放版权年份。它存在的理由是让每个页面都有结尾；它就只该做这一件事。

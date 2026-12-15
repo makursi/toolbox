@@ -120,7 +120,9 @@ URL, and the browser talks only to this site.
   The two READMEs say it once for the site, because a reader who learns it from
   a Tool page after believing the opening sentence has been lied to. The Tool's
   `rules.md` owns the upload block's vocabulary and the sentences its refusal
-  shows.
+  shows. _Update (2026-12-15, #339):_ the default footer is now the `本地运行`
+  mark rather than the promise sentence; the editor's page keeps its exception
+  above and the two READMEs carry the promise.
 - **The App now has a server layer, and its shape is the rule.** It returns
   minimal data (a pathname and a content type, never an SDK object), states its
   authorisation as the origin check and the content checks, and holds the

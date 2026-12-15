@@ -30,7 +30,7 @@ import {
  * `apps/web/docs/design/components.md` forbids, and each sentence names its own case.
  */
 describe("the history reasons", () => {
-  it("says which history step is missing, per control", () => {
+  it("says what to do before each history control", () => {
     expect(HISTORY_DISABLED_REASON.undo).toBe("先做一步修改。");
     expect(HISTORY_DISABLED_REASON.redo).toBe("先撤销一步。");
     expect(HISTORY_DISABLED_REASON.undo).not.toBe(HISTORY_DISABLED_REASON.redo);
