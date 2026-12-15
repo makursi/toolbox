@@ -17,7 +17,6 @@ import {
   downloadLabel,
   emptyPages,
   noImagesHint,
-  onDevicePromise,
   pagesHeading,
   pickLabel,
   progressText,
@@ -188,10 +187,6 @@ export function ImageToPdf() {
               >
                 {pickLabel}
               </Button>
-
-              <p className="drag-hint text-sm leading-[1.45] text-muted-foreground">
-                也可以把文件拖到这里
-              </p>
             </div>
           ) : (
             <>
@@ -226,8 +221,6 @@ export function ImageToPdf() {
             type="file"
           />
         </div>
-
-        <p className="mt-2.5 text-xs leading-[1.4] text-muted-foreground">{onDevicePromise}</p>
 
         {/*
           The refused files, in the site's existing rejection box. One sentence

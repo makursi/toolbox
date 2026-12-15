@@ -9,8 +9,8 @@
 
 /** Why the batch cannot start, or `null` when the Convert button is live. */
 export function convertHint(files: number, targets: number): string | null {
-  if (files === 0) return "先添加文件。";
-  if (targets === 0) return "至少选择一个目标格式。";
+  if (files === 0) return "添加文件。";
+  if (targets === 0) return "选择至少一个目标格式。";
 
   return null;
 }

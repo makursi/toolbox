@@ -116,15 +116,15 @@ test.describe("the way out of a disabled control", () => {
 
     // Nothing added yet.
     await expect(page.getByRole("button", { name: "转换", exact: true })).toBeDisabled();
-    await expect(page.getByText("先添加文件。")).toBeVisible();
+    await expect(page.getByText("添加文件。")).toBeVisible();
 
     await queueFiles(page, [await transparentPng(page.context())]);
     await expect(page.getByRole("button", { name: "转换 1 个文件" })).toBeEnabled();
-    await expect(page.getByText("先添加文件。")).toHaveCount(0);
+    await expect(page.getByText("添加文件。")).toHaveCount(0);
 
     // WebP is the target a fresh page already has; with it off there are none.
     await toggleFormat(page, STARTS_ON);
     await expect(page.getByRole("button", { name: "转换 1 个文件" })).toBeDisabled();
-    await expect(page.getByText("至少选择一个目标格式。")).toBeVisible();
+    await expect(page.getByText("选择至少一个目标格式。")).toBeVisible();
   });
 });

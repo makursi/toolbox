@@ -55,7 +55,7 @@
 - 结果行在任何时候都渲染：列表为空时它是唯一说明「还缺哪一步」的地方，有结果时它是下载入口。运行中它在 390px 下同时装得下
   `转换`、`取消` 与进度条（窄屏两个动作各占满一行，见
   `apps/web/docs/design/layout.md`）。
-- 返回首页、标题、描述与 `metadata` 是站点级 `ToolPage`
+- 返回首页、标题与 `metadata` 是站点级 `ToolPage`
   外壳的（`src/components/tool-page/`），不在本文件职权内。
 
 ## 量具
@@ -119,8 +119,8 @@
   `font-semibold`、再加一个表面色（vendored 变体自带的
   `data-[state=on]:bg-accent`，本站的 accent 是 hover 表面而不是色相）。两套配色都成立；站点的颜色语义仍然只有错误。
 - **`原始尺寸` 的说明句**常驻在控件旁，不藏在 tooltip 里，原文在 `core/hints.ts`
-  的 `originalSizeHint`：原始尺寸是图片自己的像素尺寸（96 dpi，1 像素 =
-  0.75 磅），不是一种纸。措辞由单测 `core/__tests__/hints.test.ts` 盯住。
+  的 `originalSizeHint`：选「原始尺寸」按图片像素输出（96 dpi，1 像素 =
+  0.75 磅）。措辞由单测 `core/__tests__/hints.test.ts` 盯住。
 - 换纸就是换文档：经由 `core/invalidation.ts`
   的失效规则，清掉下载与运行状态、重新武装
   `转换`，不弹横幅、不写错误句。生成中控件禁用，避免一份按旧纸写出的文件配着新纸的预览出现。

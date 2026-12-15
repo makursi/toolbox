@@ -203,19 +203,8 @@ export function ImageConverter() {
                 ref={fileInput}
                 type="file"
               />
-              {/* Hidden where there is no pointer to drag with: see `.drag-hint`. */}
-              <p className="drag-hint text-sm leading-[1.45] text-muted-foreground">
-                也可以把文件拖到这里
-              </p>
             </div>
           </div>
-
-          {/* The promise belongs at the point of action, not under the title: this
-              is where someone decides whether to hand over a file. The capability
-              and the list of formats are one line up, in the description. */}
-          <p className="mt-2.5 text-xs leading-[1.4] text-muted-foreground">
-            文件不会上传，全程只在这个标签页里完成。
-          </p>
         </div>
 
         {/*
@@ -272,14 +261,10 @@ export function ImageConverter() {
       </section>
 
       <section>
-        {/* The second region this batch moved (#164): the heading, its one line of
-            copy, and the five format rows. Same anchor contract as `converter-add`. */}
+        {/* The second region this batch moved (#164): the heading and the five
+            format rows. Same anchor contract as `converter-add`. */}
         <div data-slot="converter-formats">
           <h2 className="text-[18px] leading-[1.45] font-semibold">2. 转换为</h2>
-
-          <p className="mt-2.5 text-xs leading-[1.4] text-muted-foreground">
-            每个格式按调好的默认质量编码；PNG 与 BMP 无损。
-          </p>
 
           <div className="mt-3 flex flex-col gap-4">
             {imageFormats.map((format) => {

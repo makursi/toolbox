@@ -51,7 +51,7 @@
   `text-muted-foreground` 正是 `tokens.test.ts` 按 AA 守着的 `dimmed` on
   `surface` 那一对；角标本身是 `aria-hidden`
   的，读屏不从它取信息。这也是 #306 唯一一处有意改画面的地方。
-- 返回首页、标题、描述与 `metadata` 是站点级 `ToolPage`
+- 返回首页、标题与 `metadata` 是站点级 `ToolPage`
   外壳的（`src/components/tool-page/`），不在本文件职权内。
 - **构图是定尺的盒子，脱离布局流**：预览框里那层 1280×720 的构图绝对定位于框内，框自己的高度只由
   `aspect-ratio`
@@ -77,8 +77,8 @@
 
 - **作用对象是背景图**，不是纯色：模糊/灰度对纯色无可见内容可处理，所以无背景图时控件禁用；「背景透明」打开时同样禁用（透明 PNG 没有承托，`backdropFilter`
   会退化为无效果）。
-- **背景图有两条进来的路，按指针分开**（#130）：有指针时是虚线的拖放区（拖进来，或按里面的按钮选文件），触屏上没有东西可拖，于是框与拖拽提示一起退场、文件按钮成为「添加文件」的全部并长到拇指尺寸。形状本身是站点规则（`apps/web/src/app/globals.css`
-  的 `.dropzone-touch-flat` / `.drag-hint` /
+- **背景图有两条进来的路，按指针分开**（#130）：有指针时是虚线的拖放区（拖进来，或按里面的按钮选文件），触屏上没有东西可拖，于是框退场、文件按钮成为「添加文件」的全部并长到拇指尺寸。形状本身是站点规则（`apps/web/src/app/globals.css`
+  的 `.dropzone-touch-flat` /
   `.add-files-button`，image-converter 的拖放区早就是这个做法），量具按
   `drop-zone-pointer` 两个方向都守；本工具只是不再借旧组件库的 `Dropzone` 画它。
 - **清除把背景连同后处理一起归零**：`清除` 只在有背景图时出现，按下后
@@ -123,7 +123,7 @@
   `core/hints.ts`；不引入 polyfill。
 - **系统字体列表是可搜索的下拉**（issue
   #78）：默认折叠，按子串、大小写不敏感过滤（规则在纯层 `core/fonts.ts` 的
-  `matchesFont`），未点「获取系统字体」前禁用，无匹配时显示「没有匹配的字体」。上传字体是另一条路径，不写进这个下拉的值。**#130 起这个下拉是注册表的
+  `matchesFont`），未点「获取系统字体」前禁用，无匹配时显示「换个关键词。」。上传字体是另一条路径，不写进这个下拉的值。**#130 起这个下拉是注册表的
   `Popover` + `Command`**：过滤仍然是本工具自己的
   `matchesFont`（`shouldFilter={false}`），折叠时那行是只读的触发器、弹出的列表里才是搜索框；形状与理由写在
   `apps/web/docs/design/components.md`。

@@ -24,10 +24,10 @@ second consumer exists.
 
 ## How a run works
 
-The page renders the ToolPage shell with the Tool's own title and description,
-and a live composition canvas. The state lives in five single-responsibility
-hooks — composition, export, icons, fonts, fit — and the composition itself is
-one component rendered by both the preview and the off-screen export, so "the
+The page renders the ToolPage shell with the Tool's own title, and a live
+composition canvas. The state lives in five single-responsibility hooks —
+composition, export, icons, fonts, fit — and the composition itself is one
+component rendered by both the preview and the off-screen export, so "the
 preview and the export are the same composition" holds by construction. The
 rendering engine is SnapDOM (`@zumer/snapdom`); the three engine experiments
 (blob: backgrounds, data fonts under the CSP, backdrop-filter capture) are
@@ -55,8 +55,8 @@ both schemes.
 
 ## Manual QA checklist
 
-- [ ] The route renders the ToolPage shell with the Tool's own heading and
-      description, and a 16:9 canvas frame with the ratio badge.
+- [ ] The route renders the ToolPage shell with the Tool's own heading and a
+      16:9 canvas frame with the ratio badge.
 - [ ] The homepage shows the Tool as the second entry, in the grid (two columns
       from `sm` up; one cell is one Tool).
 - [ ] The page makes no outbound request and prints nothing to the console (the
@@ -123,10 +123,9 @@ both schemes.
 - [ ] A font over 20 MB is refused with its size named; an unreadable font
       shows 「这个字体文件无法载入。」.
 - [ ] 获取系统字体: where Local Font Access exists, picking a family applies it;
-      elsewhere it shows 「此浏览器不支持读取系统字体。」 — a hint, not a dead
-      control.
+      elsewhere it shows 「换用 Chrome 或 Edge。」 — a hint, not a dead control.
 - [ ] 系统字体列表是一个可搜索的下拉（#78）：默认折叠，输入关键字按子串、大小写不敏感过滤（`ya`
-      命中 `Yatra`），无匹配时显示「没有匹配的字体」，选中即收起并应用。
+      命中 `Yatra`），无匹配时显示「换个关键词。」，选中即收起并应用。
 - [ ] 下拉在点「获取系统字体」之前是禁用态（占位文案「先获取系统字体」）；上传字体不写进下拉的值，两条路径互不干扰。
 - [ ] The typography promise in the README and `rules.md` matches behaviour: the
       exported glyphs depend on the machine that drew them.

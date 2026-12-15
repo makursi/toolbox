@@ -372,7 +372,7 @@ test.describe("the cover generator", () => {
     // A disabled control says which step is missing (`apps/web/docs/design/components.md`),
     // in the panel's own words rather than in a tooltip — one line at the editor
     // column's 320px, which the wording was shortened to fit.
-    await expect(page.getByText("还没读取系统字体，先按「获取系统字体」。")).toBeVisible();
+    await expect(page.getByText("先按「获取系统字体」。")).toBeVisible();
 
     await page.getByRole("button", { name: "获取系统字体" }).click();
     await expect(picker).toBeEnabled();
@@ -391,9 +391,9 @@ test.describe("the cover generator", () => {
 
     // A query that matches nothing is what makes the filter decisive: with the
     // filtering deleted, the whole list would still be rendered and the Tool's own
-    // 「没有匹配的字体」 would never appear.
+    // 「换个关键词。」 would never appear.
     await search.fill("zzzz");
-    await expect(page.getByText("没有匹配的字体")).toBeVisible();
+    await expect(page.getByText("换个关键词。")).toBeVisible();
 
     // A query that matches something leaves only names carrying it — and fewer of
     // them than the full list. The query is the first family's own prefix, so it
@@ -428,7 +428,7 @@ test.describe("the cover generator", () => {
     await expect(page.getByRole("button", { name: "image", exact: true })).toBeVisible();
 
     await search.fill("zzzzzz");
-    await expect(page.getByText("没有匹配的图标。")).toBeVisible();
+    await expect(page.getByText("换个关键词。")).toBeVisible();
     await expect(page.getByRole("button", { name: "image", exact: true })).toHaveCount(0);
   });
 

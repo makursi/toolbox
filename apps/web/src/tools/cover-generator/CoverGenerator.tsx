@@ -344,17 +344,17 @@ export function CoverGenerator() {
                 iconResults.length === 0 && (
                   // The search's own empty state, so it moves with the search field
                   // rather than with the grid the icon picker takes.
-                  <p className="text-sm text-muted-foreground">没有匹配的图标。</p>
+                  <p className="text-sm text-muted-foreground">换个关键词。</p>
                 )}
 
               <hr className="border-t border-[var(--site-hairline)]" />
               {/* The background image, in the shape the Image Converter's drop zone
                   already uses (`apps/web/src/app/globals.css`): the dashed box is the
                   drop target while there is a pointer to drag with, and on a touch
-                  pointer the box goes — `.dropzone-touch-flat` and `.drag-hint` are
-                  the site's own rules for exactly that, written before this page had
-                  a drop zone of its own — which leaves the file button inside it as
-                  the whole of "add files", grown to a thumb target. */}
+                  pointer the box goes — `.dropzone-touch-flat` is the site's own rule
+                  for exactly that, written before this page had a drop zone of its
+                  own — which leaves the file button inside it as the whole of "add
+                  files", grown to a thumb target. */}
               <div
                 className="cover-dropzone dropzone-touch-flat flex flex-col gap-3 rounded-lg border border-dashed border-input p-4"
                 onDragOver={(event) => event.preventDefault()}
@@ -363,9 +363,6 @@ export function CoverGenerator() {
                   void uploadBackground(event.dataTransfer.files[0] ?? null);
                 }}
               >
-                <p className="drag-hint text-center text-sm text-muted-foreground">
-                  拖拽背景图到此处，或用下面的按钮选择
-                </p>
                 {/* The element `touch-targets.mjs` takes the file in, declared by
                     this hook class rather than by the outgoing library's markup
                     (`apps/web/docs/design/components.md`). */}
@@ -477,7 +474,7 @@ export function CoverGenerator() {
                         value={fontQuery}
                       />
                       <CommandList>
-                        <CommandEmpty>没有匹配的字体</CommandEmpty>
+                        <CommandEmpty>换个关键词。</CommandEmpty>
                         {filteredFonts.map((family) => (
                           <CommandItem
                             key={family}

@@ -41,7 +41,7 @@ import { EditorToolbar } from "./toolbar/toolbar";
 
 /** What an empty document says, in the words a visitor reads. */
 const TITLE_PLACEHOLDER = "无标题";
-const BODY_PLACEHOLDER = "开始写吧，输入 `/` 插入内容";
+const BODY_PLACEHOLDER = "输入 `/` 插入内容";
 
 /** The accessible name of the editing surface; the gate finds the editor by it. */
 const EDITOR_LABEL = "文档内容";
@@ -327,8 +327,8 @@ function EditorSurface({
         /*
          * One placeholder function, two sentences tied to two positions: the first
          * block when it is the empty title heading, and the document's own first body
-         * block. An empty line the visitor made with Enter is not a place to say
-         * "start writing" again.
+         * block. An empty line the visitor made with Enter is not a place to show
+         * the placeholder again.
          */
         placeholder: ({ editor: current, node, pos }) => {
           if (pos === 0 && node.type.name === "heading") return TITLE_PLACEHOLDER;
