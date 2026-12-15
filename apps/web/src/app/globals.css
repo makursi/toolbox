@@ -206,10 +206,6 @@ input[type="range"].touch-target::after {
  * with the button growing to a thumb target (`apps/web/docs/design/components.md`).
  */
 @media (hover: none) {
-  .drag-hint {
-    display: none;
-  }
-
   .dropzone-touch-flat {
     background-color: transparent;
     border: 0;
