@@ -1298,7 +1298,8 @@
          插入、旧的拒绝句位置、旧的「Markdown 内联图片」与旧的绝对零外发写——#276 的门禁一落地，它们就该跟着改。**2026-12-02 复核补记**：①已落地——`src/lib/site.ts`
          的 `siteDescription`
          现在只描述站点（「一批单一用途的浏览器小工具。打开就能用。」），前门不再复述文件承诺，承诺留给页脚按页说（`copy.md`
-         的「同一个承诺在一页里只说一次」）；②③④未动，仍是上面的状态。
+         的「同一个承诺在一页里只说一次」）；②③④未动，仍是上面的状态。（2026-12-15：`#339`
+         已重拍首页截图并移除首页描述。）
          **#305 与 #306 的证据（并发指纹与门禁的 axe 检查；2026-12-10；spec
          #302）**：**#305**
          同一份构建的两份并发抓取彼此逐字节相同，也与改动前的串行抓取相同——SHA-256
@@ -1346,7 +1347,29 @@ store `toolbox-blob`（`store_p2icDa4rZJiZIdyT`，region
 以上两列的网格。这里只留改的时候要守的形状规则——有几个内容就几个格子，不要为了凑行留空格子。6.
 **工具页**（所属：image-converter
 · 内容：页面结构与输出设置定稿 · 时间：2026-09-18，#30）**：这条记的是 image-converter 自己的页面结构**——三个步骤保持可见（添加图片 / 转换为 / 下载）、页面上没有任何东西折叠、没有输出设置。它是**工具级规则**，正身现在在
-`apps/web/src/tools/image-converter/rules.md`；站点级外壳（返回首页、标题、描述、metadata）由
+`apps/web/src/tools/image-converter/rules.md`；站点级外壳（返回首页、标题、metadata）由
 `src/components/tool-page/` 提供，见本站 `design.md`
 的路由表。输出设置不要再加回来，理由见
 `docs/adr/0010-no-output-settings.md`（含它的作用域声明与更新段）。
+
+**#339 的验证（安静站点文案；2026-12-15）**：**产品面**：首页不再显示一句站点描述，工具页不再渲染
+`ToolMeta.description`（卡片、页面 metadata 与分享卡片仍保留）；默认页脚改为 bold 的
+`shield-check`
+字形加「本地运行」（14px、6px、`aria-hidden`），富文本编辑器页脚保留「文档在本机，插入的图片上传到本站。」；四个 Tool 删掉动作点承诺、格式说明与三处拖拽提示，保留的提示按 #339 的表逐字改成指令句；编辑器正文占位符改为「输入
+`/` 插入内容」，历史与块菜单的禁用理由改短。**规则与文档**：根
+`AGENTS.md`、`apps/web/docs/design/copy.md`（含例子）与 `checklist.md`
+写入文案规则；`components.md`、`typography.md`、`adding-a-tool.md`、`design.md`、工具
+`rules.md`/README/`qa-checklist.md`、两份 ADR 的更新段与设计笔记跟着改；README 的首页截图从生产构建在 1440×914 重拍（253,840 字节），两张 alt 一起改。**验证**：`pnpm gate --full`
+**17 步全绿**（fmt:check，readme，docs 与 manifest，comment-pointers，instrument-comments，primitive-comments，banned-calls 及各自证伪，lint
+0 warning / 0 error，typecheck，Vitest **726 passed / 77 文件**，build
+**14 路由**，Playwright **177 passed**）；`touch-targets` **ALL
+PASS**（4783 行），`--falsify` **ALL
+FALSIFIED**（229 行）。**本地指纹（不是门禁）**：`main`
+的 before 与整合树的 after 比对 **115 处差异**（60 text、50 outline、5 full-page
+outline），全部落在首页、工具页与 404 的文案与随之变化的盒子，computed
+styles 全等。**量具的连带修复**：删掉三处 `.drag-hint` 后，`drop-zone-pointer`
+改读框与文件按钮的高度；移除工具页描述使斜杠菜单停在分数像素、其 44px 行读 41，`slash`
+钩子现在先按分数临时 `translate`
+菜单到整像素再走行并恢复——没有新增 Claim。**一次照实记的 flake**：文案切片的第一次 Playwright 全量跑里，图片宽度组的
+`aria-checked`
+没有跟着 Enter 走（1/152）；单跑和复跑都绿，最终 gate 的 177 条也全绿。
