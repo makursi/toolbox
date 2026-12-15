@@ -130,7 +130,7 @@ export const CLAIMS = [
       const leaked = ctx.page.sections
         .filter((other) => other.tab !== ctx.section.tab)
         .flatMap((other) => other.controls)
-        .filter((name) => measured.controls.some((control) => control.label.includes(name)));
+        .filter((name) => measured.controls.some((control) => control.label === name));
       return [
         {
           ok: leaked.length === 0,
@@ -465,8 +465,8 @@ export const CLAIMS = [
       const boxDrawn = drop.borderStyle === "dashed";
 
       const ok = touch
-        ? boxGone && (drop.inputHeight ?? 0) >= 50
-        : boxDrawn && (drop.inputHeight ?? 0) >= 44;
+        ? boxGone && (drop.buttonHeight ?? 0) >= 50
+        : boxDrawn && (drop.buttonHeight ?? 0) >= 44;
       return [
         {
           ok,
@@ -474,7 +474,7 @@ export const CLAIMS = [
             touch
               ? 'the browser reports no hover, and the box is gone, leaving the file button as the whole of "add files"'
               : "with a pointer the drop zone still draws its dashed box"
-          } — border ${drop.borderWidth} ${drop.borderStyle}, file button ${drop.inputHeight}px`,
+          } — border ${drop.borderWidth} ${drop.borderStyle}, file button ${drop.buttonHeight}px`,
         },
       ];
     },

@@ -61,19 +61,86 @@ import { readAsDataUrl } from "./read-data-url";
  * filename field carries (`apps/web/docs/design/components.md`).
  */
 function Field({
+  align = "start",
   children,
   htmlFor,
   label,
 }: {
+  align?: "start" | "center";
   children: ReactNode;
   htmlFor: string;
   label: string;
 }) {
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={htmlFor}>{label}</Label>
+    <div className={`flex flex-col gap-2 ${align === "center" ? "items-center" : ""}`}>
+      <Label className={align === "center" ? "text-center" : undefined} htmlFor={htmlFor}>
+        {label}
+      </Label>
       {children}
     </div>
+  );
+}
+
+/**
+ * One upload row: the visible button opens the `sr-only` input that takes the
+ * file, and that input keeps the field label as its name
+ * (`apps/web/docs/design/components.md`).
+ */
+function UploadField({
+  accept,
+  buttonClassName,
+  centered = false,
+  fileName,
+  id,
+  inputClassName,
+  label,
+  onPick,
+  pickLabel,
+}: {
+  accept: string;
+  buttonClassName?: string;
+  centered?: boolean;
+  fileName: string | null;
+  id: string;
+  inputClassName?: string;
+  label: string;
+  onPick: (file: File | null) => void | Promise<void>;
+  pickLabel: string;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  return (
+    <Field align={centered ? "center" : "start"} htmlFor={id} label={label}>
+      <PrimitiveButton
+        className={`cover-field touch-target h-11 w-full ${buttonClassName ?? ""}`}
+        onClick={() => inputRef.current?.click()}
+        type="button"
+        variant="outline"
+      >
+        {pickLabel}
+      </PrimitiveButton>
+      <input
+        accept={accept}
+        className={`sr-only ${inputClassName ?? ""}`}
+        id={id}
+        onChange={(event) => {
+          const picked = event.currentTarget.files?.[0] ?? null;
+          // Clearing the value lets the same file fire a second pick.
+          event.currentTarget.value = "";
+          void onPick(picked);
+        }}
+        ref={inputRef}
+        type="file"
+      />
+      {fileName !== null && (
+        <p
+          className={`w-full truncate text-sm text-muted-foreground ${
+            centered ? "text-center" : ""
+          }`}
+        >
+          {fileName}
+        </p>
+      )}
+    </Field>
   );
 }
 
@@ -112,22 +179,48 @@ export function CoverGenerator() {
   const [fontPickerOpen, setFontPickerOpen] = useState(false);
   const [fontQuery, setFontQuery] = useState("");
   const fontSearchRef = useRef<HTMLInputElement | null>(null);
+  const [iconFileName, setIconFileName] = useState<string | null>(null);
+  const [backgroundFileName, setBackgroundFileName] = useState<string | null>(null);
+  const [fontFileName, setFontFileName] = useState<string | null>(null);
   const chosenFont =
     composition.fontFamily !== null && sysFonts.includes(composition.fontFamily)
       ? composition.fontFamily
       : null;
   const filteredFonts = sysFonts.filter((family) => matchesFont(family, fontQuery));
 
-  async function uploadIcon(file: File | null) {
-    if (file === null) return;
+  async function uploadIcon(file: File | null): Promise<boolean> {
+    if (file === null) return false;
     const url = await readAsDataUrl(file);
     set({ icon: { source: "upload", url } });
     setIconQuery("");
+    return true;
   }
 
-  async function onUploadFont(file: File | null) {
+  async function pickIcon(file: File | null) {
+    if (file === null) return;
+    if (await uploadIcon(file)) setIconFileName(file.name);
+  }
+
+  async function pickBackground(file: File | null) {
+    if (file === null) return;
+    if (await uploadBackground(file)) setBackgroundFileName(file.name);
+  }
+
+  async function onUploadFont(file: File | null): Promise<boolean> {
     const family = await uploadFont(file);
-    if (family !== null) set({ fontFamily: family });
+    if (family === null) return false;
+    set({ fontFamily: family });
+    return true;
+  }
+
+  async function pickFont(file: File | null) {
+    if (file === null) return;
+    if (await onUploadFont(file)) setFontFileName(file.name);
+  }
+
+  function onClearBackground() {
+    clearBackground();
+    setBackgroundFileName(null);
   }
 
   return (
@@ -262,26 +355,14 @@ export function CoverGenerator() {
                   <Label htmlFor="cover-icon-background">图标背景</Label>
                 </div>
               </div>
-              {/* A file input is the registry's `Input` with `type="file"`, and the
-                  reason is #128's, applied to the second and third of them on this
-                  page: a file input is a replaced element, so it paints no `::after`
-                  and its 44px is its own `h-11` — the hit-area class on it is the
-                  Instrument's marker rather than an overlay. Its name comes from the
-                  `<label for>` `Field` draws. */}
-              <Field htmlFor="cover-icon-upload" label="上传图标">
-                <Input
-                  accept="image/*"
-                  className="cover-field touch-target h-11"
-                  id="cover-icon-upload"
-                  onChange={(event) => {
-                    void uploadIcon(event.currentTarget.files?.[0] ?? null);
-                    // Picking the same file again has to fire again: the input would
-                    // otherwise keep its value and report nothing.
-                    event.currentTarget.value = "";
-                  }}
-                  type="file"
-                />
-              </Field>
+              <UploadField
+                accept="image/*"
+                fileName={iconFileName}
+                id="cover-icon-upload"
+                label="上传图标"
+                onPick={pickIcon}
+                pickLabel="选择图标"
+              />
               {/* The search is a synchronous filter over the bundled icon index, so
                   there is no debounce to preserve here — what the ticket's sentence
                   protects is the *gate's* waiting discipline, and that is what the
@@ -323,7 +404,10 @@ export function CoverGenerator() {
                       <PrimitiveButton
                         className="cover-icon-option touch-target h-11 shrink-0 justify-start"
                         key={name}
-                        onClick={() => set({ icon: { source: "lucide", name } })}
+                        onClick={() => {
+                          set({ icon: { source: "lucide", name } });
+                          setIconFileName(null);
+                        }}
                         variant={selected ? "secondary" : "ghost"}
                       >
                         {resolved === undefined ? null : (
@@ -360,24 +444,23 @@ export function CoverGenerator() {
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => {
                   event.preventDefault();
-                  void uploadBackground(event.dataTransfer.files[0] ?? null);
+                  void pickBackground(event.dataTransfer.files[0] ?? null);
                 }}
               >
-                {/* The element `touch-targets.mjs` takes the file in, declared by
-                    this hook class rather than by the outgoing library's markup
-                    (`apps/web/docs/design/components.md`). */}
-                <Field htmlFor="cover-background-image" label="背景图">
-                  <Input
-                    accept="image/*"
-                    className="add-files-button cover-background-input cover-field touch-target h-11"
-                    id="cover-background-image"
-                    onChange={(event) => {
-                      void uploadBackground(event.currentTarget.files?.[0] ?? null);
-                      event.currentTarget.value = "";
-                    }}
-                    type="file"
-                  />
-                </Field>
+                {/* The hidden input keeps `.cover-background-input`: the Instrument
+                    sets the file through it and the gate addresses it by that class
+                    (`apps/web/src/tools/cover-generator/rules.md`). */}
+                <UploadField
+                  accept="image/*"
+                  buttonClassName="add-files-button"
+                  centered
+                  fileName={backgroundFileName}
+                  id="cover-background-image"
+                  inputClassName="cover-background-input"
+                  label="背景图"
+                  onPick={pickBackground}
+                  pickLabel="选择图片"
+                />
               </div>
               {bgRefusal !== null && <p className="text-sm text-destructive">{bgRefusal}</p>}
               {composition.backgroundImage !== null && (
@@ -388,7 +471,7 @@ export function CoverGenerator() {
                    tab row already follows. */
                 <PrimitiveButton
                   className="touch-target h-11 self-start"
-                  onClick={clearBackground}
+                  onClick={onClearBackground}
                   variant="ghost"
                 >
                   清除
@@ -396,18 +479,14 @@ export function CoverGenerator() {
               )}
 
               <hr className="border-t border-[var(--site-hairline)]" />
-              <Field htmlFor="cover-font-upload" label="上传字体">
-                <Input
-                  accept=".woff2,.woff,.ttf,.otf"
-                  className="cover-field touch-target h-11"
-                  id="cover-font-upload"
-                  onChange={(event) => {
-                    void onUploadFont(event.currentTarget.files?.[0] ?? null);
-                    event.currentTarget.value = "";
-                  }}
-                  type="file"
-                />
-              </Field>
+              <UploadField
+                accept=".woff2,.woff,.ttf,.otf"
+                fileName={fontFileName}
+                id="cover-font-upload"
+                label="上传字体"
+                onPick={pickFont}
+                pickLabel="选择字体"
+              />
               {fontRefusal !== null && <p className="text-sm text-destructive">{fontRefusal}</p>}
               <PrimitiveButton
                 className="touch-target h-11 self-start"
@@ -481,6 +560,7 @@ export function CoverGenerator() {
                             onSelect={() => {
                               set({ fontFamily: family });
                               setFontPickerOpen(false);
+                              setFontFileName(null);
                             }}
                             value={family}
                           >

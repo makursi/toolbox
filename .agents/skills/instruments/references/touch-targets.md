@@ -397,12 +397,11 @@ about its box, and because the pane's width is where its height comes from.
 
 ### `DROPZONE`
 
-The background drop zone: its border, its drag hint, its file input's height and
-the pointer the page reports. The pointer comes from `matchMedia`, not from the
-pass's intent: a machine without a mouse answers `hover: none` on every pass,
-and the shape follows the environment (#130). The box's dashed border and the
-hint's `display` are drawn things, read directly rather than inferred from the
-button's size.
+The background drop zone: its border, its file button's height and the pointer
+the page reports. The pointer comes from `matchMedia`, not from the pass's
+intent: a machine without a mouse answers `hover: none` on every pass, and the
+shape follows the environment (#130). The box's dashed border and the button's
+height are drawn things, read directly rather than inferred from the other.
 
 ### `readOutgoing`
 

@@ -160,6 +160,59 @@ test.describe("the cover generator", () => {
   });
 
   /*
+   * #342: each upload row is a visible button over the hidden input its label
+   * names. Pressing the button opens the file chooser, and a pick is named under
+   * the control until 清除 takes the background's line with the background.
+   */
+  test("each upload button opens the file chooser, and a pick is named until 清除", async ({
+    page,
+  }) => {
+    await open(page, COVER_PATH);
+
+    const iconButton = page.getByRole("button", { name: "选择图标", exact: true });
+    await expect(iconButton).toBeVisible();
+    await expect(page.getByRole("button", { name: "选择图片", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "选择字体", exact: true })).toBeVisible();
+    await expect(page.getByLabel("上传图标", { exact: true })).toHaveAttribute("type", "file");
+    await expect(page.getByLabel("背景图", { exact: true })).toHaveAttribute("type", "file");
+    await expect(page.getByLabel("上传字体", { exact: true })).toHaveAttribute("type", "file");
+
+    await iconButton.focus();
+    await expect(iconButton).toBeFocused();
+    const icon = { ...(await solidPng(page.context(), "#00aa88")), name: "icon.png" };
+    const [iconChooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      iconButton.press("Enter"),
+    ]);
+    await iconChooser.setFiles(icon);
+    await expect(page.getByText("icon.png", { exact: true })).toBeVisible();
+
+    const background = { ...(await solidPng(page.context(), "#00aa88")), name: "background.png" };
+    const [backgroundChooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.getByRole("button", { name: "选择图片", exact: true }).click(),
+    ]);
+    await backgroundChooser.setFiles(background);
+    await expect(page.getByText("background.png", { exact: true })).toBeVisible();
+
+    const [fontChooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.getByRole("button", { name: "选择字体", exact: true }).click(),
+    ]);
+    await fontChooser.setFiles({
+      buffer: Buffer.from("not a font", "utf8"),
+      mimeType: "font/ttf",
+      name: "font.ttf",
+    });
+    await expect(page.getByText("这个字体文件无法载入。", { exact: true })).toBeVisible();
+    await expect(page.getByText("font.ttf", { exact: true })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "清除" }).click();
+    await expect(page.getByText("background.png", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("icon.png", { exact: true })).toBeVisible();
+  });
+
+  /*
    * #128: a switch's pointer behaviour, proved at coordinates rather than with the
    * keyboard.
    *

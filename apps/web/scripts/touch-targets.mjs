@@ -502,13 +502,13 @@ const LAYOUT = `(() => {
 const DROPZONE = `(() => {
   const box = document.querySelector('.cover-dropzone');
   if (box === null) return JSON.stringify({ missing: true });
-  const input = box.querySelector('.cover-background-input');
+  const button = box.querySelector('.add-files-button');
   const style = getComputedStyle(box);
   return JSON.stringify({
     borderStyle: style.borderTopStyle,
     borderWidth: style.borderTopWidth,
+    buttonHeight: button === null ? null : Math.round(button.getBoundingClientRect().height),
     hoverNone: matchMedia('(hover: none)').matches,
-    inputHeight: input === null ? null : Math.round(input.getBoundingClientRect().height),
   });
 })()`;
 
