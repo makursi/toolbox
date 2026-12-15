@@ -4,9 +4,8 @@
  * would be fetched and blocked by `connect-src 'self'` (the #61 finding in the
  * README).
  *
- * Shared by the background upload (in the composition hook) and the icon upload
- * (in the component), which is the one reason it lives at the Tool's root
- * rather than inside either.
+ * Shared by the Tool's uploads, which is the one reason it lives at the Tool's
+ * root rather than inside any one of them.
  */
 export function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {

@@ -28,6 +28,7 @@ named once; a row that names two trees is an area both settled.
 | 图像上传 / 上传块（读取路由）                              | `Image upload`                                   |
 | 封面与图片资源                                             | `Image assets`, `Asset processing`               |
 | 封面生成器的三处文件上传（形状、文案、反馈）               | `Cover uploads`                                  |
+| 封面生成器的字体（系统字体与上传字体）                     | `Cover fonts`                                    |
 | 图片转 PDF / 页面尺寸行（原始尺寸与结果行）                | `Image to PDF`                                   |
 | 量具的知识（注释、skill 与清单）                           | `The instruments' knowledge`                     |
 | 注释的规则（一句机制、知识的归处、指针可解析）             | `One mechanism per comment`                      |
@@ -2542,3 +2543,100 @@ is **#341**, and every branch sits inside a decision the repo has already taken.
 - **Writing the picked name into the composition.** It is view state of a
   control, not a field of the cover; the composition's hook has no reason to
   learn it.
+
+---
+
+# Cover fonts — why the two font routes missed the cover, and what each needs (2026-12-15)
+
+## The question
+
+The owner reported two defects after using the Cover Generator's fonts: a local
+system font — 851MkPOP — could not be used at all, and a font uploaded as a file
+appeared in the preview but not in the exported PNG. Asked to audit the font
+route end to end, the session found each defect at a different layer. A family
+name written bare into CSS is dropped when it is not a CSS identifier (851MkPOP
+leads with a digit). An uploaded face is registered only in the page's own font
+set, and the capture embeds a font only when it finds a CSS `@font-face` rule, a
+face it created itself, or a face passed to it explicitly. The same route
+carried a latent collision — an uploaded face's family, derived from the file
+name, can equal a system family — and a README experiment record that claimed
+the automatic embedding that does not happen. The tree settled over two rounds;
+its spec is **#346**.
+
+## Settled branches
+
+1. **The family reaches CSS quoted, always.** One pure helper in the Tool's core
+   emits the family as a quoted, escaped string; the composition keeps the bare
+   family; the helper is applied where the text style is built, in the preview
+   and the exported element alike. Quoting is unconditional rather than
+   conditional on the name looking unsafe: a system family named like a CSS
+   generic keyword is then that family, not the keyword.
+2. **No family is filtered out of the picker**, and none is marked CSS-safe:
+   with quoting, every family the browser reports is usable, so a list would
+   only be a second rule to maintain.
+3. **The uploaded face reaches the capture through the library's explicit font
+   option.** The preview keeps the page's font-set registration (the path that
+   works under the site's `font-src`), and the export hook receives the face
+   (family plus a data URL of the bytes) as a parameter and passes it in the
+   capture's `localFonts` option. No CSP change; no CSS `@font-face` rule
+   inserted into the page.
+4. **Uploaded families are internal, per upload.** Not derived from the file
+   name: the file name is the confirmation line already, and a derived family
+   can equal a system family (a page face then shadows the machine's) or a
+   previous upload. The name is shown nowhere; the 系统字体 picker's
+   chosen-value logic is unchanged.
+5. **The gate proves the export equality, not mere difference.** Exporting with
+   an uploaded font is byte-identical to exporting with the same font chosen
+   from the system list. A "differs from no font" test was rejected after a fact
+   made it toothless: in the broken build the uploaded-family export falls back
+   to the browser's default family while the no-font export uses the site stack,
+   so those two differ whether or not the bug is there. The test takes a regular
+   local face's bytes through the existing Local Font Access grant (no font
+   enters the repository) and picks a family whose rendering differs from the
+   browser's fallback for an unknown family, so the equality cannot hold by
+   coincidence.
+6. **The unit seam carries the quoting.** A pure helper and its Vitest tests
+   cover digit-leading, spaced, CJK, quoted and backslash names.
+7. **The records are corrected in the same change.** The README's experiment
+   record says the old evidence only showed that text was drawn, not which font
+   drew it, and that the face must be passed to the capture explicitly; the
+   Tool's rules record quoting, the internal family and the export route. No
+   site-level doc or CSP moves.
+
+## Open branches
+
+- **The uploaded face's descriptors stay at their defaults.** A face created
+  from bytes carries normal weight and style; a variable font's weight axis and
+  a bold-only file used at another weight are not exercised, and the gate's
+  equality relies on a regular local face for that reason.
+- **The README experiment record is corrected, not re-run as a new recorded
+  experiment.** The grilling's checks (CSS support, the capture's font option, a
+  machine font in the captured image) are evidence for this note; the README
+  keeps its experiment numbering and says what the old one could and could not
+  show.
+- **Whether the picker should name the uploaded family.** Unchanged: while an
+  upload is in force the picker shows its placeholder and the confirmation line
+  shows the file's name. Not asked for here.
+- **Whether the capture is given the uploaded face only while the composition
+  uses it or unconditionally.** The library embeds only the families the
+  captured subtree uses, so either wiring is correct; the implementation picks
+  the simpler.
+
+## Rejected branches, and why
+
+- **A CSS `@font-face` rule with a `data:` URL and `font-src 'self' data:` in
+  the site's CSP.** It would work, and it is the library's own embedding route,
+  but it loosens a site-level content security policy the page does not need
+  loosened, and it changes the preview path too.
+- **A capture-time injected `@font-face` style.** No CSP change and no option,
+  but the same fact (the face the page holds) is written twice, and the capture
+  would silently lose it again if its stylesheet scan changed.
+- **Keeping the file-name-derived family.** It exposes a system family to
+  shadowing, and lets a second upload with the same base name replace or compete
+  with the first.
+- **A list of CSS-safe families in the picker.** Filtering names to those the
+  old code could use is fixing the symptom in the UI; quoting makes every name
+  usable.
+- **Embedding system fonts too.** The capture already renders a machine family
+  chosen by name (verified with a system family against an unknown one), so
+  embedding their bytes would buy nothing.
