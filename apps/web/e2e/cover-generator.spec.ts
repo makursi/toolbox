@@ -396,22 +396,7 @@ test.describe("the cover generator", () => {
      * fifteen runs on 2026-10-06. Reading the page's own permission state separates the
      * two, and it is a check that can see its own subject.
      */
-    await context.grantPermissions(["local-fonts"]);
-    await open(page, COVER_PATH);
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          navigator.permissions
-            // The DOM lib's `PermissionName` union does not carry `local-fonts` yet —
-            // the browser does, and this reads it back — so the cast is the assertion
-            // the types force. Rule off for this line, with the reason, rather than a
-            // reading that no longer says what it read.
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the union lags the browser
-            .query({ name: "local-fonts" as PermissionName })
-            .then((status) => status.state),
-        ),
-      )
-      .toBe("granted");
+    await openWithLocalFonts(page, context);
 
     // Since #130 the picker is the registry's own searchable list: a read-only input
     // that opens a `Command` of filtered families. Its name is the `<label for>` the
@@ -425,14 +410,7 @@ test.describe("the cover generator", () => {
     // column's 320px, which the wording was shortened to fit.
     await expect(page.getByText("先按「获取系统字体」。")).toBeVisible();
 
-    await page.getByRole("button", { name: "获取系统字体" }).click();
-    await expect(picker).toBeEnabled();
-
-    // The trigger displays the choice; the field that gets typed into is the search
-    // inside the popover, and it takes the focus when the list opens.
-    await picker.click();
-    const search = page.getByPlaceholder("搜索字体");
-    await expect(search).toBeFocused();
+    const search = await openSystemFontPicker(page);
 
     // The dropdown opens with the whole list; the query is what decides what
     // survives it.
@@ -471,18 +449,7 @@ test.describe("the cover generator", () => {
     page,
     context,
   }) => {
-    await context.grantPermissions(["local-fonts"]);
-    await open(page, COVER_PATH);
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          navigator.permissions
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the union lags the browser
-            .query({ name: "local-fonts" as PermissionName })
-            .then((status) => status.state),
-        ),
-      )
-      .toBe("granted");
+    await openWithLocalFonts(page, context);
 
     const probe = "Cover 2026";
     const face = await readDistinctLocalFace(page, probe);
@@ -503,12 +470,8 @@ test.describe("the cover generator", () => {
     const uploaded = await downloadCover(page);
 
     await showSection(page, "内容");
-    await page.getByRole("button", { name: "获取系统字体" }).click();
     const picker = page.getByRole("combobox", { name: "系统字体" });
-    await expect(picker).toBeEnabled();
-    await picker.click();
-    const search = page.getByPlaceholder("搜索字体");
-    await expect(search).toBeFocused();
+    const search = await openSystemFontPicker(page);
     await search.fill(face.family);
     const option = page.getByRole("option", { name: face.family, exact: true });
     await expect(option).toBeVisible();
@@ -618,7 +581,6 @@ async function readPngHeader(stream: Readable) {
   };
 }
 
-/** The stream's bytes. */
 async function readBytes(stream: Readable): Promise<Buffer> {
   return new Promise<Buffer>((resolve, reject) => {
     const parts: Buffer[] = [];
@@ -628,7 +590,6 @@ async function readBytes(stream: Readable): Promise<Buffer> {
   });
 }
 
-/** Download the cover and return the PNG's full bytes. */
 async function downloadCover(page: Page): Promise<Buffer> {
   await showSection(page, "导出");
   const downloadPromise = page.waitForEvent("download");
@@ -638,9 +599,9 @@ async function downloadCover(page: Page): Promise<Buffer> {
 }
 
 /**
- * Pick a regular local face whose rendering of `probe` differs from an unknown
- * family's fallback, whose bare family the browser accepts unquoted so an old
- * build applies the system side too, and return its family and base64 bytes.
+ * Pick a regular local face whose quoted rendering of `probe` differs from the
+ * unknown-family fallback and whose unquoted family renders it identically, then
+ * return its family and base64 bytes.
  */
 async function readDistinctLocalFace(page: Page, probe: string) {
   return page.evaluate(async (text) => {
@@ -658,22 +619,24 @@ async function readDistinctLocalFace(page: Page, probe: string) {
     canvas.height = 140;
     const context = canvas.getContext("2d");
     if (context === null) throw new Error("No 2D context to compare fonts.");
-    const ink = (family: string) => {
+    const unknown = "__toolbox_probe_unknown_family__";
+    const ink = (font: string) => {
       context.clearRect(0, 0, canvas.width, canvas.height);
-      const escaped = family.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
-      context.font = `64px "${escaped}"`;
+      context.font = `64px "${unknown}"`;
+      context.font = font;
       context.fillStyle = "#000";
       context.fillText(text, 10, 100);
       return context.getImageData(0, 0, canvas.width, canvas.height).data;
     };
-    const fallback = ink("__toolbox_probe_unknown_family__");
+    const quoted = (family: string) =>
+      ink(`64px "${family.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`);
+    const fallback = quoted(unknown);
     for (const face of faces) {
       if (face.style !== "Regular") continue;
-      const style = document.createElement("span");
-      style.style.fontFamily = face.family;
-      if (style.style.fontFamily === "") continue;
-      const drawn = ink(face.family);
+      const drawn = quoted(face.family);
       if (!drawn.some((value, index) => value !== fallback[index])) continue;
+      const bare = ink(`64px ${face.family}`);
+      if (bare.some((value, index) => value !== drawn[index])) continue;
       const blob = await face.blob();
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -694,8 +657,39 @@ async function readDistinctLocalFace(page: Page, probe: string) {
       });
       return { family: face.family, base64 };
     }
-    throw new Error("No regular local font renders differently from the fallback.");
+    throw new Error(
+      "No regular local font renders the probe differently with both its quoted and unquoted family.",
+    );
   }, probe);
+}
+
+async function openWithLocalFonts(page: Page, context: BrowserContext) {
+  await context.grantPermissions(["local-fonts"]);
+  await open(page, COVER_PATH);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        navigator.permissions
+          // The DOM lib's `PermissionName` union does not carry `local-fonts` yet —
+          // the browser does, and this reads it back — so the cast is the assertion
+          // the types force. Rule off for this line, with the reason, rather than a
+          // reading that no longer says what it read.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the union lags the browser
+          .query({ name: "local-fonts" as PermissionName })
+          .then((status) => status.state),
+      ),
+    )
+    .toBe("granted");
+}
+
+async function openSystemFontPicker(page: Page) {
+  await page.getByRole("button", { name: "获取系统字体" }).click();
+  const picker = page.getByRole("combobox", { name: "系统字体" });
+  await expect(picker).toBeEnabled();
+  await picker.click();
+  const search = page.getByPlaceholder("搜索字体");
+  await expect(search).toBeFocused();
+  return search;
 }
 
 /**

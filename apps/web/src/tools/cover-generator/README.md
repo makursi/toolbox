@@ -15,7 +15,7 @@ rules.md                      this Tool's own rules — page structure, export s
 README.md                     this file: how it works, and what to check by hand
 core/                         pure, browser-free logic — the part `pnpm test` covers
 hooks/                        the Tool's React state, one hook per concern
-read-data-url.ts              the File → data: URL helper shared by the two uploads
+read-data-url.ts              the File → data: URL helper shared by the Tool's uploads
 ```
 
 The threshold for sharing code is ownership, not the number of consumers — see

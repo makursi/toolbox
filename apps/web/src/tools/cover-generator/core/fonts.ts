@@ -1,8 +1,3 @@
-/**
- * The fonts' pure rules: the case-insensitive substring match that filters the
- * Local Font Access list, and the quoted CSS value a family is written as.
- */
-
 /** An uploaded face the page holds: its internal family and the bytes as a data: URL. */
 export type UploadedFont = {
   family: string;
