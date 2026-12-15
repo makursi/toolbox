@@ -13,7 +13,7 @@ uploaded to this site's own store, so the exports still show them elsewhere
 The site is published as 马库斯的大书箱; the repository and its packages are
 `toolbox` and `@toolbox/*`.
 
-![The homepage: the site name, its one-line description, and one card per Tool](docs/assets/homepage.png)
+![The homepage: the site name, one card per Tool, and the 本地运行 footer](docs/assets/homepage.png)
 
 _The homepage._
 
