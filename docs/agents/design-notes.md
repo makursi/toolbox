@@ -30,6 +30,7 @@ named once; a row that names two trees is an area both settled.
 | 图片转 PDF / 页面尺寸行（原始尺寸与结果行）                | `Image to PDF`                                   |
 | 量具的知识（注释、skill 与清单）                           | `The instruments' knowledge`                     |
 | 注释的规则（一句机制、知识的归处、指针可解析）             | `One mechanism per comment`                      |
+| 首页 / 页脚 / 工具页文案（描述、承诺、小字）               | `Quiet site copy`                                |
 
 ---
 
@@ -2351,3 +2352,98 @@ decision record of its own. Until then the census is information.
 - **A comment-length check, a JSDoc generator, or JSDoc tags.** Each is a
   mechanism the repository does not have and no reader asked for; the shape rule
   is held by the skill and by review.
+
+---
+
+# Quiet site copy — Tool-page descriptions, the footer promise, and helper text (2026-12-15)
+
+## The question
+
+The owner wants the interface to stop talking: remove the homepage's one-line
+site description, replace the footer's long promise with 本地运行 plus one icon,
+and remove the one-line description from every Tool page while keeping it on the
+Tool Card. The same complaint reached the small print inside the Tools, and the
+owner asked for the empty-state, disabled-reason and word-meaning copy to be
+rewritten in a terse, imperative, non-conversational voice. The spec is issue
+**#339**.
+
+## Settled branches
+
+1. **The homepage keeps its metadata sentence, not its visible one.**
+   `siteDescription` stays the default metadata and share-card description; only
+   the paragraph under the site name is removed. No replacement tagline.
+2. **The footer is one site-level surface.** Every route that shows the default
+   footer gets the same mark: the bold Phosphor shield-check glyph,
+   then 本地运行, at 14px in a 6px gap, inline in the existing 12px/1.4 dimmed
+   line, with no pill or border, and the glyph hidden from assistive technology.
+3. **The editor page keeps its exception, in one sentence.**
+   文档在本机，插入的图片上传到本站。replaces the long exception; the badge
+   never appears there. ADR-0021's decision stands.
+4. **A Tool page shows no description.** The Tool page shell stops rendering
+   `ToolMeta.description`; the Tool Card keeps it, and the page metadata and
+   share card keep it. The Registry contract is unchanged.
+5. **The homepage header has no description.** The site name and the Tool Cards
+   are the homepage's content above the footer.
+6. **Tool-internal copy is split by function.** Delete the explanatory copy
+   (category A: action-point promises, section explanations, drag hints). Keep
+   word-meaning hints (B), empty states and disabled reasons (C), states, errors
+   and progress (D), and controls (E). B and C are rewritten under the new
+   voice; the approved table is in #339. The editor's body placeholder
+   becomes 输入 `/` 插入内容; the hidden undo, redo and block disabled reasons
+   are rewritten too; the title placeholder stays.
+7. **The copy rule is part of the agent context.** A sentence a visitor reads
+   stays as short as its one fact allows, uses the imperative where there is an
+   action, states the fact where there is none, and carries no conversational
+   filler. The rule lives in the owning copy design doc, with a pointer from the
+   always-loaded agent rules; the checklist names it.
+8. **The READMEs move with the homepage.** The homepage screenshot is
+   regenerated from a production build, and both alt texts describe the new
+   homepage.
+9. **The test seam is the existing browser gate.** One new site-shell spec on
+   the production build holds the shell copy; the existing Tool copy unit tests
+   are updated, not replaced; no new instrument claim. The owner confirmed this
+   seam.
+
+## Open branches
+
+None.
+
+## Rejected branches, and why
+
+- **Only the homepage gets the footer mark.** The footer is one site-level
+  surface and the old promise was site-wide. A second footer style would be a
+  second promise for the same site.
+- **The badge on every page, including the editor.** The editor page really
+  uploads inserted images. Replacing its exception with 本地运行 would make the
+  page lie; the exception stays on that route.
+- **Keeping the old footer sentence.** It is the long copy the owner asked to
+  remove, and it repeats the per-page promise.
+- **Removing the exception altogether.** The editor page would lie about the one
+  thing it does differently.
+- **Changing `siteDescription` and the share card with the homepage.** The owner
+  asked to remove the visible homepage line; metadata and share cards keep the
+  sentence that describes the site.
+- **Keeping the description on the Tool page.** The Tool Card is the one place
+  for the one-line description; repeating it under the title pushes the Tool
+  down.
+- **Deleting the functional feedback too.** Counts, progress, failures, saved
+  and upload states, and control labels are how a visitor knows what happened
+  and can act. Only the explanatory copy goes.
+- **Rewriting the kept helper copy in a conversational voice.** The empty
+  states, disabled reasons and word-meaning hint are the copy the owner asked to
+  make terse and imperative; the old 请, 吧 and full-sentence explanations were
+  the problem.
+- **Making every disabled reason an imperative.** Where the state has no action
+  (the top or bottom of the block list, a browser that cannot read fonts), the
+  sentence states the fact. The rule is imperative where an action exists.
+- **A new automated copy check.** The owner asked for the rule in the agent
+  context, not a mechanism. The rule is held by the agent context, the owning
+  copy doc, the checklist, and review.
+- **A badge or pill surface.** The footer is a quiet last line; a bordered pill
+  would pull more attention than the sentence it replaces.
+- **A longer editor exception that explains the exports.** The short sentence
+  says both facts the page needs: the document stays local and the pictures
+  upload. The export detail is not needed to make the page truthful.
+- **A new decision record.** Wording and information hierarchy are reversible
+  and sit inside existing decisions (ADR-0005, ADR-0021). The tree is recorded
+  here; the approved copy and the test seam are in #339.
