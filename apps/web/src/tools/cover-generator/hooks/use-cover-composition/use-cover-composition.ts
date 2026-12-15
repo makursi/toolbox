@@ -30,15 +30,16 @@ export function useCoverComposition() {
   const set = (patch: Partial<Composition>) =>
     setComposition((previous) => updateComposition(previous, patch));
 
-  async function uploadBackground(file: File | null) {
-    if (file === null) return;
+  async function uploadBackground(file: File | null): Promise<boolean> {
+    if (file === null) return false;
     if (backgroundTooBig(file.size)) {
       setBgRefusal(refuseBackgroundImage(file.size));
-      return;
+      return false;
     }
     const url = await readAsDataUrl(file);
     setBgRefusal(null);
     set({ backgroundImage: url });
+    return true;
   }
 
   function clearBackground() {

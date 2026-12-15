@@ -27,6 +27,7 @@ named once; a row that names two trees is an area both settled.
 | 图片、表格与图片面板                                       | `V2`                                             |
 | 图像上传 / 上传块（读取路由）                              | `Image upload`                                   |
 | 封面与图片资源                                             | `Image assets`, `Asset processing`               |
+| 封面生成器的三处文件上传（形状、文案、反馈）               | `Cover uploads`                                  |
 | 图片转 PDF / 页面尺寸行（原始尺寸与结果行）                | `Image to PDF`                                   |
 | 量具的知识（注释、skill 与清单）                           | `The instruments' knowledge`                     |
 | 注释的规则（一句机制、知识的归处、指针可解析）             | `One mechanism per comment`                      |
@@ -2447,3 +2448,97 @@ None.
 - **A new decision record.** Wording and information hierarchy are reversible
   and sit inside existing decisions (ADR-0005, ADR-0021). The tree is recorded
   here; the approved copy and the test seam are in #339.
+
+---
+
+# Cover uploads — how the three file controls are drawn, named and confirmed (2026-12-15)
+
+## The question
+
+The owner asked for three fixes on the Cover Generator's file uploads: the text
+inside 上传图标, 背景图 and 上传字体 — the browser's own
+"选择文件 未选择任何文件" — is not centered in its box and should be, that
+wording should become one phrase, and the 背景图 block's own text should be
+centered too. It read as styling. The first fact made it a shape decision: that
+sentence is the platform's, drawn inside `input[type=file]`, and no CSS changes
+what it says — so the wording can only change by not drawing the platform's
+control at all. The shape then decided the copy, the feedback after a pick, and
+what the hit-area instrument reads. The tree settled in three rounds; its spec
+is **#341**, and every branch sits inside a decision the repo has already taken.
+
+## Settled branches
+
+1. **The shape is #164's**: a real `<Button variant="outline">` whose text is
+   the action, plus an `sr-only` `<input type="file">` beside it. The input
+   keeps its id, so its name stays the `Field`'s `<label for>`; the button's
+   name is its own text. `w-full` and `h-11`, and `.cover-field` with
+   `.touch-target` moves from the input to the button.
+2. **The three buttons say different things** — 选择图标, 选择图片, 选择字体 —
+   and the middle one names the file it picks rather than the block it sits in
+   (选择背景图 would repeat the label above it). The session had
+   recommended 选择文件 three times; the owner took the differentiated wording,
+   and it is the better answer for one reason: #164's shape gives the button its
+   own name, so three buttons reading 选择文件 would be three indistinguishable
+   controls in the accessibility tree, while the label above each is attached to
+   the input and not to the button.
+3. **The 背景图 block's contents are one centered column** inside the dashed
+   box: its label and its button. The box stays the drag target, keeps
+   `.add-files-button` (50px with a finger), and 清除 stays outside it.
+4. **A pick is confirmed by a bare file name** under each control —
+   `text-sm text-muted-foreground`, truncated — present only while that block
+   holds a file, and removed with the background when 清除 resets it. The font
+   block shows the file name rather than the family because the family is
+   derived from that name (`use-cover-fonts.ts`), so a second string would be
+   the same fact written twice.
+5. **The instrument's reading follows the visible control.** `.cover-field` and
+   `.touch-target` move to the button; `.cover-background-input` stays on the
+   real input, which is the `fileInput` hook that sets a file through CDP, the
+   locator both gate specs use, and the node `drop-zone-pointer` used to
+   measure; that claim now reads `.add-files-button` (≥50 with a finger, ≥44
+   with a pointer) rather than a height it can no longer see. Instrument edits
+   go through the `instruments` skill.
+6. **The owning docs move in the same commit**: `components.md`'s #130 bullet (a
+   file input's 44px and its marker) and #164 bullet (which Tools carry the
+   button-plus-hidden-input shape), and the Tool's own `rules.md`. ADR-0018 is
+   untouched: this is a third use of the answer it recorded, not a new decision.
+7. **The gate gains the action the shape creates**: pressing each visible button
+   opens the file chooser, the claim `e2e/interaction.spec.ts` already carries
+   for image-converter. The two `setInputFiles` locators keep working as they
+   are, because `sr-only` leaves a real input that can be set.
+
+## Open branches
+
+- **The 系统字体 picker's placeholder is also 选择字体** once its list has
+  arrived. Left alone: the two controls carry their own labels above them
+  (上传字体and 系统字体) and no check reads that placeholder in its enabled
+  state. If a visitor ever confuses the two, the repair is the placeholder, not
+  the button.
+- **Each block now has two tab stops** — the button, then the hidden input.
+  #164's comment keeps the input focusable on purpose, for a screen reader's own
+  file-picking path, so it stays until a keyboard walk says the invisible stop
+  costs more than that path buys.
+
+## Rejected branches, and why
+
+- **CSS on the native input** — `::file-selector-button` grown to fill the box
+  and the host's text made transparent. It hides the chosen file's name with the
+  same rule, and it bets on the UA widget's internal layout; the `globals.css`
+  rules written for the platform restyle a range's own parts, they never erase
+  the platform's text.
+- **A `<label for>` as the control.** One tab stop and a visible focus ring
+  through `peer-focus-visible`, but it is a second upload shape on the page with
+  the most of them, and buying a focus ring that way means amending both
+  `components.md` and ADR-0018.
+- **Keeping the platform's file name as well.** It is the browser's own text
+  inside a control the page would no longer draw.
+- **The button's text becoming the file name.** Unbounded length in a 320px
+  column, and a control whose name changes with state — the reason Image to PDF
+  recorded for its own main button.
+- **Dropping the three labels.** The 背景图 block's settled shape keeps its
+  label inside the box, and the labels are what name the three `sr-only` inputs.
+- **A prefix on the confirmation line** (已选：…). One fact, one sentence, and
+  the site's file rows elsewhere show the name bare
+  (`apps/web/docs/design/copy.md`).
+- **Writing the picked name into the composition.** It is view state of a
+  control, not a field of the cover; the composition's hook has no reason to
+  learn it.

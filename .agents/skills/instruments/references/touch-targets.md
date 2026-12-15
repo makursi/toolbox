@@ -253,8 +253,9 @@ sniffer reads.
 
 How a control is named, in one place because two expressions need the exact same
 rule: `aria-label` first (an icon-only control has no text), the visible text
-otherwise. A name is matched as a **substring**, which lets one expected name
-cover the colour switch's two labels (切换到深色 / 浅色).
+otherwise. `named-controls` matches a name as a **substring**, which lets one
+expected name cover the colour switch's two labels (切换到深色 / 浅色);
+`section-isolation` compares a declared name with a control's **whole** label.
 
 ### `WALK` — the hit-area arithmetic
 
@@ -397,12 +398,11 @@ about its box, and because the pane's width is where its height comes from.
 
 ### `DROPZONE`
 
-The background drop zone: its border, its drag hint, its file input's height and
-the pointer the page reports. The pointer comes from `matchMedia`, not from the
-pass's intent: a machine without a mouse answers `hover: none` on every pass,
-and the shape follows the environment (#130). The box's dashed border and the
-hint's `display` are drawn things, read directly rather than inferred from the
-button's size.
+The background drop zone: its border, its file button's height and the pointer
+the page reports. The pointer comes from `matchMedia`, not from the pass's
+intent: a machine without a mouse answers `hover: none` on every pass, and the
+shape follows the environment (#130). The box's dashed border and the button's
+height are drawn things, read directly rather than inferred from the other.
 
 ### `readOutgoing`
 
