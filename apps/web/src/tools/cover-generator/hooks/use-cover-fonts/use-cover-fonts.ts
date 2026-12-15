@@ -1,20 +1,33 @@
 import { useState } from "react";
 
 import { fontUnreadable, refuseFontFile } from "@/tools/cover-generator/core/failures";
+import type { UploadedFont } from "@/tools/cover-generator/core/fonts";
 import { systemFontsDenied, systemFontsUnsupported } from "@/tools/cover-generator/core/hints";
 import { fontTooBig } from "@/tools/cover-generator/core/limits";
-import { sanitizeFileName } from "@/tools/cover-generator/core/naming";
+import { readAsDataUrl } from "@/tools/cover-generator/read-data-url";
 
 /** The one field of a Local Font Access read that this Tool uses. */
 type LocalFontRead = { family: string };
+
+let uploadCount = 0;
+
+/**
+ * An internal family no system font or earlier upload can claim; it carries no
+ * `__`, which SnapDOM splits descriptors on
+ * (`apps/web/src/tools/cover-generator/rules.md`).
+ */
+function nextUploadFamily(): string {
+  uploadCount += 1;
+  return `toolbox-cover-upload-${uploadCount}`;
+}
 
 /**
  * The fonts a visitor can put on the cover: an uploaded file, or a family from
  * the machine via Local Font Access.
  *
  * This hook is a read side: it loads a font into `document.fonts` and returns
- * the family to apply (uploaded) or the list of families to choose from
- * (system), and the component writes the choice back through the composition's
+ * the uploaded face or the list of families to choose from (system), and the
+ * component writes the choice back through the composition's
  * `set({ fontFamily })`. The refusal and hint sentences come from the pure
  * layer so their wording is test-held.
  */
@@ -24,11 +37,12 @@ export function useCoverFonts() {
   const [sysHint, setSysHint] = useState<string | null>(null);
 
   /**
-   * Upload a font: bytes → FontFace → document fonts. Returns the family to
-   * apply, or `null` when the file was refused or would not load (in both cases
-   * the refusal sentence is set here, not returned).
+   * Upload a font: bytes → FontFace → document fonts, keeping the bytes' data:
+   * URL for the export. Returns the face to apply, or `null` when the file was
+   * refused or would not load (in both cases the refusal sentence is set here,
+   * not returned).
    */
-  async function uploadFont(file: File | null): Promise<string | null> {
+  async function uploadFont(file: File | null): Promise<UploadedFont | null> {
     if (file === null) return null;
     if (fontTooBig(file.size)) {
       setFontRefusal(refuseFontFile(file.size));
@@ -37,11 +51,12 @@ export function useCoverFonts() {
     setFontRefusal(null);
     try {
       const bytes = await file.arrayBuffer();
-      const family = sanitizeFileName(file.name.replace(/\.[^.]+$/, "")) || "访客字体";
+      const dataUrl = await readAsDataUrl(file);
+      const family = nextUploadFamily();
       const face = new FontFace(family, bytes);
       await face.load();
       document.fonts.add(face);
-      return family;
+      return { family, dataUrl };
     } catch {
       // The browser's own parse error goes to the console only.
       setFontRefusal(fontUnreadable());

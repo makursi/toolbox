@@ -119,7 +119,8 @@ both schemes.
 
 ### Fonts (#58)
 
-- [ ] 上传字体 renders in preview and export (per experiment #57).
+- [ ] 上传字体 renders in preview and export; the export matches the same family
+      chosen from 系统字体 (guarded by the gate, #346).
 - [ ] A font over 20 MB is refused with its size named; an unreadable font
       shows 「这个字体文件无法载入。」.
 - [ ] 获取系统字体: where Local Font Access exists, picking a family applies it;
@@ -182,13 +183,13 @@ URL（`img-src 'self' blob: data:` 放行、无需 fetch），导出选项加
 `reconcile: true`
 消除 SnapDOM 的文字重排警告。e2e 门禁对全流程（含上传与导出）断言零 outbound + 零 console 噪音。
 
-**引擎实验 #57（2026-09-22，通过）**：`FontFace(ArrayBuffer)`
-注册的字体在 SnapDOM 的 SVG-as-image 序列化下正常光栅化。方法：无头 Chrome 对着
+**引擎实验 #57（2026-09-22 首测，2026-12-15 修正结论）**：`FontFace(ArrayBuffer)`
+注册的字体在页面内能正常渲染，但 SnapDOM 不会自动把它嵌进导出。首测方法：无头 Chrome 对着
 `next start` 的**生产构建**（CSP `font-src 'self'` 生效），字节来自同源
 `fetch()`
-的页内字体，注册后画「字形甲乙」再导出 PNG：采样最暗像素 17（字形已绘制）、`warnings: []`、零 console 噪音（CSP 没拦）。结论：字体上传走
-`File.arrayBuffer() → new FontFace → document.fonts.add` 即可，SnapDOM 的
-`embedFonts` 会把它内联进文件。两条引擎实验（#55、#57）均已闭合。
+的页内字体，注册后画「字形甲乙」再导出 PNG：采样最暗像素 17（字形已绘制）、`warnings: []`、零 console 噪音（CSP 没拦）。那次采样只证明文字被画出来了，没有证明是哪个字体画的；页面字体集里的面不在 SnapDOM 的嵌入来源里（它只认 CSS
+`@font-face`、它自己创建的面，或显式传入的 `localFonts`），所以「`embedFonts`
+会把它内联进文件」的结论不成立。上传字体的面必须在导出时显式传给捕获器（#346）。两条引擎实验（#55、#57）均已闭合。
 
 **引擎实验 #69（2026-09-26，通过）**：`backdropFilter` 的 `blur()` 与
 `grayscale()`

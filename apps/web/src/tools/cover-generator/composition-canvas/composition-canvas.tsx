@@ -1,4 +1,5 @@
 import { backdropFilter } from "@/tools/cover-generator/core/background";
+import { fontFamilyValue } from "@/tools/cover-generator/core/fonts";
 import { resolveLucideIcon, type LucideSet } from "@/tools/cover-generator/core/icons";
 import type { Composition } from "@/tools/cover-generator/core/state";
 
@@ -92,7 +93,7 @@ export function CompositionCanvas({
 function textStyle(composition: Composition, textShadow: string | undefined) {
   return {
     color: composition.textColor,
-    fontFamily: composition.fontFamily ?? undefined,
+    fontFamily: fontFamilyValue(composition.fontFamily),
     fontSize: composition.fontSize,
     fontWeight: composition.weight,
     textShadow,

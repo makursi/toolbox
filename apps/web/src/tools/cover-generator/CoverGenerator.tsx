@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { CompositionCanvas } from "./composition-canvas/composition-canvas";
-import { matchesFont } from "./core/fonts";
+import { matchesFont, type UploadedFont } from "./core/fonts";
 import { backgroundProcessingReason, iconColorReason, systemFontPickerReason } from "./core/hints";
 import { resolveLucideIcon } from "./core/icons";
 import { pixelCaption, ratioByKey, ratios } from "./core/ratios";
@@ -151,7 +151,8 @@ export function CoverGenerator() {
   // (`.cover-preview-pane` in `globals.css`).
   const aspect = ratio.width / ratio.height;
   const exportRef = useRef<HTMLDivElement | null>(null);
-  const { exportCover, exporting } = useCoverExport(exportRef, composition, ratio);
+  const [uploadedFont, setUploadedFont] = useState<UploadedFont | null>(null);
+  const { exportCover, exporting } = useCoverExport(exportRef, composition, ratio, uploadedFont);
 
   /*
    * A disabled control says which step is missing, in a sentence that changes with
@@ -203,9 +204,10 @@ export function CoverGenerator() {
 
   async function pickFont(file: File | null) {
     if (file === null) return;
-    const family = await uploadFont(file);
-    if (family === null) return;
-    set({ fontFamily: family });
+    const uploaded = await uploadFont(file);
+    if (uploaded === null) return;
+    setUploadedFont(uploaded);
+    set({ fontFamily: uploaded.family });
     setFontFileName(file.name);
   }
 
@@ -547,6 +549,7 @@ export function CoverGenerator() {
                             key={family}
                             onSelect={() => {
                               set({ fontFamily: family });
+                              setUploadedFont(null);
                               setFontPickerOpen(false);
                               setFontFileName(null);
                             }}
