@@ -365,7 +365,7 @@ invariants described above.
 ### The gate already asserts
 
 - [ ] **▣** With the list empty, 转换 is disabled and its reason
-      reads 还没有图片，先选择一张。
+      reads 先选择图片。
 - [ ] **▣** One JPEG through the page's own picker becomes exactly one row,
       numbered 第 1 页, and 转换 is enabled.
 - [ ] **▣** The produced file is named `图片-YYYY-MM-DD.pdf` with today's local
@@ -394,9 +394,9 @@ invariants described above.
       order, one image XObject each, with the first page landscape and the rest
       portrait.
 - [ ] **▣** The page-size row is one radiogroup named 页面尺寸 with A4, Letter
-      and 原始尺寸; A4 is checked on a fresh page; 96 dpi and 不是一种纸 are
-      visible; converting once per paper gives 595.28 x 841.89, 612 x 792 and
-      pixels x 0.75.
+      and 原始尺寸; A4 is checked on a fresh page; the 原始尺寸 hint naming 96
+      dpi and 0.75 磅 is visible; converting once per paper gives 595.28 x
+      841.89, 612 x 792 and pixels x 0.75.
 - [ ] **▣** Changing the paper removes the produced download and re-arms 转换;
       the invalidation test also proves no alert appears.
 - [ ] **▣** Tab from 移除 reaches A4; the arrow keys change the choice and wrap

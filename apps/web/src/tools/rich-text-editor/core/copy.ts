@@ -26,8 +26,8 @@ export const SAVE_RETRY_LABEL = "重试";
  * in a line beside it, because the row is 44px and pinned.
  */
 export const HISTORY_DISABLED_REASON = {
-  redo: "没有可重做的步骤。",
-  undo: "没有可撤销的步骤。",
+  redo: "先撤销一步。",
+  undo: "先做一步修改。",
 } as const;
 
 /**
@@ -38,9 +38,9 @@ export const HISTORY_DISABLED_REASON = {
  * (`apps/web/docs/design/components.md`).
  */
 export const BLOCK_DISABLED_REASON = {
-  "copy-text": "这个块没有文字可复制。",
-  "move-down": "这已经是最后一个块，不能再下移。",
-  "move-up": "这已经是第一个块，不能再上移。",
+  "copy-text": "这个块没有可复制的文字。",
+  "move-down": "已经在最下方。",
+  "move-up": "已经在最上方。",
 } as const satisfies Record<BlockDisabledReasonId, string>;
 
 /**

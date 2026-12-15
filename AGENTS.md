@@ -207,6 +207,11 @@ ten minutes into one.
   before merging, and update the owning file in the same commit as the change.
   The visual language comes from the `minimalist-ui` protocol, the gates from
   `design-taste-frontend`.
+- **Visitor-facing copy reads as an instruction.** A sentence a visitor reads
+  stays as short as its one fact allows; where there is an action it uses the
+  imperative, where there is none it states the fact; it uses direct wording
+  with no conversational filler. The rule and its examples live in
+  `apps/web/docs/design/copy.md`.
 - **Before writing or editing any comment, load the `code-comments` skill.** A
   comment states one mechanism, and every other kind of knowledge has a home.
   Code says what the program does, the docs say why it is shaped that way, the

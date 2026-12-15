@@ -558,8 +558,8 @@ baseline is a local file, not a repository one.
    an empty canvas rather than a failure the visitor has to answer.
 3. **Start.** The empty document is a `doc` with two empty text blocks: a
    `heading` at level 1 and a `paragraph`. The Placeholder extension
-   paints 无标题 on the empty title heading and 开始写吧，输入 `/` 插入内容 on
-   the document's first body block. An empty line the visitor makes with Enter
+   paints 无标题 on the empty title heading and 输入 `/` 插入内容 on the
+   document's first body block. An empty line the visitor makes with Enter
    paints nothing: that sentence is about an empty document, not about every
    empty line.
 4. **Type.** A click puts the caret in a block and a real keyboard writes into
@@ -577,8 +577,8 @@ baseline is a local file, not a repository one.
    middle, the save status and 文件 at the right end, and 表格 while the caret
    is in a table. Every control is a real `<button>` with its own 44px box; the
    two history buttons say why they are disabled when they are
-   (没有可撤销的步骤。 / 没有可重做的步骤。). The document's formatting commands
-   live where they act: a selection of text shows the selection toolbar, whose
+   (先做一步修改。 / 先撤销一步。). The document's formatting commands live
+   where they act: a selection of text shows the selection toolbar, whose
    leading 转换为 opens the twelve constructs the line can become with the one
    in force marked, whose six marks toggle with `aria-pressed` and whose link
    field sets, edits or removes a link, and typing `/` opens the menu of the

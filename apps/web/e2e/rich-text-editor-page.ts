@@ -22,7 +22,7 @@ const CANVAS = '[data-slot="rich-text-canvas"]';
  * agree with it whether or not it is right.
  */
 export const TITLE_PLACEHOLDER = "无标题";
-export const BODY_PLACEHOLDER = "开始写吧，输入 `/` 插入内容";
+export const BODY_PLACEHOLDER = "输入 `/` 插入内容";
 
 /**
  * Open the Tool and wait until the editor exists.

@@ -6,6 +6,10 @@
 > header is unchanged and still names no third-party host; every other Tool
 > keeps this decision whole. See
 > [`docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`](0021-the-rich-text-editor-uploads-its-pictures.md).
+>
+> **Update (2026-12-15):** the default footer is now the `本地运行` mark, not
+> the promise sentence; the promise is told in the READMEs and the editor's page
+> keeps its exception (#339). The policy above is unchanged.
 
 Every Tool runs entirely in the browser and the homepage promises "No accounts,
 no uploads." That promise is enforced by a `Content-Security-Policy` with

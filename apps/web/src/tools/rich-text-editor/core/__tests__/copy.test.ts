@@ -30,9 +30,9 @@ import {
  * `apps/web/docs/design/components.md` forbids, and each sentence names its own case.
  */
 describe("the history reasons", () => {
-  it("says which history step is missing, per control", () => {
-    expect(HISTORY_DISABLED_REASON.undo).toContain("撤销");
-    expect(HISTORY_DISABLED_REASON.redo).toContain("重做");
+  it("says what to do before each history control", () => {
+    expect(HISTORY_DISABLED_REASON.undo).toBe("先做一步修改。");
+    expect(HISTORY_DISABLED_REASON.redo).toBe("先撤销一步。");
     expect(HISTORY_DISABLED_REASON.undo).not.toBe(HISTORY_DISABLED_REASON.redo);
   });
 
@@ -55,9 +55,9 @@ describe("the block reasons", () => {
     // without a sentence, or a sentence that stops being reachable, is a change to
     // this object and has to be a change here.
     expect(BLOCK_DISABLED_REASON).toEqual({
-      "copy-text": "这个块没有文字可复制。",
-      "move-down": "这已经是最后一个块，不能再下移。",
-      "move-up": "这已经是第一个块，不能再上移。",
+      "copy-text": "这个块没有可复制的文字。",
+      "move-down": "已经在最下方。",
+      "move-up": "已经在最上方。",
     });
   });
 

@@ -338,15 +338,19 @@ The slash menu's rows and its own box, read while open (#251, #258).
 - It is fifteen 44px rows and two headings — 726px — so on every swept viewport
   it is taller than the space below the caret, and its last rows would answer
   `elementFromPoint` below the fold. Each row is scrolled into view before it is
-  walked and landed on whole pixels first. Unlike a popover, the menu is
-  positioned in the document: scrolling the page under it really moves it, so
-  the row is on screen when the walk starts.
+  walked. Unlike a popover, the menu is positioned in the document: scrolling
+  the page under it really moves it, so a row can be brought on screen before
+  the walk starts.
+- **The menu itself is landed on whole pixels.** Its top can sit on a fractional
+  pixel, and page scrolling at an integer DPR only moves whole pixels, so the
+  reading temporarily translates the menu by its sub-pixel remainder, walks the
+  rows, and restores it. A 44px row on a fractional top reads 41 (#91).
 - **The menu's own box is read before the walk**, because the walk scrolls the
   menu's scroller and the page under the reading. Since #258 the surface caps
   the menu and gives it its own scroller; the scroller's offset must be whole
   too — a 44px row on a fractional `scrollTop` reads 41 (#91). `scrollIntoView`
   leaves the fraction, so the offset it chose is rounded before the row is
-  walked, and the page landing below then puts the row itself on a whole pixel.
+  walked.
 - The whole reading is one synchronous expression, before the menu's own
   `autoUpdate` re-anchors it to the caret and the page comes back.
 

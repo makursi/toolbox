@@ -6,12 +6,12 @@
 
 /** The browser has no Local Font Access API (not Chromium, or denied at launch). */
 export function systemFontsUnsupported(): string {
-  return "此浏览器不支持读取系统字体。";
+  return "换用 Chrome 或 Edge。";
 }
 
 /** The API exists but the visitor refused permission. */
 export function systemFontsDenied(): string {
-  return "读取系统字体被拒绝。";
+  return "允许读取系统字体后重试。";
 }
 
 /**
@@ -27,14 +27,14 @@ export function backgroundProcessingReason(state: {
   transparent: boolean;
   hasBackground: boolean;
 }): string | null {
-  if (state.transparent) return "「背景透明」打开时不处理背景图，先关掉它。";
-  if (!state.hasBackground) return "先加一张背景图，模糊与灰度才有作用。";
+  if (state.transparent) return "关闭「背景透明」后调整。";
+  if (!state.hasBackground) return "先添加背景图。";
   return null;
 }
 
 /** Why the icon colour field is disabled, or `null` when it is not. */
 export function iconColorReason(colorSync: boolean): string | null {
-  return colorSync ? "「颜色同步」打开时，图标颜色跟随文字颜色。" : null;
+  return colorSync ? "关闭「颜色同步」后设置图标颜色。" : null;
 }
 
 /**
@@ -49,5 +49,5 @@ export function systemFontPickerReason(state: {
   hint: string | null;
 }): string | null {
   if (state.hasList || state.hint !== null) return null;
-  return "还没读取系统字体，先按「获取系统字体」。";
+  return "先按「获取系统字体」。";
 }

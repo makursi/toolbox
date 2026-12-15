@@ -2798,12 +2798,10 @@ test("块手柄 opens 块操作, and each end's row says which end it is", async
   // the component's constant.
   const down = blockMenuItem(page, "下移");
   await expect(down).toBeDisabled();
-  await expect(down).toHaveAttribute("title", "这已经是最后一个块，不能再下移。");
+  await expect(down).toHaveAttribute("title", "已经在最下方。");
   const describedBy = await down.getAttribute("aria-describedby");
   expect(describedBy, "a disabled row carries the reason a screen reader reads").not.toBeNull();
-  await expect(page.locator(`[id="${describedBy}"]`)).toHaveText(
-    "这已经是最后一个块，不能再下移。",
-  );
+  await expect(page.locator(`[id="${describedBy}"]`)).toHaveText("已经在最下方。");
 
   // Escape closes it.
   await page.keyboard.press("Escape");
@@ -2814,10 +2812,7 @@ test("块手柄 opens 块操作, and each end's row says which end it is", async
   await titleBlock(page).click();
   await pressAt(page, blockHandle(page));
   await expect(blockMenuItem(page, "上移")).toBeDisabled();
-  await expect(blockMenuItem(page, "上移")).toHaveAttribute(
-    "title",
-    "这已经是第一个块，不能再上移。",
-  );
+  await expect(blockMenuItem(page, "上移")).toHaveAttribute("title", "已经在最上方。");
 });
 
 test("the block menu's rows act on the block the handle names, not on the caret", async ({
@@ -3477,11 +3472,11 @@ test.describe("the block menu's actions and 在上方插入 (#236)", () => {
 
     const row = blockMenuItem(page, "拷贝文字");
     await expect(row).toBeDisabled();
-    await expect(row).toHaveAttribute("title", "这个块没有文字可复制。");
+    await expect(row).toHaveAttribute("title", "这个块没有可复制的文字。");
 
     const describedBy = await row.getAttribute("aria-describedby");
     expect(describedBy, "a disabled row carries the reason a screen reader reads").not.toBeNull();
-    await expect(page.locator(`[id="${describedBy}"]`)).toHaveText("这个块没有文字可复制。");
+    await expect(page.locator(`[id="${describedBy}"]`)).toHaveText("这个块没有可复制的文字。");
   });
 
   test("清除格式 turns a styled block plain, and one 撤销 restores the type and the marks", async ({

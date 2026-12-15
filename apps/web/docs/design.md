@@ -86,7 +86,7 @@ UI 改动由两套 skill 协议共同约束，两者在动手前都已被完整�
   `src/tools/<slug>/hooks/`）；没有单一路由拥有的，进
   `src/components/<名字>/<名字>.tsx`、`src/hooks/<名字>/<名字>.ts`，非 UI 的辅助进
   `src/lib/`。现在的实例是
-  `src/components/tool-page/tool-page.tsx`：Tool 页的外壳（返回首页、标题、描述，以及那页的
+  `src/components/tool-page/tool-page.tsx`：Tool 页的外壳（返回首页、标题，以及那页的
   `metadata`）不属于任何一个 Tool，所以它在 `components/`，而每个
   `app/tools/<slug>/page.tsx` 只剩 `ToolPage`
   加这个 Tool 自己的实现。目录名与文件名一致、kebab-case、**不写 barrel**。`packages/*`

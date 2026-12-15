@@ -33,11 +33,8 @@ describe("the paper row's words", () => {
     expect(paperLabels).toEqual({ a4: "A4", letter: "Letter", original: "原始尺寸" });
   });
 
-  it("explains 原始尺寸 as the image's own pixels at 96 dpi, not as paper", () => {
-    expect(originalSizeHint).toContain("像素");
-    expect(originalSizeHint).toContain("96 dpi");
-    expect(originalSizeHint).toContain("0.75");
-    expect(originalSizeHint).toContain("不是一种纸");
+  it("explains 原始尺寸 as the image's own pixels at 96 dpi", () => {
+    expect(originalSizeHint).toBe("选「原始尺寸」按图片像素输出（96 dpi，1 像素 = 0.75 磅）。");
     // The site's copy rule: no em dash anywhere a visitor reads.
     expect(originalSizeHint).not.toContain("—");
   });

@@ -84,7 +84,7 @@ test("one JPEG becomes a one-page A4 PDF the site wrote itself", async ({ page }
   // control's own rule rather than a silent dead button.
   const convert = page.getByRole("button", { name: "转换" });
   await expect(convert).toBeDisabled();
-  await expect(page.getByText("还没有图片，先选择一张。")).toBeVisible();
+  await expect(page.getByText("先选择图片。")).toBeVisible();
 
   const photo = await jpeg(page.context());
   await chooseFiles(page, [photo]);
@@ -267,7 +267,6 @@ test("a mixed batch keeps the accepted files and lists every refusal once", asyn
   const fourth = await jpeg(context, { width: 72, height: 96, name: "fourth.jpg" });
 
   // With nothing in the list, the whole dashed box is the drop target.
-  await expect(page.getByText("也可以把文件拖到这里")).toBeVisible();
 
   // One gesture, five files, in the order a folder would offer them: accepted,
   // refused, refused, refused, accepted.
@@ -348,12 +347,11 @@ test("a mixed batch keeps the accepted files and lists every refusal once", asyn
   expect(pdf.mediaBoxes[2]?.width).toBeCloseTo(595.28, 2);
   expect(pdf.mediaBoxes[3]?.width).toBeCloseTo(595.28, 2);
 
-  // One control clears the list, and the input region is the full box again.
+  // One control clears the list, and the collapsed input line goes with it.
   await page.getByRole("button", { name: "清空" }).click();
   await expect(rows).toHaveCount(0);
   await expect(page.getByText("有文件没能加入")).toHaveCount(0);
   await expect(page.getByText("继续添加")).toHaveCount(0);
-  await expect(page.getByText("也可以把文件拖到这里")).toBeVisible();
 });
 
 /**
@@ -391,8 +389,9 @@ test("the paper row is one choice of three, and the download says which was chos
 
   // 原始尺寸 is explained next to the choices: one pixel is three quarters of a
   // point at 96 dpi, so the two words cannot be read as a paper size.
-  await expect(page.getByText("96 dpi")).toBeVisible();
-  await expect(page.getByText("不是一种纸")).toBeVisible();
+  await expect(
+    page.getByText("选「原始尺寸」按图片像素输出（96 dpi，1 像素 = 0.75 磅）。"),
+  ).toBeVisible();
 
   const photo = await jpeg(page.context());
   await chooseFiles(page, [photo]);
@@ -1076,7 +1075,7 @@ async function expectInvalidated(page: Page, armed: boolean): Promise<void> {
   await expectNothingProduced(page);
 
   const convert = page.getByRole("button", { name: "转换" });
-  const emptyReason = page.getByText("还没有图片，先选择一张。");
+  const emptyReason = page.getByText("先选择图片。");
 
   if (armed) {
     await expect(convert, "转换 was not re-armed after the produced file went away").toBeEnabled();
@@ -1087,7 +1086,7 @@ async function expectInvalidated(page: Page, armed: boolean): Promise<void> {
   } else {
     await expect(convert).toBeDisabled();
     await expect(emptyReason).toBeVisible();
-    await expect(page.getByText("选好的图片会排在这里，每张一页。")).toBeVisible();
+    await expect(page.getByText("选择图片，每张一页。")).toBeVisible();
   }
 }
 

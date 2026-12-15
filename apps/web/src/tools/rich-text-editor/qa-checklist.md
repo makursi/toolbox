@@ -9,8 +9,8 @@ machine here re-runs it.
 
 ## The gate already asserts
 
-- [ ] **▣** An empty document paints 无标题 on the title block
-      and 开始写吧，输入 `/` 插入内容 on the body paragraph.
+- [ ] **▣** An empty document paints 无标题 on the title block and 输入 `/`
+      插入内容 on the body paragraph.
 - [ ] **▣** The editor is a textbox named 文档内容.
 - [ ] **▣** The first keystroke in the body replaces the body's placeholder, the
       body reads back the typed text, and the title's placeholder is still

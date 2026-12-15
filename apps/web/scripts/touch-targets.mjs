@@ -396,6 +396,11 @@ ${WALK}
       viewport: window.innerHeight,
     };
   })();
+  const previousTranslate = menu.style.translate;
+  const menuBox = menu.getBoundingClientRect();
+  menu.style.translate =
+    (${WHOLE_PIXEL}(menuBox.left) - menuBox.left) + 'px ' +
+    (${WHOLE_PIXEL}(menuBox.top) - menuBox.top) + 'px';
   const rows = [...menu.querySelectorAll('[role="menuitem"]')].map((row) => {
     row.scrollIntoView({ block: 'center' });
 
@@ -410,6 +415,7 @@ ${WALK}
     window.scrollBy(0, before.top - Math.round(before.top));
     return read(row);
   });
+  menu.style.translate = previousTranslate;
   return JSON.stringify({
     ...context,
     open: true,
@@ -496,13 +502,11 @@ const LAYOUT = `(() => {
 const DROPZONE = `(() => {
   const box = document.querySelector('.cover-dropzone');
   if (box === null) return JSON.stringify({ missing: true });
-  const hint = box.querySelector('.drag-hint');
   const input = box.querySelector('.cover-background-input');
   const style = getComputedStyle(box);
   return JSON.stringify({
     borderStyle: style.borderTopStyle,
     borderWidth: style.borderTopWidth,
-    hintDisplay: hint === null ? null : getComputedStyle(hint).display,
     hoverNone: matchMedia('(hover: none)').matches,
     inputHeight: input === null ? null : Math.round(input.getBoundingClientRect().height),
   });

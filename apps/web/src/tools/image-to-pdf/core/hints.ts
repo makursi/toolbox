@@ -19,7 +19,7 @@ export const convertLabel = "转换";
 export const downloadLabel = "下载";
 
 /** Why 转换 is unavailable while there is nothing to convert. */
-export const noImagesHint = "还没有图片，先选择一张。";
+export const noImagesHint = "先选择图片。";
 
 /**
  * The cancel control's name. It is fixed on purpose: the hit-area instrument
@@ -53,7 +53,7 @@ export const refusedTitle = "有文件没能加入";
 export const pagesHeading = "页面";
 
 /** The list's empty state. */
-export const emptyPages = "选好的图片会排在这里，每张一页。";
+export const emptyPages = "选择图片，每张一页。";
 
 /** The list's clear action. */
 export const clearLabel = "清空";
@@ -110,9 +110,6 @@ export function orderDropped(page: number, position: number): string {
 /** Announced when a lift is cancelled with Esc: the list did not change. */
 export const orderCancelled = "已取消排序，页面顺序没有改变。";
 
-/** The promise at the point of action, as the reference Tool puts it there rather than under the title. */
-export const onDevicePromise = "文件不会上传，全程只在这个标签页里完成。";
-
 /** The heading over the page-size row. #194's control sits between the list and the result row. */
 export const paperHeading = "页面尺寸";
 
@@ -131,5 +128,4 @@ export const paperLabels: Record<Paper, string> = {
  * as paper to some visitors and as pixels to others, so it states the conversion
  * rather than leaving the visitor to guess: 96 dpi, one pixel is 0.75 pt.
  */
-export const originalSizeHint =
-  "原始尺寸是图片自己的像素尺寸（96 dpi，1 像素 = 0.75 磅），不是一种纸。";
+export const originalSizeHint = "选「原始尺寸」按图片像素输出（96 dpi，1 像素 = 0.75 磅）。";
