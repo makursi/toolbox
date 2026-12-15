@@ -10,9 +10,7 @@ const fallbackUrl = "http://localhost:3000";
 export const siteName = "马库斯的大书箱";
 
 /**
- * What the site is, in one sentence, for the homepage and the default metadata.
- *
- * It describes the site and stops there: the promise about files is the footer's
+ * What the site is, in one sentence, for the default metadata and the share card
  * (`apps/web/docs/design/copy.md`).
  */
 export const siteDescription = "一批单一用途的浏览器小工具。打开就能用。";

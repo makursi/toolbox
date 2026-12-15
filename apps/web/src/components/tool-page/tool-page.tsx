@@ -40,9 +40,6 @@ export function ToolPage({ meta, children }: { meta: ToolMeta; children: ReactNo
           </span>
         </Link>
         <h1 className="text-[34px] leading-[1.3] font-semibold">{meta.title}</h1>
-        <p className="max-w-[560px] text-base leading-[1.55] text-muted-foreground">
-          {meta.description}
-        </p>
       </div>
 
       {children}

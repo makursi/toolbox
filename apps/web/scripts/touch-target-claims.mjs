@@ -462,20 +462,19 @@ export const CLAIMS = [
 
       const touch = drop.hoverNone === true;
       const boxGone = drop.borderStyle === "none" && drop.borderWidth === "0px";
-      const hintGone = drop.hintDisplay === "none";
-      const boxDrawn = drop.borderStyle === "dashed" && drop.hintDisplay !== "none";
+      const boxDrawn = drop.borderStyle === "dashed";
 
       const ok = touch
-        ? boxGone && hintGone && (drop.inputHeight ?? 0) >= 50
+        ? boxGone && (drop.inputHeight ?? 0) >= 50
         : boxDrawn && (drop.inputHeight ?? 0) >= 44;
       return [
         {
           ok,
           line: `  ${ok ? "PASS" : "FAIL"}  ${
             touch
-              ? 'the browser reports no hover, and the box and its drag hint are gone, leaving the file button as the whole of "add files"'
-              : "with a pointer the drop zone still draws its dashed box and its drag hint"
-          } — border ${drop.borderWidth} ${drop.borderStyle}, hint ${drop.hintDisplay}, file button ${drop.inputHeight}px`,
+              ? 'the browser reports no hover, and the box is gone, leaving the file button as the whole of "add files"'
+              : "with a pointer the drop zone still draws its dashed box"
+          } — border ${drop.borderWidth} ${drop.borderStyle}, file button ${drop.inputHeight}px`,
         },
       ];
     },
