@@ -2493,9 +2493,9 @@ is **#341**, and every branch sits inside a decision the repo has already taken.
 5. **The instrument's reading follows the visible control.** `.cover-field` and
    `.touch-target` move to the button; `.cover-background-input` stays on the
    real input, which is the `fileInput` hook that sets a file through CDP, the
-   locator both gate specs use, and the node `drop-zone-pointer` measures — so
-   that claim's reading changes to the button (≥50 with a finger, ≥44 with a
-   pointer) rather than keeping a height it can no longer see. Instrument edits
+   locator both gate specs use, and the node `drop-zone-pointer` used to
+   measure; that claim now reads `.add-files-button` (≥50 with a finger, ≥44
+   with a pointer) rather than a height it can no longer see. Instrument edits
    go through the `instruments` skill.
 6. **The owning docs move in the same commit**: `components.md`'s #130 bullet (a
    file input's 44px and its marker) and #164 bullet (which Tools carry the

@@ -81,11 +81,6 @@ function Field({
   );
 }
 
-/**
- * One upload row: the visible button opens the `sr-only` input that takes the
- * file, and that input keeps the field label as its name
- * (`apps/web/docs/design/components.md`).
- */
 function UploadField({
   accept,
   buttonClassName,
@@ -206,16 +201,12 @@ export function CoverGenerator() {
     if (await uploadBackground(file)) setBackgroundFileName(file.name);
   }
 
-  async function onUploadFont(file: File | null): Promise<boolean> {
-    const family = await uploadFont(file);
-    if (family === null) return false;
-    set({ fontFamily: family });
-    return true;
-  }
-
   async function pickFont(file: File | null) {
     if (file === null) return;
-    if (await onUploadFont(file)) setFontFileName(file.name);
+    const family = await uploadFont(file);
+    if (family === null) return;
+    set({ fontFamily: family });
+    setFontFileName(file.name);
   }
 
   function onClearBackground() {
@@ -447,9 +438,6 @@ export function CoverGenerator() {
                   void pickBackground(event.dataTransfer.files[0] ?? null);
                 }}
               >
-                {/* The hidden input keeps `.cover-background-input`: the Instrument
-                    sets the file through it and the gate addresses it by that class
-                    (`apps/web/src/tools/cover-generator/rules.md`). */}
                 <UploadField
                   accept="image/*"
                   buttonClassName="add-files-button"

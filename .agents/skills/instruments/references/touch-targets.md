@@ -253,8 +253,9 @@ sniffer reads.
 
 How a control is named, in one place because two expressions need the exact same
 rule: `aria-label` first (an icon-only control has no text), the visible text
-otherwise. A name is matched as a **substring**, which lets one expected name
-cover the colour switch's two labels (切换到深色 / 浅色).
+otherwise. `named-controls` matches a name as a **substring**, which lets one
+expected name cover the colour switch's two labels (切换到深色 / 浅色);
+`section-isolation` compares a declared name with a control's **whole** label.
 
 ### `WALK` — the hit-area arithmetic
 

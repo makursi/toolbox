@@ -160,9 +160,7 @@ test.describe("the cover generator", () => {
   });
 
   /*
-   * #342: each upload row is a visible button over the hidden input its label
-   * names. Pressing the button opens the file chooser, and a pick is named under
-   * the control until 清除 takes the background's line with the background.
+   * Each upload row is a visible button over the hidden input its label names.
    */
   test("each upload button opens the file chooser, and a pick is named until 清除", async ({
     page,
