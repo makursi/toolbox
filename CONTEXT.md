@@ -36,12 +36,20 @@ stuff, library; and "design system", which belongs to the Design doc set
 **App**: A deployable workspace package. Today the only App is `@toolbox/web`.
 _Avoid_: site, project
 
-**Tool Registry**: The single list of Tools that exist; the homepage grid and
+**Tool Registry**: The single list of Tools that exist; the Category pages and
 the sitemap both read it. _Avoid_: tool list, manifest, catalog
 
-**Tool Card**: The card that presents one entry of the Tool Registry on the
-homepage, and the only place a Tool's cover is used. A Tool without a cover is
-set in type instead. _Avoid_: tile, list item, preview
+**Category**: A declared group of Tools. A Tool belongs to exactly one Category,
+and Categories do not nest; the sidebar lists them, and each Category has a page
+that shows its Tools. _Avoid_: type, group, tag; and "classification" for the
+Category itself
+
+**Category page**: The route `/categories/<slug>` that lists the Tools of one
+Category. _Avoid_: category detail, category view, category listing
+
+**Tool Card**: The card that presents one entry of the Tool Registry on a
+Category page, and the only place a Tool's cover is used. A Tool without a cover
+is set in type instead. _Avoid_: tile, list item, preview
 
 **Site name**: 马库斯的大书箱 — the name a visitor sees, in the header, the page
 titles and a shared link's card (`siteName` in `apps/web/src/lib/site.ts`). It

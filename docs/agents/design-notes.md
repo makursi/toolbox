@@ -34,6 +34,7 @@ named once; a row that names two trees is an area both settled.
 | 量具的知识（注释、skill 与清单）                           | `The instruments' knowledge`                     |
 | 注释的规则（一句机制、知识的归处、指针可解析）             | `One mechanism per comment`                      |
 | 首页 / 页脚 / 工具页文案（描述、承诺、小字）               | `Quiet site copy`                                |
+| 首页 / 侧边栏 / 分类页（全站侧栏、分类路由、页脚取消）     | `Global sidebar`                                 |
 
 ---
 
@@ -2750,3 +2751,149 @@ None.
   claims for no new reading.
 - **A site-level rule or ADR.** This is reversible and Tool-scoped; the Tool's
   own rules hold it.
+
+---
+
+# Global sidebar — the homepage becomes Category pages (2026-12-16)
+
+## The question
+
+The owner asked for the homepage to be redesigned: add a collapsible left
+sidebar listing the Tool types as Categories, and show one Category's Tools at a
+time instead of stacking every Tool on one homepage. The explicit demand was
+extensibility and maintainability, so adding or changing parts later stays
+cheap. The tree settled over five rounds on the same day; the spec is #351.
+
+## Settled branches
+
+1. **The sidebar is the site's shell.** It is on every route, Tool pages
+   included, so a visitor moves between Categories from the sidebar rather than
+   through the old `返回首页` → open a Tool detour. The Tool page's `返回首页`
+   row is removed; the shell is the navigation. The 404 page keeps its one exit
+   button and gains the same shell.
+2. **Categories are declared, flat and single-membership.** A Tool belongs to
+   exactly one Category; Categories do not nest. The Category definitions and
+   the Tool Registry are the two sources: the sidebar lists the definitions, the
+   Category pages and the sitemap read both, and the landing-Category choice
+   needs both. Adding a Tool stays one `meta` field plus its registry import;
+   adding, renaming, reordering or re-iconing a Category is one definition
+   entry. The six definitions, in order, are 开发工具 `dev`, 转换工具
+   `convert`, 媒体工具 `media`, 生活工具 `life`, 办公工具 `office`, 实用工具
+   `utility`.
+3. **Membership.**
+   转换工具 holds 图片格式转换 and 图片转 PDF; 媒体工具 holds 封面生成器; 办公工具 holds 富文本编辑器; 开发工具, 生活工具 and 实用工具 are
+   empty. All six are listed even when empty; an empty Category page shows its
+   title and “这个分类还没有工具。”.
+4. **The landing Category is the first non-empty one, and `/` redirects to it.**
+   With all six listed, `/` goes to the first Category that holds a Tool
+   (currently 转换工具); an empty Category is still clickable. When every
+   Category is empty, `/` lands on the first Category's empty page.
+5. **A Category is a static route.** `/categories/<slug>` is generated for each
+   Category; only `/` is a redirect. There is no client-side tab state and no
+   query parameter: a Category page is directly addressable, survives refresh
+   and the back button, and renders without JavaScript.
+6. **The sidebar lists Categories only.** No Tool names: the Category page is
+   the one place that lists a Category's Tools. On a Tool page its Category's
+   entry is active; on a Category page that page's entry is; on the 404 no
+   Category is active. Active state uses the site's non-colour treatment,
+   because colour carries error only.
+7. **The left column stops below 1280px.** From 1280px up the sidebar sits to
+   the left of the unchanged 960px content column. Below 1280px the Categories
+   become a horizontal bar above the content, so the 1024 and 768 readings (the
+   image converter's format row, the editor's reading measure) are not reopened.
+   The narrow bar is not sticky; the Tool pages' own pinned toolbars already own
+   the top of the viewport.
+8. **Collapsing is an icon rail.** Every Category has a Phosphor icon (开发工具
+   `code`, 转换工具 `arrows-left-right`, 媒体工具 `image`, 生活工具
+   `coffee`, 办公工具 `briefcase`, 实用工具 `wrench`). Expanded entries show
+   icon and name; collapsed entries show the icon alone, with an accessible name
+   and a title, and a click goes straight to that Category page. A separate
+   toggle expands and collapses. The first visit is expanded; the collapsed
+   state is remembered in this browser. There is no visible 分类 heading and no
+   per-Category Tool count; the narrow bar keeps icon and name and wraps when it
+   must.
+9. **The wide sidebar is a sticky, full-height column.** It starts below the
+   header and pins to the viewport top. Only the Category area scrolls if it
+   ever grows; the shell note sits at the viewport bottom.
+10. **The footer is removed; the shell note takes its place.** The default line,
+    shield icon + 本地运行, lives at the bottom of the wide sidebar; on
+    `/tools/rich-text-editor` that spot shows
+    “文档在本机，插入的图片上传到本站。”. Below 1280px neither is shown at all:
+    the owner accepted that a phone never sees the shell claim, and ADR-0021's
+    footer consequence is amended when this lands. With the sidebar collapsed
+    the note shows its icon alone (the shield, or a distinct icon on the editor
+    route), with the sentence in its accessible name and title; expanding shows
+    the sentence.
+11. **The header spans the shell and the hero goes.** From 1280px up the
+    header's inner width follows the sidebar-plus-content shell, brand at the
+    far left and the scheme switch at the far right; below 1280px it stays
+    960px. The site-name hero is removed: a Category page's h1 is the Category
+    name, a Tool page's h1 is the Tool title, and the site name stays in the
+    header wordmark.
+12. **The visual language is unchanged.** Warm monochrome, hairline containers,
+    the 8px/4px radii, the Tool Card and the type scale stay. Only the shell,
+    the navigation and the page organisation move.
+13. **An ADR records it.** The decision record is
+    `docs/adr/0025-a-global-sidebar-and-category-pages.md`; it names the
+    rejected alternatives below and amends ADR-0021's footer consequence.
+
+## Open branches
+
+- **Implementation-level details.** The exact sidebar width (a 220px column and
+  a 32px gap were the arithmetic used in the discussion, not a settled rule),
+  the toggle button's shape and position, the active-item treatment and the
+  collapsed icon for the editor exception are left to the implementation. They
+  must keep the content column at 960px from 1280px up and follow the design doc
+  set; the design doc set, the Instruments and the gate are updated when the
+  shell lands.
+- **ADR-0021's consequence** still describes the footer as the carrier of the
+  editor's exception; the new ADR records the amendment.
+
+## Rejected branches, and why
+
+- **A homepage-only sidebar**, or a sidebar that leaves Tool pages as they were.
+  The owner's stated purpose was moving between Categories from the sidebar, and
+  Tool pages are where most of the time is spent.
+- **Client-side Category state, or `?category=`.** It would be one page with
+  hidden sections, losing direct URLs and the no-JS render; the query route also
+  breaks the site's static rendering.
+- **Nested Categories, a Tool in more than one Category, a Category-side list of
+  Tools, or Tool names inside the sidebar.** One Category per Tool and a flat
+  list keep one source per fact; the Category page stays the one place Tools are
+  listed.
+- **Listing only the Categories that hold a Tool.** That was my first
+  recommendation; the owner wanted all six definitions visible from the start.
+  `/` still lands on the first non-empty one rather than on an empty page.
+- **The literal first listed Category as the landing page.** It would open
+  on 开发工具 with no Tools while any Category is non-empty.
+- **Keeping the left column at 1024–1279px** (with the content column shrinking,
+  or as a 64px icon rail). The 1280px start exists to keep the declared 960px
+  column and the 1024/768 measurements.
+- **A drawer on narrow screens, or a vertical list above the content.** The
+  owner chose the horizontal Category bar.
+- **A sidebar that hides completely, or one that only gets narrower without
+  icons.** The owner chose the icon rail.
+- **Not remembering the collapsed state; or starting collapsed.** The first
+  visit shows icons and names.
+- **A pinned narrow Category bar.** It would compete with the Tool pages' own
+  sticky toolbars.
+- **Keeping the footer, or keeping a footer-like line only below 1280px.** The
+  owner cancelled the footer outright and accepted that the shell note, and so
+  the editor exception, is absent on narrow screens. This is the tree's one
+  deliberate silence, not an oversight.
+- **Moving the editor exception into the editor page** while the shell keeps
+  `本地运行` everywhere else. The exception stays with the shell, as ADR-0021
+  placed it; only its carrier moves.
+- **Keeping the site-name hero, a visible 分类 heading or per-Category counts.**
+  The header already names the site and the Categories name themselves.
+- **Keeping the Tool page's `返回首页` row**, retargeted to its Category or not.
+  Two navigation affordances for one move.
+- **A header kept at 960px**, aligned to the content column or centred over the
+  viewport. The wide shell's top line belongs to the whole shell.
+- **The other URL shapes** (`/c/<slug>`, a root-level `/<slug>`, and `/`
+  rendering the default Category without redirecting). The last duplicates one
+  page at two addresses; root-level slugs would collide with future routes.
+- **A visual restyle alongside the new shell.** The owner kept the current
+  design language and the Tool Card.
+- **Reopening the upload decision in ADR-0021.** This tree moves the sentence
+  that states the exception; it does not change what the editor uploads.
