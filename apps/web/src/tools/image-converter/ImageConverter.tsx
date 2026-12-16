@@ -266,7 +266,7 @@ export function ImageConverter() {
         <div data-slot="converter-formats">
           <h2 className="text-[18px] leading-[1.45] font-semibold">2. 转换为</h2>
 
-          <div className="mt-3 flex flex-col gap-4">
+          <div className="mt-3 grid gap-4 lg:grid-cols-5">
             {imageFormats.map((format) => {
               const spec = formatSpecs[format];
               const id = `format-${format}`;

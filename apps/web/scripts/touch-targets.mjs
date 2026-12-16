@@ -46,6 +46,8 @@ const CONVERT_MENU_ROWS = 12;
 const CONVERT_MENU_ROW_HEIGHT = 44;
 const CONVERT_MENU_NATURAL = CONVERT_MENU_ROWS * CONVERT_MENU_ROW_HEIGHT;
 
+const FORMAT_CARD_COUNT = 5;
+
 const PAGES = [
   {
     controls: ["切换到"],
@@ -80,6 +82,7 @@ const PAGES = [
     carriers: ["a[download]"],
     convert: true,
     fileInput: "input[type=file]",
+    formatRow: true,
     name: "tool",
 
     outgoing: ["body"],
@@ -987,6 +990,33 @@ const IMAGE_MEASURE = (page) => {
   assertNoDanglingInterpolation("IMAGE_MEASURE", expression);
   return expression;
 };
+
+const FORMAT_ROW = `(() => {
+  const cards = [...document.querySelectorAll('[data-slot="format-card"]')];
+  const button = [...document.querySelectorAll('button')].find((el) =>
+    (el.innerText || '').trim().startsWith('转换'),
+  );
+  if (cards.length === 0) return JSON.stringify({ missing: 'the format cards' });
+  if (button === undefined) return JSON.stringify({ missing: 'the 转换 button' });
+  const round = (value) => Math.round(value * 100) / 100;
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      bottom: round(rect.bottom),
+      left: round(rect.left),
+      top: round(rect.top),
+    };
+  };
+  window.scrollTo(0, 0);
+  return JSON.stringify({
+    button: box(button),
+    cards: cards.map((card) => ({
+      ...box(card),
+      label: (card.innerText || '').trim(),
+    })),
+    viewport: window.innerHeight,
+  });
+})()`;
 
 function report(line) {
   console.log(line);
@@ -2297,6 +2327,7 @@ function context({ client, page, pointer, scheme, section, shape }) {
     reset: () => readings.clear(),
     scheme,
     section,
+    shape,
   };
 }
 
@@ -2541,6 +2572,8 @@ export {
   CONVERT_MENU_NATURAL,
   CONVERT_MENU_ROWS,
   DROPZONE,
+  FORMAT_CARD_COUNT,
+  FORMAT_ROW,
   hitAreaLine,
   IMAGE_MEASURE,
   IMAGE_PANEL,

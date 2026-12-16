@@ -6,6 +6,8 @@ import {
   CONVERT_MENU_NATURAL,
   CONVERT_MENU_ROWS,
   DROPZONE,
+  FORMAT_CARD_COUNT,
+  FORMAT_ROW,
   hitAreaLine,
   IMAGE_MEASURE,
   IMAGE_PANEL,
@@ -1124,6 +1126,63 @@ export const CLAIMS = [
       ];
     },
   },
+  {
+    name: "format-row",
+    about:
+      "the Image Converter's five format cards sit in one row in their declared order, and the 转换 button stays inside the first 1024×900 screen",
+    falsification: { injection: true },
+    per: "page",
+
+    only: (ctx) =>
+      ctx.page.formatRow === true && ctx.shape.width === 1024 && ctx.shape.height === 900,
+    read: (ctx) => ctx.read("formatRow", FORMAT_ROW),
+    judge: (reading, ctx) => {
+      if (reading.missing !== undefined) {
+        return [
+          {
+            ok: false,
+            line: `  FAIL  the format row's claim has no ${reading.missing} to read — the page never drew the row this claim is about`,
+          },
+        ];
+      }
+
+      const { button, cards, viewport } = reading;
+      const top = cards[0].top;
+      const tops = cards.map((card) => card.top);
+      const spread = Math.max(...tops) - Math.min(...tops);
+      const sharedTop = spread <= 1;
+      const lefts = cards.map((card) => card.left);
+      const increasing = lefts.every((left, index) => index === 0 || left > lefts[index - 1]);
+      const declared = cards.map((card) => ctx.names.indexOf(card.label));
+      const declaredOrder = declared.every(
+        (position, index) => position >= 0 && (index === 0 || position > declared[index - 1]),
+      );
+      const inside = button.bottom <= viewport + 1;
+
+      const problems = [
+        cards.length === FORMAT_CARD_COUNT
+          ? null
+          : `the page drew ${cards.length} format cards instead of ${FORMAT_CARD_COUNT}`,
+        sharedTop ? null : `their top edges span ${spread}px instead of sharing one`,
+        increasing ? null : "their left edges are not strictly increasing",
+        declaredOrder ? null : "their labels are not in the declared format order",
+        inside
+          ? null
+          : `the 转换 button's bottom at ${button.bottom} is past the ${viewport}px viewport`,
+      ].filter((problem) => problem !== null);
+      const ok = problems.length === 0;
+      const order = cards.map((card) => `${card.label} at ${card.left}`).join(", ");
+
+      return [
+        {
+          ok,
+          line: `  ${ok ? "PASS" : "FAIL"}  the format cards sit on one row at top ${top} (spread ${spread}px), left to right ${order}; 转换 ends at ${button.bottom} of the ${viewport}px viewport${
+            ok ? "" : ` — ${problems.join("; ")}`
+          }`,
+        },
+      ];
+    },
+  },
 ];
 
 export const FALSIFY = [
@@ -1358,6 +1417,15 @@ export const FALSIFY = [
     property: "min-width",
     selector: '[data-slot="rich-text-toolbar"]',
     value: "100vw",
+  },
+  {
+    case: { height: 900, width: 1024 },
+    claim: "format-row",
+    note: "the five-card row: at 1024 the container is a five-column grid, and taking it back to one column stacks the cards vertically — their top edges no longer agree, their left edges stop increasing, and the 转换 button falls below the 900px viewport, while the five labels keep their 44px hit areas and no other claim's subject moves",
+    page: "tool",
+    property: "grid-template-columns",
+    selector: '[data-slot="converter-formats"] > div',
+    value: "1fr",
   },
 ];
 
