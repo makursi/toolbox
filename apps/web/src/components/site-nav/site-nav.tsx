@@ -16,7 +16,7 @@ import { categories, categoryOfTool, categoryPath } from "@/tools/categories";
  */
 
 const CATEGORY_LINK =
-  "touch-target flex min-h-11 items-center gap-2 rounded-sm border border-transparent px-3 text-sm leading-[1.45] text-foreground no-underline hover:bg-secondary aria-[current=page]:border-primary aria-[current=page]:bg-secondary aria-[current=page]:font-semibold";
+  "touch-target flex min-h-11 items-center gap-2 rounded-sm border border-transparent px-3 xl:px-4 text-sm leading-[1.45] text-foreground no-underline hover:bg-secondary aria-[current=page]:border-primary aria-[current=page]:bg-secondary aria-[current=page]:font-semibold";
 
 const SIDEBAR_TOGGLE_LABEL = "切换分类侧栏";
 

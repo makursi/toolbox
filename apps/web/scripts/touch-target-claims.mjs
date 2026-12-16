@@ -1,5 +1,8 @@
 import {
   BLOCK_HANDLE,
+  CATEGORY_CARD_GAP,
+  CATEGORY_CARD_MAX,
+  CATEGORY_CARD_MIN,
   CARET_LINE,
   caretInFirstBlock,
   clearRichTextDocument,
@@ -41,6 +44,7 @@ import {
   selectTextOnce,
   SHELL_RAIL_WIDTH,
   SHELL_SIDEBAR_WIDTH,
+  SHELL_CONTENT_PADDING,
   SLASH_MENU_CAP,
   SLASH_MENU_VIEWPORT_GUARD,
   SPAN_RESOLUTION,
@@ -1218,13 +1222,13 @@ export const CLAIMS = [
   {
     name: "desktop-shell",
     about:
-      "from 1280px the header spans the viewport, the 250px sidebar is flush left with no gap and the main area fills the rest, and the 64px collapsed rail widens that main area",
+      "from 1280px the header spans the viewport, the 250px sidebar is flush left with no gap and the main area fills the rest, the 64px collapsed rail widens that main area, and a Category page's content and Tool Cards fill the available width",
     falsification: { injection: true },
     per: "page",
 
     only: (ctx) => ctx.wide,
     read: (ctx) => measureDesktopShell(ctx.client),
-    judge: (reading) => {
+    judge: (reading, ctx) => {
       if (reading.missing !== undefined) {
         return [
           {
@@ -1369,6 +1373,141 @@ export const CLAIMS = [
         ok: railOk,
         line: `  ${railOk ? "PASS" : "FAIL"}  collapsing to the ${SHELL_RAIL_WIDTH}px rail widens the main area into the freed width — rail ${boxText(collapsed.nav)}, main ${boxText(collapsed.main)} against ${boxText(expanded.main)} expanded (${Math.round(widened)}px wider)${railOk ? "" : ` — ${railProblems.join("; ")}`}`,
       });
+
+      if (ctx.page.path.startsWith("/categories/")) {
+        const contentProblems = [];
+        const cardProblems = [];
+        const contentReadings = [];
+        const cardReadings = [];
+        let hasCards = false;
+
+        for (const [label, state] of [
+          ["expanded", expanded],
+          ["collapsed", collapsed],
+        ]) {
+          const category = state.category;
+          if (category === undefined || category === null) {
+            contentProblems.push(
+              `the ${label} state has no [data-slot="category-page"] wrapper to read`,
+            );
+            continue;
+          }
+
+          const { cards, columns, empty, grid, heading, page } = category;
+          const contentLeft = state.main.left + SHELL_CONTENT_PADDING;
+          const contentRight = state.main.right - SHELL_CONTENT_PADDING;
+
+          if (heading === null) {
+            contentProblems.push(`the ${label} Category has no h1 to read`);
+          }
+          if (grid === null && empty === null) {
+            contentProblems.push(
+              `the ${label} Category has neither the empty-state sentence nor a Tool Card grid`,
+            );
+          }
+          if (grid !== null && empty !== null) {
+            contentProblems.push(
+              `the ${label} Category shows both the empty-state sentence and a Tool Card grid`,
+            );
+          }
+          if (
+            Math.abs(page.left - state.main.left) > 1 ||
+            Math.abs(page.right - state.main.right) > 1
+          ) {
+            contentProblems.push(
+              `the ${label} Category wrapper ${boxText(page)} does not span the main area ${boxText(state.main)}`,
+            );
+          }
+          if (
+            Math.abs(page.contentLeft - contentLeft) > 1 ||
+            Math.abs(page.contentRight - contentRight) > 1
+          ) {
+            contentProblems.push(
+              `the ${label} Category content box runs ${Math.round(page.contentLeft)}..${Math.round(page.contentRight)} instead of ${Math.round(contentLeft)}..${Math.round(contentRight)} (the shared ${SHELL_CONTENT_PADDING}px horizontal padding)`,
+            );
+          }
+          if (heading !== null && Math.abs(heading.left - contentLeft) > 1) {
+            contentProblems.push(
+              `the ${label} h1 starts at ${Math.round(heading.left)}, not the main area's left content edge at ${Math.round(contentLeft)}`,
+            );
+          }
+          if (empty !== null && Math.abs(empty.left - contentLeft) > 1) {
+            contentProblems.push(
+              `the ${label} empty-state sentence starts at ${Math.round(empty.left)}, not the main area's left content edge at ${Math.round(contentLeft)}`,
+            );
+          }
+
+          const edge = heading === null ? "no h1" : `h1 at ${Math.round(heading.left)}`;
+          if (grid === null) {
+            contentReadings.push(
+              `${label}: wrapper ${boxText(page)}, content ${Math.round(page.contentLeft)}..${Math.round(page.contentRight)}, ${edge}, empty at ${empty === null ? "absent" : Math.round(empty.left)}, no grid`,
+            );
+            continue;
+          }
+
+          const expectedColumns = Math.max(
+            1,
+            Math.floor((grid.width + CATEGORY_CARD_GAP) / (CATEGORY_CARD_MIN + CATEGORY_CARD_GAP)),
+          );
+          if (Math.abs(grid.left - contentLeft) > 1) {
+            contentProblems.push(
+              `the ${label} Tool Card grid starts at ${Math.round(grid.left)}, not the main area's left content edge at ${Math.round(contentLeft)}`,
+            );
+          }
+          if (Math.abs(grid.right - contentRight) > 1) {
+            contentProblems.push(
+              `the ${label} Tool Card grid ends at ${Math.round(grid.right)}, not the main area's right content edge at ${Math.round(contentRight)}`,
+            );
+          }
+          if (columns !== expectedColumns) {
+            contentProblems.push(
+              `the ${label} Tool Card grid draws ${columns} column(s) at ${Math.round(grid.width)}px; the ${CATEGORY_CARD_MIN}px minimum and ${CATEGORY_CARD_GAP}px gap give ${expectedColumns}`,
+            );
+          }
+          contentReadings.push(
+            `${label}: wrapper ${boxText(page)}, content ${Math.round(page.contentLeft)}..${Math.round(page.contentRight)}, ${edge}, grid ${boxText(grid)} in ${columns} column(s)`,
+          );
+
+          if (cards.length === 0) {
+            contentProblems.push(`the ${label} Tool Card grid has no card to read`);
+          } else {
+            hasCards = true;
+            if (Math.abs(cards[0].left - grid.left) > 1) {
+              cardProblems.push(
+                `the ${label} first Tool Card starts at ${Math.round(cards[0].left)}, not the grid's left edge at ${Math.round(grid.left)}`,
+              );
+            }
+            for (const [index, card] of cards.entries()) {
+              if (card.width < CATEGORY_CARD_MIN - 1 || card.width > CATEGORY_CARD_MAX + 1) {
+                cardProblems.push(
+                  `the ${label} Tool Card ${index + 1} is ${card.width}px wide, outside ${CATEGORY_CARD_MIN}..${CATEGORY_CARD_MAX}px`,
+                );
+              }
+              if (card.left < grid.left - 1 || card.right > grid.right + 1) {
+                cardProblems.push(
+                  `the ${label} Tool Card ${index + 1} ${boxText(card)} leaves the grid's ${Math.round(grid.left)}..${Math.round(grid.right)} box`,
+                );
+              }
+            }
+            cardReadings.push(
+              `${label}: ${cards.map((card) => `${card.width}px`).join(", ")} in ${columns} column(s) at content width ${Math.round(grid.width)}px`,
+            );
+          }
+        }
+
+        const contentOk = contentProblems.length === 0;
+        lines.push({
+          ok: contentOk,
+          line: `  ${contentOk ? "PASS" : "FAIL"}  the Category content fills the main area from its left content edge at the shared ${SHELL_CONTENT_PADDING}px padding — ${contentReadings.join("; ")}${contentOk ? "" : ` — ${contentProblems.join("; ")}`}`,
+        });
+        if (hasCards) {
+          const cardOk = cardProblems.length === 0;
+          lines.push({
+            ok: cardOk,
+            line: `  ${cardOk ? "PASS" : "FAIL"}  the Category Tool Cards stay left-aligned between ${CATEGORY_CARD_MIN}px and ${CATEGORY_CARD_MAX}px — ${cardReadings.join("; ")}${cardOk ? "" : ` — ${cardProblems.join("; ")}`}`,
+          });
+        }
+      }
 
       return lines;
     },
@@ -1648,6 +1787,69 @@ export const FALSIFY = [
     property: "width",
     selector: '[data-sidebar="collapsed"] [data-slot="site-nav"]',
     value: "120px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the Category content cap (#360): the full-width Category wrapper still carries mx-auto, so an unlayered max-width: 960px restores the old centred 960px column in both sidebar states — the wrapper no longer spans main, its content edges move in, and the 928px one-column grid no longer fills the main content box — while the header, sidebar and rail lines stay green",
+    page: "category-convert",
+    property: "max-width",
+    selector: '[data-slot="category-page"]',
+    value: "960px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the empty Category content edge (#360): category-dev has no grid, only the h1 and 这个分类还没有工具。 at the content edge; a centred max-width: 960px on the wrapper moves the wrapper, h1 and empty-state sentence off the main content edge and reddens the Category content line while the shell lines stay green",
+    page: "category-dev",
+    property: "max-width",
+    selector: '[data-slot="category-page"]',
+    value: "960px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the Tool Card maximum (#360): an unlayered max-width: none removes the 560px cap on the whole-card link, so at 1440 each card fills its auto-fill track — 563.5px at the 1425px layout width, above the settled 560px maximum — while the grid, content edges and minimum stay green",
+    page: "category-convert",
+    property: "max-width",
+    selector: '[data-slot="category-page"] a:has(> [data-slot="tool-card"])',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the Tool Card minimum (#360): an unlayered max-width: 400px on the whole-card link leaves the grid, its columns and every content edge in place but reads a 400px card, below the 480px readable minimum — only the minimum clause goes red",
+    page: "category-convert",
+    property: "max-width",
+    selector: '[data-slot="category-page"] a:has(> [data-slot="tool-card"])',
+    value: "400px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the grid's left alignment (#360): a 40px left margin on the Tool Card inside its 560px link moves the card off the grid's left edge while the card still reads 520px (inside 480..560), the wrapper and grid still span the content box, and the columns stay 2 — only the left-aligned card reading goes red",
+    page: "category-convert",
+    property: "margin-left",
+    selector: '[data-slot="tool-card"]',
+    value: "40px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the column threshold (#360): forcing the Category grid to one 1fr column leaves every box in place but the computed grid has 1 column where the 480px minimum and 16px gap allow 2 at the 1143px content width — only the column-threshold reading goes red",
+    page: "category-convert",
+    property: "grid-template-columns",
+    selector: '[data-slot="category-page"] section > div',
+    value: "1fr",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: 'the collapsed Category grid (#360): the max-width: 960px cap is scoped to data-sidebar="collapsed", so the expanded reading stays green while the collapsed wrapper is again a centred 960px column with a 928px grid instead of filling the collapsed main content box — the collapsed-grid reading goes red on its own',
+    page: "category-convert",
+    property: "max-width",
+    selector: '[data-sidebar="collapsed"] [data-slot="category-page"]',
+    value: "960px",
   },
 ];
 

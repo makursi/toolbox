@@ -64,6 +64,14 @@ const SHELL_SIDEBAR_WIDTH = 250;
 
 const SHELL_RAIL_WIDTH = 64;
 
+const SHELL_CONTENT_PADDING = 16;
+
+const CATEGORY_CARD_MIN = 480;
+
+const CATEGORY_CARD_MAX = 560;
+
+const CATEGORY_CARD_GAP = 16;
+
 const PAGES = [
   {
     controls: [...SHELL_CONTROLS],
@@ -1107,8 +1115,31 @@ const DESKTOP_SHELL = `(() => {
   if (main === null) return JSON.stringify({ missing: "the main area" });
   const list = nav.querySelector('nav[aria-label="分类"]');
   const note = document.querySelector('[data-slot="shell-note"]');
+  const categoryPage = document.querySelector('[data-slot="category-page"]');
+  let category = null;
+  if (categoryPage !== null) {
+    const heading = categoryPage.querySelector('h1');
+    const empty = categoryPage.querySelector('[data-slot="category-empty"]');
+    const cards = [...categoryPage.querySelectorAll('[data-slot="tool-card"]')];
+    const firstLink = cards.length === 0 ? null : cards[0].parentElement;
+    const grid = firstLink === null ? null : firstLink.parentElement;
+    category = {
+      cards: cards.map((card) => box(card)),
+      columns:
+        grid === null
+          ? null
+          : getComputedStyle(grid)
+              .gridTemplateColumns.split(" ")
+              .filter((track) => track !== "").length,
+      empty: empty === null ? null : box(empty),
+      grid: grid === null ? null : box(grid),
+      heading: heading === null ? null : box(heading),
+      page: box(categoryPage),
+    };
+  }
   return JSON.stringify({
     brand: box(brand),
+    category,
     header: { ...box(header), position: getComputedStyle(header).position },
     inner: box(inner),
     main: box(main),
@@ -2772,6 +2803,10 @@ export {
   selectTextOnce,
   SHELL_RAIL_WIDTH,
   SHELL_SIDEBAR_WIDTH,
+  SHELL_CONTENT_PADDING,
+  CATEGORY_CARD_GAP,
+  CATEGORY_CARD_MAX,
+  CATEGORY_CARD_MIN,
   SLASH_MENU_CAP,
   SLASH_MENU_VIEWPORT_GUARD,
   SPAN_RESOLUTION,
