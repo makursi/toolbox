@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { categories, categoryBySlug, categoryPath, toolsInCategory } from "@/tools/categories";
+import {
+  categories,
+  categoryBySlug,
+  categoryPath,
+  landingCategory,
+  toolsInCategory,
+} from "@/tools/categories";
 import { tools } from "@/tools/registry";
 import type { ToolMeta } from "@/tools/types";
 
@@ -70,6 +76,20 @@ describe("Categories", () => {
 
   it("builds the Category route from the slug", () => {
     expect(categoryPath("convert")).toBe("/categories/convert");
+  });
+
+  it("lands on the first listed Category that holds a Tool, whatever the Tool order", () => {
+    expect(categoryPath(landingCategory().slug)).toBe("/categories/convert");
+    const officeFirst = [
+      ...tools.filter((tool) => tool.category === "office"),
+      ...tools.filter((tool) => tool.category !== "office"),
+    ];
+    expect(landingCategory(officeFirst).slug).toBe("convert");
+    expect(landingCategory(tools.filter((tool) => tool.category === "office")).slug).toBe("office");
+  });
+
+  it("lands on the first listed Category's empty page when every Category is empty", () => {
+    expect(categoryPath(landingCategory([]).slug)).toBe("/categories/dev");
   });
 
   it("returns no Category for an unknown slug", () => {

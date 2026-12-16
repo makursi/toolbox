@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { toolPath, tools } from "@/tools/registry";
 
 /**
- * The registry is what the homepage grid, the sitemap and the routes all read,
- * so a bad entry breaks three things at once. These tests guard the shape of
- * the list — they grow in value as Tools are added.
+ * The registry is what the Category pages, the landing Category, the sitemap and
+ * the routes all read, so a bad entry breaks several things at once. These tests
+ * guard the shape of the list — they grow in value as Tools are added.
  */
 describe("Tool Registry", () => {
   it("gives every Tool a unique slug", () => {

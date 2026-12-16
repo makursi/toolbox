@@ -3,8 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { open } from "./tool-page";
 
 /**
- * The site shell: what the homepage, the footer and every Tool page say, and the
- * Category navigation every route carries.
+ * The site shell: where the root lands, what the footer and every Tool page say,
+ * and the Category navigation every route carries.
  *
  * The strings are spelled out here rather than imported from the components or the
  * Registry, because the gate is the other side of the assertion.
@@ -55,7 +55,10 @@ const CATEGORIES = [
   { slug: "utility", title: "实用工具" },
 ] as const;
 
-const PAGE_TYPES = ["/", "/categories/convert", "/tools/image-converter", "/no-such-page"] as const;
+const LANDING_PATH = "/categories/convert";
+const LANDING_TITLE = "转换工具";
+
+const PAGE_TYPES = [LANDING_PATH, "/tools/image-converter", "/no-such-page"] as const;
 
 function main(page: Page) {
   return page.locator('[data-slot="site-main"]');
@@ -69,19 +72,37 @@ function categoryNav(page: Page) {
   return page.getByRole("navigation", { name: "分类", exact: true });
 }
 
-test("the homepage opens on the site name and the Tool Cards", async ({ page }) => {
+test("the root lands on the landing Category page with its name as the only h1", async ({
+  page,
+}) => {
   await open(page, "/");
 
-  await expect(page.getByRole("heading", { level: 1, name: SITE_NAME, exact: true })).toBeVisible();
+  await expect(page).toHaveURL(LANDING_PATH);
+  await expect(page).toHaveTitle(`${LANDING_TITLE} | ${SITE_NAME}`);
+  await expect(
+    page.getByRole("heading", { level: 1, name: LANDING_TITLE, exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: SITE_NAME })).toHaveCount(0);
   await expect(main(page).getByText(SITE_DESCRIPTION, { exact: true })).toHaveCount(0);
-  await expect(page.locator('[data-slot="tool-card"]')).toHaveCount(TOOLS.length);
-  for (const tool of TOOLS) {
-    await expect(main(page).getByText(tool.description, { exact: true })).toHaveCount(1);
-  }
+  await expect(main(page).getByText("还没有工具。", { exact: true })).toHaveCount(0);
+  await expect(main(page).locator('[data-slot="tool-card"]')).toHaveCount(2);
+  await expect(categoryNav(page)).toBeVisible();
+});
+
+test("the root answers a direct request with a redirect to the landing Category", async ({
+  page,
+}) => {
+  const response = await page.request.get("/", { maxRedirects: 0 });
+
+  expect(response.status()).toBe(307);
+  const location = response.headers()["location"];
+  expect(location).toBeDefined();
+  expect(new URL(location ?? "/", "http://127.0.0.1").pathname).toBe(LANDING_PATH);
 });
 
 test("the default footer is the 本地运行 mark without the old promise", async ({ page }) => {
-  await open(page, "/");
+  await open(page, LANDING_PATH);
 
   const line = footer(page);
   await expect(line).toHaveText(SITE_MARK);
@@ -101,12 +122,28 @@ test("the editor footer is the short exception and carries no mark", async ({ pa
   await expect(line.getByText(EDITOR_OLD_EXCEPTION, { exact: true })).toHaveCount(0);
 });
 
-test("the 404 route keeps the default footer", async ({ page }) => {
+test("the 404 route keeps its exit button, content and title in the shell", async ({ page }) => {
   await open(page, "/no-such-page");
 
+  await expect(page).toHaveTitle(`没有这个页面 | ${SITE_NAME}`);
   await expect(
     page.getByRole("heading", { level: 1, name: "没有这个页面", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByText("你打开的地址不在这里。可能是链接写错了，也可能是这个页面已经不存在了。", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "回到首页", exact: true })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  await expect(categoryNav(page)).toBeVisible();
+});
+
+test("the 404 route keeps the default footer", async ({ page }) => {
+  await open(page, "/no-such-page");
+
   await expect(footer(page)).toHaveText(SITE_MARK);
 });
 
@@ -120,6 +157,20 @@ for (const tool of TOOLS) {
     await expect(main(page).getByText(tool.description, { exact: true })).toHaveCount(0);
   });
 }
+
+test("Tool pages have no 返回首页 row and the wordmark still links to the root", async ({
+  page,
+}) => {
+  for (const tool of TOOLS) {
+    await open(page, tool.path);
+
+    await expect(main(page).getByText("返回首页", { exact: true })).toHaveCount(0);
+    await expect(main(page).getByRole("link", { name: "返回首页" })).toHaveCount(0);
+    await expect(
+      page.locator('[data-slot="site-header"]').getByRole("link", { name: SITE_NAME, exact: true }),
+    ).toHaveAttribute("href", "/");
+  }
+});
 
 test("every page type carries the 分类 navigation with the six Categories in order", async ({
   page,
@@ -161,7 +212,6 @@ for (const width of [1280, 1024]) {
           path: tool.path,
           title: CATEGORIES.find((category) => category.slug === tool.category)?.title,
         })),
-        { path: "/", title: null },
         { path: "/no-such-page", title: null },
       ];
 
@@ -214,7 +264,7 @@ for (const width of [1280, 1024]) {
     test.use({ viewport: { width, height: 900 } });
 
     test("shows all six entries", async ({ page }) => {
-      await open(page, "/");
+      await open(page, LANDING_PATH);
 
       const links = categoryNav(page).getByRole("link");
       await expect(links).toHaveCount(CATEGORIES.length);

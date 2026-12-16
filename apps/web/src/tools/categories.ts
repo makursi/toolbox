@@ -29,3 +29,14 @@ export function categoryPath(slug: string): string {
 export function toolsInCategory(slug: CategorySlug): ToolMeta[] {
   return tools.filter((tool) => tool.category === slug);
 }
+
+/**
+ * The Category `/` redirects to: the first listed Category that holds a Tool, or the first
+ * Category when every Category is empty (`apps/web/docs/design/layout.md`).
+ */
+export function landingCategory(toolList: readonly ToolMeta[] = tools): Category {
+  return (
+    categories.find((category) => toolList.some((tool) => tool.category === category.slug)) ??
+    categories[0]
+  );
+}

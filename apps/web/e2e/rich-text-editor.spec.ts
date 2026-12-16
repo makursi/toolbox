@@ -5106,12 +5106,12 @@ test.describe("at 390px", () => {
 });
 
 /**
- * The registry is what the homepage card and the sitemap both read
+ * The registry is what the Category page card and the sitemap both read
  * (`apps/web/src/tools/registry.ts`), so the two surfaces this ticket's acceptance
  * criteria name are checked here rather than inferred from the entry existing.
  */
-test("the Tool has a homepage card and a sitemap entry", async ({ page }) => {
-  await page.goto("/");
+test("the Tool has a Category page card and a sitemap entry", async ({ page }) => {
+  await page.goto("/categories/office");
 
   const card = page.locator('a[href="/tools/rich-text-editor"]');
   await expect(card).toBeVisible();

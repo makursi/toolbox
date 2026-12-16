@@ -78,7 +78,7 @@ prose and routes are in `touch-target-claims.md`.
 
 ## Page hooks
 
-`PAGES` is the twelve pages and what each must carry. Every page's `controls`
+`PAGES` is the eleven pages and what each must carry. Every page's `controls`
 also carries the six `CATEGORY_NAMES` — the shell's Category links are
 `.touch-target` controls on every route since #353. A page whose controls exist
 only after a file is dropped names its input in `fileInput`; a Claim that needs
@@ -104,10 +104,8 @@ anchors on a page whose body has not moved, gains a region in the ticket that
 moves that region, and reaches `body` in the ticket that makes the whole page
 true.
 
-### home and not-found
+### not-found
 
-- **home** — `切换到` and the six Category links; whole document since #167 (the
-  frame moved in #163, the cards with it, and this ticket moved the hero).
 - **not-found** — `切换到`, the six Category links and `回到首页`; whole
   document, because the whole document is the frame on this page. Path
   `/no-such-page`; Next renders this route for any miss.
@@ -119,7 +117,8 @@ definition in `src/tools/categories.ts`. Each declares the shell's `切换到` a
 the six Category links: the Tool Cards are whole-card links with no
 `.touch-target` control to name, and an empty Category renders the same page
 with only the empty-state line. All six are in `PAGES` so the shell's controls
-are measured at every Category address, empty or not (#352).
+are measured at every Category address, empty or not (#352). `category-convert`
+is also the landing Category page `/` resolves to (#354).
 
 ### tool (Image Converter)
 

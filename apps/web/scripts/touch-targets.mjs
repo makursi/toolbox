@@ -54,13 +54,6 @@ const CATEGORY_NAMES = ["开发工具", "转换工具", "媒体工具", "生活�
 const PAGES = [
   {
     controls: ["切换到", ...CATEGORY_NAMES],
-    name: "home",
-
-    outgoing: ["body"],
-    path: "/",
-  },
-  {
-    controls: ["切换到", ...CATEGORY_NAMES],
     name: "category-dev",
     outgoing: ["body"],
     path: "/categories/dev",
@@ -106,7 +99,6 @@ const PAGES = [
     controls: [
       "切换到",
       ...CATEGORY_NAMES,
-      "返回首页",
       "选择文件",
       "PNG (.png)",
       "JPEG (.jpg)",
@@ -132,7 +124,6 @@ const PAGES = [
     controls: [
       "切换到",
       ...CATEGORY_NAMES,
-      "返回首页",
       "选择图片",
       "转换",
       "清空",
@@ -152,7 +143,7 @@ const PAGES = [
     pinned: true,
   },
   {
-    controls: ["切换到", ...CATEGORY_NAMES, "返回首页", "内容", "样式", "导出"],
+    controls: ["切换到", ...CATEGORY_NAMES, "内容", "样式", "导出"],
 
     fileInput: ".cover-background-input",
     layout: true,
@@ -195,8 +186,6 @@ const PAGES = [
     controls: [
       "切换到",
       ...CATEGORY_NAMES,
-      "返回首页",
-
       "撤销",
       "重做",
       "插入图片",

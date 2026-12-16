@@ -17,17 +17,6 @@ const SHELL_ANCHORS = [
 
 const PAGES = [
   {
-    anchors: [
-      ...SHELL_ANCHORS,
-      "tool-card",
-      "tool-card-cover",
-      "tool-card-title",
-      "tool-card-description",
-    ],
-    name: "home",
-    path: "/",
-  },
-  {
     anchors: [...SHELL_ANCHORS, "category-page", "category-empty"],
     name: "category-dev",
     path: "/categories/dev",

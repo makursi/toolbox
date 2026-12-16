@@ -39,7 +39,12 @@ const CATEGORIES = [
   { slug: "utility", title: "实用工具", tools: [] },
 ] as const;
 
-const TOOL_PATHS = CATEGORIES.flatMap((category) => category.tools.map((tool) => tool.path));
+const TOOL_PATHS = [
+  "/tools/image-converter",
+  "/tools/cover-generator",
+  "/tools/image-to-pdf",
+  "/tools/rich-text-editor",
+] as const;
 
 function main(page: Page) {
   return page.locator('[data-slot="site-main"]');
@@ -93,7 +98,7 @@ test("an unknown Category slug shows the 404 page", async ({ page }) => {
   await expect(main(page).locator('[data-slot="tool-card"]')).toHaveCount(0);
 });
 
-test("the sitemap lists every Category page beside the Tool pages and the root", async ({
+test("the sitemap lists every Category page and every Tool page, and not the root", async ({
   page,
 }) => {
   const response = await page.request.get("/sitemap.xml");
@@ -106,10 +111,9 @@ test("the sitemap lists every Category page beside the Tool pages and the root",
     return new URL(location).pathname;
   });
 
-  expect(paths.filter((path) => path.startsWith("/categories/"))).toEqual(
-    CATEGORIES.map((category) => `/categories/${category.slug}`),
-  );
-  for (const path of ["/", ...TOOL_PATHS]) {
-    expect(paths).toContain(path);
-  }
+  expect(paths).not.toContain("/");
+  expect(paths).toEqual([
+    ...CATEGORIES.map((category) => `/categories/${category.slug}`),
+    ...TOOL_PATHS,
+  ]);
 });

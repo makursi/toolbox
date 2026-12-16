@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { shareMetadata } from "@/lib/site";
@@ -27,18 +26,6 @@ export function ToolPage({ meta, children }: { meta: ToolMeta; children: ReactNo
   return (
     <div className="mx-auto w-full max-w-[960px] px-4 py-10 sm:py-16" data-slot="tool-page">
       <div className="reveal flex flex-col gap-2.5">
-        {/* The wordmark in the header goes home too, on purpose: one is contextual,
-            the other is global (`apps/web/docs/design/components.md`). */}
-        {/* `self-start` matters: the shell is a flex column, which would stretch the
-            anchor's hit box across the row. The arrow repeats the word 返回, so it is
-            hidden from screen readers; `.touch-target` sits on the anchor, which is the
-            element that owns the click (`apps/web/docs/design/components.md`). */}
-        <Link className="touch-target self-start no-underline" href="/">
-          <span className="quiet-link block text-sm leading-[1.45]">
-            <span aria-hidden className="icon mr-1 icon-[ph--arrow-left-bold]" />
-            返回首页
-          </span>
-        </Link>
         <h1 className="text-[34px] leading-[1.3] font-semibold">{meta.title}</h1>
       </div>
 

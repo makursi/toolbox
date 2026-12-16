@@ -30,7 +30,6 @@ import { open } from "./tool-page";
 const SCHEMES = ["light", "dark"] as const;
 
 const ROUTES = [
-  "/",
   "/categories/dev",
   "/categories/convert",
   "/categories/media",
@@ -60,7 +59,7 @@ for (const scheme of SCHEMES) {
 
         /*
          * axe reads a text's colours through the opacity that is painting it, so
-         * an analysis taken during the entrance animation fails the home page's
+         * an analysis taken during the entrance animation fails a Category page's
          * tool-card descriptions at a contrast they never show once settled — the
          * first run of this spec found exactly that, while `.reveal` was still
          * moving. Wait for the page's own animations rather than for a sleep: the
