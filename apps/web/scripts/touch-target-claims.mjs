@@ -45,6 +45,7 @@ import {
   SHELL_RAIL_WIDTH,
   SHELL_SIDEBAR_WIDTH,
   SHELL_CONTENT_PADDING,
+  TOOL_COLUMN_WIDTH,
   SLASH_MENU_CAP,
   SLASH_MENU_VIEWPORT_GUARD,
   SPAN_RESOLUTION,
@@ -1222,7 +1223,7 @@ export const CLAIMS = [
   {
     name: "desktop-shell",
     about:
-      "from 1280px the header spans the viewport, the 250px sidebar is flush left with no gap and the main area fills the rest, the 64px collapsed rail widens that main area, and a Category page's content and Tool Cards fill the available width",
+      "from 1280px the header spans the viewport, the 250px sidebar is flush left with no gap and the main area fills the rest, the 64px collapsed rail widens that main area, a Category page's content and Tool Cards fill the available width, and a Tool page's or the 404's 960px column starts at the left content edge and moves with it when collapsed",
     falsification: { injection: true },
     per: "page",
 
@@ -1507,6 +1508,59 @@ export const CLAIMS = [
             line: `  ${cardOk ? "PASS" : "FAIL"}  the Category Tool Cards stay left-aligned between ${CATEGORY_CARD_MIN}px and ${CATEGORY_CARD_MAX}px — ${cardReadings.join("; ")}${cardOk ? "" : ` — ${cardProblems.join("; ")}`}`,
           });
         }
+      } else {
+        const columnProblems = [];
+        const columnReadings = [];
+
+        for (const [label, state] of [
+          ["expanded", expanded],
+          ["collapsed", collapsed],
+        ]) {
+          const column = state.column;
+          if (column === undefined || column === null) {
+            columnProblems.push(
+              `the ${label} state has no tool-page or 404 content column wrapper to read`,
+            );
+            continue;
+          }
+
+          const { heading, root } = column;
+          const contentLeft = state.main.left + SHELL_CONTENT_PADDING;
+          if (Math.abs(root.left - state.main.left) > 1) {
+            columnProblems.push(
+              `the ${label} 960px content column starts at ${Math.round(root.left)}, not the main area's left edge at ${Math.round(state.main.left)}`,
+            );
+          }
+          if (Math.abs(root.width - TOOL_COLUMN_WIDTH) > 1) {
+            columnProblems.push(
+              `the ${label} content column is ${root.width}px wide instead of ${TOOL_COLUMN_WIDTH}px`,
+            );
+          }
+          if (Math.abs(root.contentLeft - contentLeft) > 1) {
+            columnProblems.push(
+              `the ${label} content column's left content edge is at ${Math.round(root.contentLeft)}, not ${Math.round(contentLeft)} (the shared ${SHELL_CONTENT_PADDING}px padding)`,
+            );
+          }
+          if (heading === null) {
+            columnProblems.push(`the ${label} content column has no h1 to read`);
+          } else if (Math.abs(heading.left - contentLeft) > 1) {
+            columnProblems.push(
+              `the ${label} h1 starts at ${Math.round(heading.left)}, not the main area's left content edge at ${Math.round(contentLeft)}`,
+            );
+          }
+          columnReadings.push(
+            `${label}: column ${boxText(root)} in main ${boxText(state.main)}, content edge at ${Math.round(root.contentLeft)}, h1 at ${heading === null ? "absent" : Math.round(heading.left)}`,
+          );
+        }
+
+        const columnOk = columnProblems.length === 0;
+        const what = ctx.page.name === "not-found" ? "the 404" : "the Tool page";
+        const summary =
+          columnReadings.length === 0 ? "no content column to read" : columnReadings.join("; ");
+        lines.push({
+          ok: columnOk,
+          line: `  ${columnOk ? "PASS" : "FAIL"}  ${what} keeps its ${TOOL_COLUMN_WIDTH}px content column at the main area's left content edge in both sidebar states — ${summary}${columnOk ? "" : ` — ${columnProblems.join("; ")}`}`,
+        });
       }
 
       return lines;
@@ -1850,6 +1904,51 @@ export const FALSIFY = [
     property: "max-width",
     selector: '[data-sidebar="collapsed"] [data-slot="category-page"]',
     value: "960px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the Tool page column's left alignment: margin-inline: auto restores the old centred 960px column inside the 1175px main area at 1440, moving the wrapper, its content edge and its h1 107.5px right while the width stays 960px — only the Tool page column line goes red, and the shell lines stay green",
+    page: "tool",
+    property: "margin-inline",
+    selector: '[data-slot="tool-page"]',
+    value: "auto",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the Tool page column's 960px width: removing the cap stretches the wrapper across the 1175px main area at 1440 while its left content edge and h1 stay aligned, so only the Tool page column line's width clause goes red and the shell lines stay green",
+    page: "image-to-pdf",
+    property: "max-width",
+    selector: '[data-slot="tool-page"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the 404 column's left alignment: margin-inline: auto restores a centred 960px column inside the 1175px main area at 1440, moving the not-found wrapper, its content edge and its h1 107.5px right while the width stays 960px — only the 404 column line goes red, and the shell lines stay green",
+    page: "not-found",
+    property: "margin-inline",
+    selector: '[data-slot="not-found"]',
+    value: "auto",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the 404 column's 960px width: removing the cap stretches the not-found wrapper across the 1175px main area at 1440 while its left content edge and h1 stay aligned, so only the 404 column line's width clause goes red and the shell lines stay green",
+    page: "not-found",
+    property: "max-width",
+    selector: '[data-slot="not-found"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: 'the collapsed Tool column: the centring rule is scoped to data-sidebar="collapsed", so the expanded reading stays green while the collapsed 960px column is centred in the 1361px collapsed main area (left offset 200.5px) instead of starting at the main area\'s moved left content edge — the collapsed half of the Tool column line goes red on its own',
+    page: "tool",
+    property: "margin-inline",
+    selector: '[data-sidebar="collapsed"] [data-slot="tool-page"]',
+    value: "auto",
   },
 ];
 

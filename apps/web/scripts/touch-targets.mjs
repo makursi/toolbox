@@ -66,6 +66,8 @@ const SHELL_RAIL_WIDTH = 64;
 
 const SHELL_CONTENT_PADDING = 16;
 
+const TOOL_COLUMN_WIDTH = 960;
+
 const CATEGORY_CARD_MIN = 480;
 
 const CATEGORY_CARD_MAX = 560;
@@ -1137,9 +1139,19 @@ const DESKTOP_SHELL = `(() => {
       page: box(categoryPage),
     };
   }
+  const columnRoot = document.querySelector('[data-slot="tool-page"], [data-slot="not-found"]');
+  let column = null;
+  if (columnRoot !== null) {
+    const heading = columnRoot.querySelector("h1");
+    column = {
+      heading: heading === null ? null : box(heading),
+      root: box(columnRoot),
+    };
+  }
   return JSON.stringify({
     brand: box(brand),
     category,
+    column,
     header: { ...box(header), position: getComputedStyle(header).position },
     inner: box(inner),
     main: box(main),
@@ -2804,6 +2816,7 @@ export {
   SHELL_RAIL_WIDTH,
   SHELL_SIDEBAR_WIDTH,
   SHELL_CONTENT_PADDING,
+  TOOL_COLUMN_WIDTH,
   CATEGORY_CARD_GAP,
   CATEGORY_CARD_MAX,
   CATEGORY_CARD_MIN,

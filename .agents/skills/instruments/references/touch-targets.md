@@ -43,7 +43,12 @@ prose and routes are in `touch-target-claims.md`.
   header inner row and every page content wrapper carry `px-4`, and from 1280px
   the wide sidebar entries add `xl:px-4`. `desktop-shell` holds a Category
   page's content edges to `<main>`'s edges inset by this number instead of
-  reading the page's padding back.
+  reading the page's padding back, and holds a Tool page's or the 404's content
+  box to `<main>`'s left edge inset by it.
+- **`TOOL_COLUMN_WIDTH`** — 960, the width a Tool page's and the 404's content
+  column keeps from 1280px up (#361). `desktop-shell` compares each rendered
+  wrapper's width against it so a centred, narrowed or stretched column goes
+  red; the value is written here rather than read off the `max-w-[960px]` class.
 - **`CATEGORY_CARD_MIN`** — 480, the readable minimum width of a Tool Card's
   220px-cover-and-text row; **`CATEGORY_CARD_MAX`** — 560, its maximum;
   **`CATEGORY_CARD_GAP`** — 16, the grid's `gap-4`. Together they give the
@@ -705,6 +710,15 @@ link) with its computed `grid-template-columns` track count, and every
 its reading carries the h1 and the empty sentence only. `category` is `null` on
 every other page, so the page-side expression keeps one shape.
 
+On a Tool page or the 404 the same expression reads the single
+`[data-slot="tool-page"]` or `[data-slot="not-found"]` wrapper and its h1.
+`column` is `null` on every Category page, so the page-side expression keeps one
+shape. The wrapper keeps the 960px `TOOL_COLUMN_WIDTH`, starts at `<main>`'s
+left edge and its content box starts at the shared `SHELL_CONTENT_PADDING`
+(16px) left content edge, with the h1 on that same edge; the column does not
+stretch to the main area's width, and when the sidebar collapses the wrapper
+follows `<main>`'s moved left edge at the same width.
+
 The arithmetic the #360 lines judge: the wrapper starts and ends with `<main>`;
 its content edges sit `SHELL_CONTENT_PADDING` (16px) inside `<main>`'s edges;
 the h1, empty sentence and grid start at the left content edge and the grid ends
@@ -714,6 +728,12 @@ and every card is within `CATEGORY_CARD_MIN`..`CATEGORY_CARD_MAX`, inside the
 grid, with the first card at the grid's left edge. The card maximum lives on the
 whole-card link (`xl:max-w-[560px]`), so the clicked box and the drawn card have
 one width. Every comparison keeps the 1px tolerance the other boxes use.
+
+The #361 lines judge the same way: for a Tool page or the 404, each state's
+wrapper left edge equals `<main>`'s left edge, its width equals
+`TOOL_COLUMN_WIDTH`, its `contentLeft` equals `<main>`'s left edge plus
+`SHELL_CONTENT_PADDING`, and the h1's left edge equals that content edge, in
+both the expanded and collapsed sidebar states.
 
 ## Hooks and helpers
 
@@ -855,16 +875,17 @@ proves the collapsed lines can go red.
 ### `measureDesktopShell(client)`
 
 The `desktop-shell` reading in both sidebar states (#359, Category geometry
-#360). It ensures the sidebar is expanded through `reachSidebarState`, settles,
-and evaluates `DESKTOP_SHELL`; then toggles it to `collapsed` through the same
-function, settles and evaluates `DESKTOP_SHELL` again, and restores `expanded`
-and settles once more. It returns `{ expanded, collapsed }`, or a `{ missing }`
-when either state cannot be read, or naming the toggle when a state cannot be
-reached. The `desktop-shell` Claim's 1440×900 FALSIFY entries rely on this
-order: the two shell-row injections change the expanded reading (and the
-collapsed one), the `[data-sidebar="collapsed"]` width and Category-wrapper caps
-leave the expanded reading green and change only the collapsed one, and the
-other Category injections hit both states because they are not scoped to the
+#360, Tool page and 404 column #361). It ensures the sidebar is expanded through
+`reachSidebarState`, settles, and evaluates `DESKTOP_SHELL`; then toggles it to
+`collapsed` through the same function, settles and evaluates `DESKTOP_SHELL`
+again, and restores `expanded` and settles once more. It returns
+`{ expanded, collapsed }`, or a `{ missing }` when either state cannot be read,
+or naming the toggle when a state cannot be reached. The `desktop-shell` Claim's
+1440×900 FALSIFY entries rely on this order: the two shell-row injections change
+the expanded reading (and the collapsed one), the `[data-sidebar="collapsed"]`
+width, Category-wrapper caps and collapsed Tool-column injection leave the
+expanded reading green and change only the collapsed one, and the other Category
+and Tool/404 injections hit both states because they are not scoped to the
 sidebar attribute.
 
 ### `waitForElement` / `waitForGone` / `clickOnce`
