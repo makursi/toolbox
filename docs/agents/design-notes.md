@@ -2693,11 +2693,17 @@ The tree settled over three rounds; the spec is **#348**.
    red. The 1280×900 case follows from the 960px column and the same viewport
    height. The gate's existing format-card clicks stay as the behaviour half; no
    new gate assertion, and no unit test, because no pure code changes.
-8. **The rule lives with the Tool.** Its rules document records the row, the
-   1024px start, the unchanged card and the stack below, and calls one card
-   a 格式卡 rather than a 格式行; this tree is the record and the spec is its
-   output. No site-level design document, ADR, README contract, CSP, dependency
-   or CI step changes; the Claim rides the instrument's existing CI run.
+8. **The rule lives with the Tool, and the Claim's rule with the instrument.**
+   Its rules document records the row, the 1024px start, the unchanged card and
+   the stack below, and calls one card a 格式卡 rather than a 格式行; this tree
+   is the record and the spec is its output. The new Claim's exit-1 rule lands
+   in the hit-area instrument's design module
+   (`apps/web/docs/design/instruments.md`) and its skill references, because
+   `.agents/skills/instruments/references/adding.md` § A Claim step 7 and
+   `docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md` require it.
+   Only the visual and layout design rules, ADRs, the README contract, the CSP,
+   package dependencies and the CI step stay untouched; the Claim rides the
+   instrument's existing CI run.
 
 ## Open branches
 

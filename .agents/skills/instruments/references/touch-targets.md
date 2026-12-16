@@ -261,6 +261,12 @@ otherwise. `named-controls` matches a name as a **substring**, which lets one
 expected name cover the colour switch's two labels (切换到深色 / 浅色);
 `section-isolation` compares a declared name with a control's **whole** label.
 
+### `CONVERT_BUTTON`
+
+The convert-button lookup shared by `FORMAT_ROW` and `convertOnce`, so the
+reading and the press find the control the same way: the first button whose text
+starts with 转换.
+
 ### `WALK` — the hit-area arithmetic
 
 The page-side walk shared by `MEASURE` and `FILE_MENU` as source, because two
@@ -614,16 +620,14 @@ arrival and the layout around it.
 
 ### `FORMAT_ROW`
 
-The Image Converter's five format cards, the 转换 button and the viewport
-(#349). The reading scrolls the page to the top first because the section
-sweep's `MEASURE` leaves it at the last control; the Claim is about the first
-screen, so a viewport-relative box at a leftover scroll position would measure
-the wrong screen. Cards are taken in DOM order, and the button is the one whose
-label starts with 转换 — the same lookup `convertOnce` uses. It returns each
-card's top, left and label, the button's bottom and `window.innerHeight`. The
-Claim judges the count against `FORMAT_CARD_COUNT`, a shared top spread of at
-most 1px, strictly increasing left edges in the declared control order, and the
-button's bottom against the viewport +1px; it does not read back widths or gaps.
+The Image Converter's format cards, the 转换 button and the viewport (#349). The
+reading scrolls the page to the top first because the section sweep's `MEASURE`
+leaves it at the last control; the Claim is about the first screen, so a
+viewport-relative box at a leftover scroll position would measure the wrong
+screen. Cards are taken in DOM order, and the button is the one `CONVERT_BUTTON`
+finds. It returns each card's top, left and label, the button's bottom and
+`window.innerHeight`. The design module's `touch-targets` bullet for
+`format-row` (`apps/web/docs/design/instruments.md`) owns the rule.
 
 ## Hooks and helpers
 

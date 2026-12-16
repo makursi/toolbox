@@ -240,6 +240,10 @@ writeFileSync(REFUSED_FILE, "这不是一张图片。");
 
 const LABEL = `(el) => (el.getAttribute('aria-label') || el.innerText || '').replace(/\\s+/g, ' ').trim()`;
 
+const CONVERT_BUTTON = `[...document.querySelectorAll('button')].find((el) =>
+  (el.innerText || '').trim().startsWith('转换'),
+)`;
+
 const WALK = `
   const hits = (el, x, y) => {
     const hit = document.elementFromPoint(x, y);
@@ -993,9 +997,7 @@ const IMAGE_MEASURE = (page) => {
 
 const FORMAT_ROW = `(() => {
   const cards = [...document.querySelectorAll('[data-slot="format-card"]')];
-  const button = [...document.querySelectorAll('button')].find((el) =>
-    (el.innerText || '').trim().startsWith('转换'),
-  );
+  const button = ${CONVERT_BUTTON};
   if (cards.length === 0) return JSON.stringify({ missing: 'the format cards' });
   if (button === undefined) return JSON.stringify({ missing: 'the 转换 button' });
   const round = (value) => Math.round(value * 100) / 100;
@@ -1025,9 +1027,7 @@ function report(line) {
 async function convertOnce(client) {
   for (let attempt = 0; attempt < 40; attempt++) {
     const ready = await client.evaluate(`(() => {
-      const button = [...document.querySelectorAll('button')].find((el) =>
-        (el.innerText || '').trim().startsWith('转换'),
-      );
+      const button = ${CONVERT_BUTTON};
       return button !== undefined && button.disabled === false;
     })()`);
     if (ready === true) break;
@@ -1036,9 +1036,7 @@ async function convertOnce(client) {
   }
 
   const pressed = await client.evaluate(`(() => {
-    const button = [...document.querySelectorAll('button')].find((el) =>
-      (el.innerText || '').trim().startsWith('转换'),
-    );
+    const button = ${CONVERT_BUTTON};
     if (button === undefined) return false;
     const at = { bubbles: true, button: 0, cancelable: true };
     button.dispatchEvent(new MouseEvent('mousedown', at));

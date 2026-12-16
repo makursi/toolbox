@@ -117,7 +117,7 @@ SE：一个此前既不在宽度表里、高度更是从来没有被用过的一
 
 **读数要先到那个状态**：只有丢进一个文件之后才存在的控件（第二个 Tool 的清空与行内移除叉、封面生成器的 清除）靠**页面自己收下那个文件**来达到——无头 Chrome 能设一个文件输入，手法记在
 `apps/web/docs/design/log.md`；页面声明的
-`fileInput`、`convert`、`layout`、`sections`、`selection`、`image`、`block`、`files`、`table`、`slash`、`upload`、`convertMenu`
+`fileInput`、`convert`、`layout`、`sections`、`selection`、`image`、`block`、`files`、`table`、`slash`、`upload`、`convertMenu`、`formatRow`
 与 `row` 就是「这一页要到哪个状态才量得到」。`selection`
 是第一个为量具造选区的钩子（#207 复审）：它先用 CDP 的 `Input.insertText`
 往页面声明的那个块里打一行探针字（那是真正走输入事件的一次编辑，所以留下的是 ProseMirror 自己的文档），再把 DOM 选区套在那个块上；空块才打，所以一页被反复量也不会把探针越堆越长。`convertMenu`
