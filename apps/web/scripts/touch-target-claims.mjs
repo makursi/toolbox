@@ -1222,8 +1222,7 @@ export const CLAIMS = [
   },
   {
     name: "desktop-shell",
-    about:
-      "from 1280px the header spans the viewport, the 250px sidebar is flush left with no gap and the main area fills the rest, the 64px collapsed rail widens that main area, a Category page's content and Tool Cards fill the available width, and a Tool page's or the 404's 960px column starts at the left content edge and moves with it when collapsed",
+    about: "the desktop shell's geometry at 1280px and up",
     falsification: { injection: true },
     per: "page",
 
@@ -1241,6 +1240,48 @@ export const CLAIMS = [
 
       const { collapsed, expanded } = reading;
       const lines = [];
+      const forEachState = (visit) => {
+        for (const [label, state] of [
+          ["expanded", expanded],
+          ["collapsed", collapsed],
+        ]) {
+          visit(label, state);
+        }
+      };
+      const frameText = {
+        expanded: { nav: "sidebar", main: "main area", after: "sidebar" },
+        collapsed: { nav: "collapsed rail", main: "collapsed main area", after: "rail" },
+      };
+      const frameProblems = (label, state, width, below) => {
+        const { nav, main, after } = frameText[label];
+        const problems = [];
+        if (Math.abs(state.nav.left) > 1) {
+          problems.push(
+            `the ${nav} starts at ${Math.round(state.nav.left)} instead of the viewport's left edge`,
+          );
+        }
+        if (Math.abs(state.nav.width - width) > 1) {
+          problems.push(
+            `the ${nav} is ${Math.round(state.nav.width)}px wide instead of ${width}px`,
+          );
+        }
+        if (below !== undefined && Math.abs(state.nav.top - below) > 1) {
+          problems.push(
+            `the ${nav} starts at ${Math.round(state.nav.top)} instead of below the header at ${Math.round(below)}`,
+          );
+        }
+        if (Math.abs(state.main.left - state.nav.right) > 1) {
+          problems.push(
+            `the ${main} starts at ${Math.round(state.main.left)}, leaving a gap of ${Math.round(state.main.left - state.nav.right)}px after the ${after} at ${Math.round(state.nav.right)}`,
+          );
+        }
+        if (Math.abs(state.main.right - state.viewport.width) > 1) {
+          problems.push(
+            `the ${main} ends at ${Math.round(state.main.right)} instead of the viewport's ${state.viewport.width}px right edge`,
+          );
+        }
+        return problems;
+      };
 
       const headerProblems = [];
       if (
@@ -1278,32 +1319,12 @@ export const CLAIMS = [
         line: `  ${headerOk ? "PASS" : "FAIL"}  the header spans the viewport with the wordmark at its left content edge and the colour-scheme switch at its right — header ${boxText(expanded.header)}, inner ${boxText(expanded.inner)}, wordmark at ${Math.round(expanded.brand.left)}, switch ends at ${Math.round(expanded.toggle.right)}, position ${expanded.header.position}${headerOk ? "" : ` — ${headerProblems.join("; ")}`}`,
       });
 
-      const sidebarProblems = [];
-      if (Math.abs(expanded.nav.left) > 1) {
-        sidebarProblems.push(
-          `the sidebar starts at ${Math.round(expanded.nav.left)} instead of the viewport's left edge`,
-        );
-      }
-      if (Math.abs(expanded.nav.width - SHELL_SIDEBAR_WIDTH) > 1) {
-        sidebarProblems.push(
-          `the sidebar is ${Math.round(expanded.nav.width)}px wide instead of ${SHELL_SIDEBAR_WIDTH}px`,
-        );
-      }
-      if (Math.abs(expanded.nav.top - expanded.header.bottom) > 1) {
-        sidebarProblems.push(
-          `the sidebar starts at ${Math.round(expanded.nav.top)} instead of below the header at ${Math.round(expanded.header.bottom)}`,
-        );
-      }
-      if (Math.abs(expanded.main.left - expanded.nav.right) > 1) {
-        sidebarProblems.push(
-          `the main area starts at ${Math.round(expanded.main.left)}, leaving a gap of ${Math.round(expanded.main.left - expanded.nav.right)}px after the sidebar at ${Math.round(expanded.nav.right)}`,
-        );
-      }
-      if (Math.abs(expanded.main.right - expanded.viewport.width) > 1) {
-        sidebarProblems.push(
-          `the main area ends at ${Math.round(expanded.main.right)} instead of the viewport's ${expanded.viewport.width}px right edge`,
-        );
-      }
+      const sidebarProblems = frameProblems(
+        "expanded",
+        expanded,
+        SHELL_SIDEBAR_WIDTH,
+        expanded.header.bottom,
+      );
       const sidebarOk = sidebarProblems.length === 0;
       lines.push({
         ok: sidebarOk,
@@ -1342,27 +1363,7 @@ export const CLAIMS = [
         line: `  ${stickyOk ? "PASS" : "FAIL"}  the sidebar is sticky and viewport-tall, only its Category list scrolls, and the shell note is pinned to the viewport bottom — sidebar position ${expanded.nav.position}, height ${Math.round(expanded.nav.height)}, list overflow-y ${expanded.nav.listOverflowY}, note ${expanded.note === null ? "absent" : `ends at ${Math.round(expanded.note.bottom)} as ${expanded.note.position}`}${stickyOk ? "" : ` — ${stickyProblems.join("; ")}`}`,
       });
 
-      const railProblems = [];
-      if (Math.abs(collapsed.nav.left) > 1) {
-        railProblems.push(
-          `the collapsed rail starts at ${Math.round(collapsed.nav.left)} instead of the viewport's left edge`,
-        );
-      }
-      if (Math.abs(collapsed.nav.width - SHELL_RAIL_WIDTH) > 1) {
-        railProblems.push(
-          `the collapsed rail is ${Math.round(collapsed.nav.width)}px wide instead of ${SHELL_RAIL_WIDTH}px`,
-        );
-      }
-      if (Math.abs(collapsed.main.left - collapsed.nav.right) > 1) {
-        railProblems.push(
-          `the collapsed main area starts at ${Math.round(collapsed.main.left)}, leaving a gap of ${Math.round(collapsed.main.left - collapsed.nav.right)}px after the rail at ${Math.round(collapsed.nav.right)}`,
-        );
-      }
-      if (Math.abs(collapsed.main.right - collapsed.viewport.width) > 1) {
-        railProblems.push(
-          `the collapsed main area ends at ${Math.round(collapsed.main.right)} instead of the viewport's ${collapsed.viewport.width}px right edge`,
-        );
-      }
+      const railProblems = frameProblems("collapsed", collapsed, SHELL_RAIL_WIDTH);
       const widened = collapsed.main.width - expanded.main.width;
       if (Math.abs(widened - (SHELL_SIDEBAR_WIDTH - SHELL_RAIL_WIDTH)) > 1) {
         railProblems.push(
@@ -1382,16 +1383,13 @@ export const CLAIMS = [
         const cardReadings = [];
         let hasCards = false;
 
-        for (const [label, state] of [
-          ["expanded", expanded],
-          ["collapsed", collapsed],
-        ]) {
+        forEachState((label, state) => {
           const category = state.category;
           if (category === undefined || category === null) {
             contentProblems.push(
               `the ${label} state has no [data-slot="category-page"] wrapper to read`,
             );
-            continue;
+            return;
           }
 
           const { cards, columns, empty, grid, heading, page } = category;
@@ -1443,7 +1441,7 @@ export const CLAIMS = [
             contentReadings.push(
               `${label}: wrapper ${boxText(page)}, content ${Math.round(page.contentLeft)}..${Math.round(page.contentRight)}, ${edge}, empty at ${empty === null ? "absent" : Math.round(empty.left)}, no grid`,
             );
-            continue;
+            return;
           }
 
           const expectedColumns = Math.max(
@@ -1494,7 +1492,7 @@ export const CLAIMS = [
               `${label}: ${cards.map((card) => `${card.width}px`).join(", ")} in ${columns} column(s) at content width ${Math.round(grid.width)}px`,
             );
           }
-        }
+        });
 
         const contentOk = contentProblems.length === 0;
         lines.push({
@@ -1512,16 +1510,13 @@ export const CLAIMS = [
         const columnProblems = [];
         const columnReadings = [];
 
-        for (const [label, state] of [
-          ["expanded", expanded],
-          ["collapsed", collapsed],
-        ]) {
+        forEachState((label, state) => {
           const column = state.column;
           if (column === undefined || column === null) {
             columnProblems.push(
               `the ${label} state has no tool-page or 404 content column wrapper to read`,
             );
-            continue;
+            return;
           }
 
           const { heading, root } = column;
@@ -1551,7 +1546,7 @@ export const CLAIMS = [
           columnReadings.push(
             `${label}: column ${boxText(root)} in main ${boxText(state.main)}, content edge at ${Math.round(root.contentLeft)}, h1 at ${heading === null ? "absent" : Math.round(heading.left)}`,
           );
-        }
+        });
 
         const columnOk = columnProblems.length === 0;
         const what = ctx.page.name === "not-found" ? "the 404" : "the Tool page";
@@ -1841,6 +1836,14 @@ export const FALSIFY = [
     property: "width",
     selector: '[data-sidebar="collapsed"] [data-slot="site-nav"]',
     value: "120px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the collapsed main area's growth: an unlayered flex: 0 0 1175px on the collapsed main area pins it at the expanded 1175px width instead of letting it grow into the freed rail width, so the rail still reads 64px and the main starts at its right edge but ends at 1239px instead of the 1425px viewport and widens by 0px instead of 186px — only the rail line goes red while the expanded reading and header line stay green",
+    property: "flex",
+    selector: '[data-sidebar="collapsed"] [data-slot="site-main"]',
+    value: "0 0 1175px",
   },
   {
     case: { height: 900, width: 1440 },

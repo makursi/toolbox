@@ -461,8 +461,9 @@ machine here re-runs it.
 - [ ] At 360 and 375px the selection row scrolls sideways inside its own box:
       six marks and the link are reachable by a swipe, none is cut below 44px,
       and the box stays inside the viewport. The instrument prints the row's box
-      at all six widths; the swipe itself is a person's, and a real phone's
-      touch arbitration is not something the gate can simulate.
+      at all seven widths (1440×900 joined in #359); the swipe itself is a
+      person's, and a real phone's touch arbitration is not something the gate
+      can simulate.
 - [ ] At 360 / 375 / 390px, 转换为 is the row's leading control and the menu it
       opens stays inside the viewport: the twelve rows scroll inside the menu
       itself so 代码块 is reachable by swiping the menu, the page does not move

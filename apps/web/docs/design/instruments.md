@@ -380,12 +380,15 @@ scrolling 把光标带回视口，读完用页面自己的「清空」还原—�
   的包装盒与其中的 h1；包装盒宽 **960px**（`TOOL_COLUMN_WIDTH`）、左缘在
   `<main>` 左缘、内容盒左缘在 `<main>`
   左缘内缩共享的 16px（`SHELL_CONTENT_PADDING`），h1 左缘也在同一条左内容缘；列不随主区域变宽拉伸，收起到 64px 后随
-  `<main>` 左缘左移。**证伪是十五条注入**（1440×900）：外壳行
+  `<main>` 左缘左移。**证伪是十六条注入**（1440×900）：外壳行
   `max-width: 1212px`
   还原居中的 1212px 外壳（侧栏行与收起行变红，页头行仍绿）；外壳行
   `column-gap: 32px`
   还原侧栏与内容之间的间隔；`[data-sidebar="collapsed"] [data-slot="site-nav"]`
-  的 `width: 120px` 只让收起行变红（64px 与 186px 两半）。#360 补的七条注入在
+  的 `width: 120px`
+  只让收起行变红（64px 与 186px 两半）；`[data-sidebar="collapsed"] [data-slot="site-main"]`
+  的 `flex: 0 0 1175px`
+  把收起态主区域钉在展开态的 1175px 宽，主区域右缘停在 1239px（视口右缘是 1425px），收起只宽出 0px（应为 186px）——只让收起行的右缘与增宽两半变红，展开态与页头行仍绿。#360 补的七条注入在
   `category-convert`（六条）与
   `category-dev`（空分类一条）上：`[data-slot="category-page"]` 的
   `max-width: 960px` 借仍在的 `mx-auto`
@@ -419,8 +422,9 @@ scrolling 把光标带回视口，读完用页面自己的「清空」还原—�
 `display`：它不能被动画，控件在 Claim 被问的时候就是没被画出来。
 
 **退出码 1 的条件**（CI 的 `Hit areas` 一步跑的既是这一遍扫，也是
-`--falsify`）：一个控件的命中区域在某条轴上低于 **43**；**1280×900 的
-`hit-areas` 按不到折叠开关、`data-sidebar` 到不了 `collapsed`、或读完回不到
+`--falsify`）：一个控件的命中区域在某条轴上低于
+**43**；**1280×900 与 1440×900 的 `hit-areas` 按不到折叠开关、`data-sidebar`
+到不了 `collapsed`、或读完回不到
 `expanded`**；一个页面或一个分区说自己必须带着的控件名没有出现；一条 `carriers`
 声明命中 0 个元素，或它的某个命中没有带
 `.touch-target`；一个分区打开时别的分区的面板或控件还在页面上，或者本分区自己的面板没有在显示；一条

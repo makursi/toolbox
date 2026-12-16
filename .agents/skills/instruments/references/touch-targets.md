@@ -883,10 +883,10 @@ again, and restores `expanded` and settles once more. It returns
 or naming the toggle when a state cannot be reached. The `desktop-shell` Claim's
 1440×900 FALSIFY entries rely on this order: the two shell-row injections change
 the expanded reading (and the collapsed one), the `[data-sidebar="collapsed"]`
-width, Category-wrapper caps and collapsed Tool-column injection leave the
-expanded reading green and change only the collapsed one, and the other Category
-and Tool/404 injections hit both states because they are not scoped to the
-sidebar attribute.
+width, main-area `flex`, Category-wrapper caps and collapsed Tool-column
+injection leave the expanded reading green and change only the collapsed one,
+and the other Category and Tool/404 injections hit both states because they are
+not scoped to the sidebar attribute.
 
 ### `waitForElement` / `waitForGone` / `clickOnce`
 
