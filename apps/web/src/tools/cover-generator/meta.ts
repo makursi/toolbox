@@ -10,6 +10,7 @@ import type { ToolMeta } from "@/tools/types";
 export const meta: ToolMeta = {
   slug: "cover-generator",
   title: "封面生成器",
+  category: "media",
   cover: "/tools/cover-generator/cover.jpg",
   description: "自由组合文字、图标与背景，导出 1:1、4:3、16:9、21:9 封面。",
 };

@@ -8,6 +8,7 @@ import type { ToolMeta } from "@/tools/types";
 export const meta: ToolMeta = {
   slug: "rich-text-editor",
   title: "富文本编辑器",
+  category: "office",
   description: "写一份带标题与段落的文档，排版后导出带走。",
   cover: "/tools/rich-text-editor/cover.jpg",
 };

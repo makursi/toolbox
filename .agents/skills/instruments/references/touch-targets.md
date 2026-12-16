@@ -76,11 +76,11 @@ prose and routes are in `touch-target-claims.md`.
 
 ## Page hooks
 
-`PAGES` is the six pages and what each must carry. A page whose controls exist
-only after a file is dropped names its input in `fileInput`; a Claim that needs
-the page list to scroll also names `fileCount` (#200). `layout` asks for the
-cover generator's two-column check; `pinned` marks the Image to PDF result row;
-`selection`, `image`, `table`, `slash`, `upload`, `files` and `convertMenu`
+`PAGES` is the twelve pages and what each must carry. A page whose controls
+exist only after a file is dropped names its input in `fileInput`; a Claim that
+needs the page list to scroll also names `fileCount` (#200). `layout` asks for
+the cover generator's two-column check; `pinned` marks the Image to PDF result
+row; `selection`, `image`, `table`, `slash`, `upload`, `files` and `convertMenu`
 declare the states a Claim has to be read in. `sections` says the page is an
 editor that shows one panel at a time, so each section names its own controls
 and is visited (#91). A section declares `carriers` (selectors whose matches
@@ -107,6 +107,15 @@ true.
 - **not-found** — `切换到`, `回到首页`; whole document, because the whole
   document is the frame on this page. Path `/no-such-page`; Next renders this
   route for any miss.
+
+### categories
+
+The six Category pages, `category-dev` through `category-utility`, one per
+definition in `src/tools/categories.ts`. Each declares only the shell's
+`切换到`: the Tool Cards are whole-card links with no `.touch-target` control to
+name, and an empty Category renders the same page with only the empty-state
+line. All six are in `PAGES` so the shell's control is measured at every
+Category address, empty or not (#352).
 
 ### tool (Image Converter)
 

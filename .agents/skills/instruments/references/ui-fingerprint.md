@@ -27,6 +27,14 @@ The entries, and what each declaration is for:
 
 - **home** — the shell plus the four card regions (`tool-card`,
   `tool-card-cover`, `tool-card-title`, `tool-card-description`).
+- **category-dev / category-life / category-utility** — the empty Category
+  pages: the shell, the Category page's own container `category-page` and the
+  empty-state line `category-empty`. They declare no Tool Card anchor because
+  there is no card to measure (#352).
+- **category-convert / category-media / category-office** — the Category pages
+  that hold Tools: the shell, `category-page` and the four Tool Card anchors the
+  homepage declares. The cards are the same Tool Card, so the anchors are the
+  same names (#352).
 - **tool** (Image Converter) — `tool-page` and `format-card`; `converter-add`
   and `converter-formats` were the two regions #164 moved, anchored so their
   geometry and computed styles are read before and after the move rather than

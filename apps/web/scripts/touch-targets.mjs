@@ -57,6 +57,42 @@ const PAGES = [
     path: "/",
   },
   {
+    controls: ["切换到"],
+    name: "category-dev",
+    outgoing: ["body"],
+    path: "/categories/dev",
+  },
+  {
+    controls: ["切换到"],
+    name: "category-convert",
+    outgoing: ["body"],
+    path: "/categories/convert",
+  },
+  {
+    controls: ["切换到"],
+    name: "category-media",
+    outgoing: ["body"],
+    path: "/categories/media",
+  },
+  {
+    controls: ["切换到"],
+    name: "category-life",
+    outgoing: ["body"],
+    path: "/categories/life",
+  },
+  {
+    controls: ["切换到"],
+    name: "category-office",
+    outgoing: ["body"],
+    path: "/categories/office",
+  },
+  {
+    controls: ["切换到"],
+    name: "category-utility",
+    outgoing: ["body"],
+    path: "/categories/utility",
+  },
+  {
     controls: ["切换到", "回到首页"],
     name: "not-found",
 

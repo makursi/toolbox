@@ -20,6 +20,57 @@ const PAGES = [
     path: "/",
   },
   {
+    anchors: [...SHELL_ANCHORS, "category-page", "category-empty"],
+    name: "category-dev",
+    path: "/categories/dev",
+  },
+  {
+    anchors: [
+      ...SHELL_ANCHORS,
+      "category-page",
+      "tool-card",
+      "tool-card-cover",
+      "tool-card-title",
+      "tool-card-description",
+    ],
+    name: "category-convert",
+    path: "/categories/convert",
+  },
+  {
+    anchors: [
+      ...SHELL_ANCHORS,
+      "category-page",
+      "tool-card",
+      "tool-card-cover",
+      "tool-card-title",
+      "tool-card-description",
+    ],
+    name: "category-media",
+    path: "/categories/media",
+  },
+  {
+    anchors: [...SHELL_ANCHORS, "category-page", "category-empty"],
+    name: "category-life",
+    path: "/categories/life",
+  },
+  {
+    anchors: [
+      ...SHELL_ANCHORS,
+      "category-page",
+      "tool-card",
+      "tool-card-cover",
+      "tool-card-title",
+      "tool-card-description",
+    ],
+    name: "category-office",
+    path: "/categories/office",
+  },
+  {
+    anchors: [...SHELL_ANCHORS, "category-page", "category-empty"],
+    name: "category-utility",
+    path: "/categories/utility",
+  },
+  {
     anchors: [
       ...SHELL_ANCHORS,
       "tool-page",

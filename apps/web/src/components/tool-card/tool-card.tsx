@@ -5,8 +5,8 @@ import { toolPath } from "@/tools/registry";
 import type { ToolMeta } from "@/tools/types";
 
 /**
- * The homepage's card for one Tool: a cover it may not have, a title, one line of
- * description, and the whole card as one link.
+ * The Tool Card for one Tool, on the homepage and its Category page: a cover it may
+ * not have, a title, one line of description, and the whole card as one link.
  *
  * The card's shape is the design doc set's — the 4:3 frame, the cover moving under the
  * text on a narrow screen, the hairline border, the hover shadow
