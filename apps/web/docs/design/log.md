@@ -1373,3 +1373,40 @@ styles 全等。**量具的连带修复**：删掉三处 `.drag-hint` 后，`dro
 菜单到整像素再走行并恢复——没有新增 Claim。**一次照实记的 flake**：文案切片的第一次 Playwright 全量跑里，图片宽度组的
 `aria-checked`
 没有跟着 Enter 走（1/152）；单跑和复跑都绿，最终 gate 的 177 条也全绿。
+
+**#358 的验证（桌面外壳铺满视口与分类/工具内容宽度；2026-12-17；spec
+#358）**：**产品面**：1280px 起页头与外壳行铺满视口，250px 侧栏贴左缘、主区填满其余宽度；分类页铺满主区域，工具页与 404 保留 960px 左对齐列；收起到 64px 导轨后主区增宽 186px，分类网格重排，工具/404 列随主区左移；1024/768 与工具内部度量不变。**量具**：`touch-targets`
+**ALL PASS**（10460 行，exit 0），`--falsify` **ALL FALSIFIED**（319 行，exit
+0；16 条 `desktop-shell`
+1440×900 注入全红并复原，含 #359 的外壳、#360 的分类、#361 的工具/404 与复审新增的一条）。**读数（浅色；布局宽 1440×900 为 1425px、1280×900 为 1265px）**：1440：页头/内层 0..1425（1425px），wordmark
+16、配色开关右缘 1409、`position: static`；侧栏 0..250（250px），main
+250..1425（1175px）；收起导轨 0..64（64px），main
+64..1425（1361px），宽出 186px；侧栏 sticky、高 900、列表 overflow-y
+auto、注记底边 900 sticky。1280：页头/内层 0..1265（1265px），wordmark
+16、开关右缘 1249；侧栏 0..250，main 250..1265（1015px）；收起 main
+64..1265（1201px，186px wider），sticky/note 同上。分类
+`/categories/convert`：1280 展开 grid
+266..1249（983px）两列卡片 483.5/483.5px，收起 grid
+80..1249（1169px）两列 560/560；1440 展开 grid
+266..1409（1143px）两列 560/560，收起 grid
+80..1409（1329px）两列 560/560；空分类 `/categories/dev`
+的 h1 与空态句在展开/收起分别是 266/80（两个宽度同）。所有工具页与 404：1280 展开列 250..1210（960px，main
+1015px）内容缘与 h1 266，收起列 64..1024（960px，main 1201px）内容缘与 h1
+80；1440 展开列 250..1210（960px，main 1175px）内容缘与 h1
+266，收起列 64..1024（960px，main 1361px）内容缘与 h1
+80。**复审新增证伪**：`[data-sidebar="collapsed"] [data-slot="site-main"] { flex: 0 0 1175px }`
+@1440×900：before PASS → after
+RED（只有收起行：`rail 0..64 (64px), main 64..1239 (1175px) against 250..1425 (1175px) expanded (0px wider)`，右缘 1239 对 1425、增宽 0 对 186）→
+restored PASS。**检查**：`pnpm fmt` 413 文件；`pnpm gate` 15 步全绿（Vitest 744
+passed / 78 文件）；`pnpm gate --full` 17 步全绿（224 e2e
+passed）。**本地指纹（不是门禁）**：`main` e09d5fd 的生产构建基线
+`C:\Users\29634\AppData\Local\Temp\toolbox-361-fp-before.json` 与
+`...after.json` 比对 55 处差异（44 条 1280 浅/深色视图 +
+11 条页级整页大纲），只有 1280 浅/深色视图不同，360/390/768/1024 全一致；`...after2.json`
+与 after 逐字节相同（SHA-256 `9A3FE7A1…`），两份最终抓取比对
+`ALL IDENTICAL`。**README 与 ADR**：`docs/assets/homepage.png`
+从生产构建在 1440×914 重拍（138,857 字节），README 中英两版的 alt 与图注一起更新；ADR-0025 加 2026-12-16 修正段，指向 Desktop
+shell 设计树与 spec #358。**文档**：Instrument 的 `desktop-shell` `about`
+收成一句 `the desktop shell's geometry at 1280px and up`，判官抽出
+`forEachState`/`frameProblems` 去重，`FALSIFY`
+增补如上并同步 instruments 与两份 reference 的条目/计数；七档宽度写回 layout、instruments、工具 README 与 rules、qa-checklist、checklist。

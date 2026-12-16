@@ -21,6 +21,7 @@ const CASES = [
   { height: 900, width: 768 },
   { height: 900, width: 1024 },
   { height: 900, width: 1280 },
+  { height: 900, width: 1440 },
 ];
 
 const NARROW_BELOW = 768;
@@ -58,6 +59,20 @@ const CATEGORY_NAMES = ["开发工具", "转换工具", "媒体工具", "生活�
 const SHELL_CONTROLS = ["切换到", SITE_NAME, ...CATEGORY_NAMES];
 
 const SIDEBAR_TOGGLE = "切换分类侧栏";
+
+const SHELL_SIDEBAR_WIDTH = 250;
+
+const SHELL_RAIL_WIDTH = 64;
+
+const SHELL_CONTENT_PADDING = 16;
+
+const TOOL_COLUMN_WIDTH = 960;
+
+const CATEGORY_CARD_MIN = 480;
+
+const CATEGORY_CARD_MAX = 560;
+
+const CATEGORY_CARD_GAP = 16;
 
 const PAGES = [
   {
@@ -1069,6 +1084,90 @@ const FORMAT_ROW = `(() => {
   });
 })()`;
 
+const DESKTOP_SHELL = `(() => {
+  window.scrollTo(0, 0);
+  const round = (value) => Math.round(value * 100) / 100;
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const insetLeft = parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
+    const insetRight = parseFloat(style.paddingRight) + parseFloat(style.borderRightWidth);
+    return {
+      bottom: round(rect.bottom),
+      contentLeft: round(rect.left + insetLeft),
+      contentRight: round(rect.right - insetRight),
+      height: round(rect.height),
+      left: round(rect.left),
+      right: round(rect.right),
+      top: round(rect.top),
+      width: round(rect.width),
+    };
+  };
+  const header = document.querySelector('[data-slot="site-header"]');
+  if (header === null) return JSON.stringify({ missing: "the site header" });
+  const inner = document.querySelector('[data-slot="site-header-inner"]');
+  if (inner === null) return JSON.stringify({ missing: "the header inner row" });
+  const brand = inner.querySelector('a[href="/"]');
+  if (brand === null) return JSON.stringify({ missing: "the wordmark link" });
+  const toggle = inner.querySelector('button');
+  if (toggle === null) return JSON.stringify({ missing: "the colour-scheme switch" });
+  const nav = document.querySelector('[data-slot="site-nav"]');
+  if (nav === null) return JSON.stringify({ missing: "the site navigation" });
+  const main = document.querySelector('[data-slot="site-main"]');
+  if (main === null) return JSON.stringify({ missing: "the main area" });
+  const list = nav.querySelector('nav[aria-label="分类"]');
+  const note = document.querySelector('[data-slot="shell-note"]');
+  const categoryPage = document.querySelector('[data-slot="category-page"]');
+  let category = null;
+  if (categoryPage !== null) {
+    const heading = categoryPage.querySelector('h1');
+    const empty = categoryPage.querySelector('[data-slot="category-empty"]');
+    const cards = [...categoryPage.querySelectorAll('[data-slot="tool-card"]')];
+    const firstLink = cards.length === 0 ? null : cards[0].parentElement;
+    const grid = firstLink === null ? null : firstLink.parentElement;
+    category = {
+      cards: cards.map((card) => box(card)),
+      columns:
+        grid === null
+          ? null
+          : getComputedStyle(grid)
+              .gridTemplateColumns.split(" ")
+              .filter((track) => track !== "").length,
+      empty: empty === null ? null : box(empty),
+      grid: grid === null ? null : box(grid),
+      heading: heading === null ? null : box(heading),
+      page: box(categoryPage),
+    };
+  }
+  const columnRoot = document.querySelector('[data-slot="tool-page"], [data-slot="not-found"]');
+  let column = null;
+  if (columnRoot !== null) {
+    const heading = columnRoot.querySelector("h1");
+    column = {
+      heading: heading === null ? null : box(heading),
+      root: box(columnRoot),
+    };
+  }
+  return JSON.stringify({
+    brand: box(brand),
+    category,
+    column,
+    header: { ...box(header), position: getComputedStyle(header).position },
+    inner: box(inner),
+    main: box(main),
+    nav: {
+      ...box(nav),
+      listOverflowY: list === null ? null : getComputedStyle(list).overflowY,
+      position: getComputedStyle(nav).position,
+    },
+    note: note === null ? null : { ...box(note), position: getComputedStyle(note).position },
+    toggle: box(toggle),
+    viewport: { height: window.innerHeight, width: document.documentElement.clientWidth },
+  });
+})()`;
+
+assertNoDanglingInterpolation("DESKTOP_SHELL", DESKTOP_SHELL);
+
 function report(line) {
   console.log(line);
 }
@@ -1412,6 +1511,28 @@ async function measureCollapsedRail(client) {
   await client.settle();
 
   return { controls: measured.controls.filter((control) => control.shell === true) };
+}
+
+async function measureDesktopShell(client) {
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand` };
+  }
+  await client.settle();
+  const expanded = JSON.parse(await client.evaluate(DESKTOP_SHELL));
+  if (expanded.missing !== undefined) return expanded;
+
+  if (!(await reachSidebarState(client, "collapsed"))) {
+    return { missing: SIDEBAR_TOGGLE };
+  }
+  await client.settle();
+  const collapsed = JSON.parse(await client.evaluate(DESKTOP_SHELL));
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand again` };
+  }
+  await client.settle();
+  if (collapsed.missing !== undefined) return collapsed;
+
+  return { collapsed, expanded };
 }
 
 async function caretInFirstBlock(client, block) {
@@ -2671,6 +2792,7 @@ export {
   measureBlockMenus,
   measureCollapsedRail,
   measureConvertMenu,
+  measureDesktopShell,
   measureFileMenu,
   measureRowFit,
   measureSlashMenu,
@@ -2691,6 +2813,13 @@ export {
   selectRatio,
   selectTab,
   selectTextOnce,
+  SHELL_RAIL_WIDTH,
+  SHELL_SIDEBAR_WIDTH,
+  SHELL_CONTENT_PADDING,
+  TOOL_COLUMN_WIDTH,
+  CATEGORY_CARD_GAP,
+  CATEGORY_CARD_MAX,
+  CATEGORY_CARD_MIN,
   SLASH_MENU_CAP,
   SLASH_MENU_VIEWPORT_GUARD,
   SPAN_RESOLUTION,

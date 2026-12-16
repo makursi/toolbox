@@ -50,8 +50,8 @@ one.
 The instruments already cover this page: `ui-fingerprint` and `touch-targets`
 gained the `/tools/cover-generator` route in `PAGES`. A new fingerprint baseline
 is captured with `pnpm --filter @toolbox/web fingerprint capture` when the page
-changes, and `touch-targets` measures the page's hit areas at six widths in both
-schemes.
+changes, and `touch-targets` measures the page's hit areas at seven widths in
+both schemes.
 
 ## Manual QA checklist
 
@@ -62,8 +62,8 @@ schemes.
 - [ ] The page makes no outbound request and prints nothing to the console (the
       gate's converter spec stays green).
 - [ ] `touch-targets` measures the shell's controls — the wordmark, the
-      colour-scheme switch, the six Categories and, at 1280px, the sidebar
-      toggle — at ≥44px at six widths in both schemes.
+      colour-scheme switch, the six Categories and, from 1280px, the sidebar
+      toggle — at ≥44px at seven widths in both schemes.
 
 ### Compose and export (#52, the composition tracer)
 

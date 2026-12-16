@@ -13,9 +13,10 @@ uploaded to this site's own store, so the exports still show them elsewhere
 The site is published as 马库斯的大书箱; the repository and its packages are
 `toolbox` and `@toolbox/*`.
 
-![The landing Category page: the Category sidebar, two Tool cards, and the 本地运行 note at the bottom of the sidebar, with no footer](docs/assets/homepage.png)
+![The landing Category page at 1440px: a full-width header, the Category sidebar flush at the left edge with the 本地运行 note at its bottom, and two left-aligned Tool cards, with no footer](docs/assets/homepage.png)
 
-_The landing Category page._
+_The landing Category page at 1440px: the full-width desktop shell with its
+flush sidebar and left-aligned Tool cards._
 
 ## Status
 

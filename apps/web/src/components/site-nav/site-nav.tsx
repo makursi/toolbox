@@ -16,7 +16,7 @@ import { categories, categoryOfTool, categoryPath } from "@/tools/categories";
  */
 
 const CATEGORY_LINK =
-  "touch-target flex min-h-11 items-center gap-2 rounded-sm border border-transparent px-3 text-sm leading-[1.45] text-foreground no-underline hover:bg-secondary aria-[current=page]:border-primary aria-[current=page]:bg-secondary aria-[current=page]:font-semibold";
+  "touch-target flex min-h-11 items-center gap-2 rounded-sm border border-transparent px-3 xl:px-4 text-sm leading-[1.45] text-foreground no-underline hover:bg-secondary aria-[current=page]:border-primary aria-[current=page]:bg-secondary aria-[current=page]:font-semibold";
 
 const SIDEBAR_TOGGLE_LABEL = "切换分类侧栏";
 
@@ -51,7 +51,7 @@ export function SiteNav() {
 
   return (
     <div
-      className="border-b border-b-border px-4 py-2 xl:sticky xl:top-0 xl:flex xl:h-dvh xl:w-[220px] xl:shrink-0 xl:flex-col xl:flex-nowrap xl:border-r xl:border-b-0 xl:border-r-border xl:px-0 xl:py-0"
+      className="border-b border-b-border px-4 py-2 xl:sticky xl:top-0 xl:flex xl:h-dvh xl:w-[250px] xl:shrink-0 xl:flex-col xl:flex-nowrap xl:border-r xl:border-b-0 xl:border-r-border xl:px-0 xl:py-0"
       data-slot="site-nav"
     >
       <nav

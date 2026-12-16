@@ -47,6 +47,11 @@ Category itself
 **Category page**: The route `/categories/<slug>` that lists the Tools of one
 Category. _Avoid_: category detail, category view, category listing
 
+**Landing Category**: The first Category in definition order that holds at least
+one Tool; when every Category is empty, the first Category. `/` redirects to its
+Category page, and the site has no homepage. _Avoid_: homepage, home page,
+default category
+
 **Tool Card**: The card that presents one entry of the Tool Registry on a
 Category page, and the only place a Tool's cover is used. A Tool without a cover
 is set in type instead. _Avoid_: tile, list item, preview

@@ -34,7 +34,7 @@ named once; a row that names two trees is an area both settled.
 | 量具的知识（注释、skill 与清单）                           | `The instruments' knowledge`                     |
 | 注释的规则（一句机制、知识的归处、指针可解析）             | `One mechanism per comment`                      |
 | 首页 / 页脚 / 工具页文案（描述、承诺、小字）               | `Quiet site copy`                                |
-| 首页 / 侧边栏 / 分类页（全站侧栏、分类路由、页脚取消）     | `Global sidebar`                                 |
+| 首页 / 侧边栏 / 分类页（全站侧栏、桌面外壳）               | `Global sidebar`, `Desktop shell`                |
 
 ---
 
@@ -2756,6 +2756,12 @@ None.
 
 # Global sidebar — the homepage becomes Category pages (2026-12-16)
 
+> _Superseded in part (2026-12-16):_ the desktop shell's geometry was replaced
+> by `Desktop shell — a flush sidebar and a full-width content area` below. The
+> Category model, routes, sidebar contents, collapse behaviour, shell note and
+> footer removal keep their decisions; the 1212px centred shell, 220px sidebar,
+> 32px gap, fixed 960px content and the fixed content-on-collapse are replaced.
+
 ## The question
 
 The owner asked for the homepage to be redesigned: add a collapsible left
@@ -2897,3 +2903,101 @@ settled over five rounds on the same day; the spec is #351.
   design language and the Tool Card.
 - **Reopening the upload decision in ADR-0021.** This tree moves the sentence
   that states the exception; it does not change what the editor uploads.
+
+---
+
+# Desktop shell — a flush sidebar and a full-width content area (2026-12-16)
+
+## The question
+
+The owner said the desktop shell did not match the intended layout: the landing
+Category page left a whole empty column on the left, the site mark sat inside
+the centred 1212px shell, and the sidebar did not fill the left edge. The
+desired desktop layout was the one at `https://www.sodatool.com/more`: a header
+across the viewport with `icon + 马库斯的大书箱` at the far left, a left sidebar
+touching the left edge and filling its area, and the rest of the width as the
+Tool content area. The tree settled on 2026-12-16 in two rounds; the spec is
+#358.
+
+## Settled branches
+
+1. **The shell spans the viewport at 1280px and up.** The header runs the full
+   width, not a 1212px box; the brand link starts at the far left and the
+   colour-scheme switch at the far right. The Category sidebar begins at the
+   viewport's left edge below the header, is 250px wide (not 220px), and is
+   followed directly by the main area: no centred outer box and no gap between
+   the sidebar and the content. The existing vertical behaviour stays: the
+   header does not stick, the sidebar is sticky and full-height, only its
+   Category list scrolls, and the shell note stays pinned to the viewport
+   bottom. Below 1280px the existing narrow shell is unchanged — the Category
+   bar above the content and the 960px column.
+2. **Category pages use the remaining width.** At 1280px and up their 960px cap
+   is removed; the h1 and Tool Card grid begin at the main area's left content
+   edge and the content area fills the rest of the viewport. The 960px content
+   column is no longer a site-wide invariant; it remains the width of a Tool
+   page's own 960px column.
+3. **Tool pages and the 404 keep a 960px column, left-aligned.** Their inner
+   layouts and the Tool-specific measures (including the editor's 720/678
+   reading measure) are unchanged. Inside the new main area the 960px column
+   starts at the same left content edge as a Category page instead of being
+   centred; it does not stretch to fill the window.
+4. **Sparse Category pages keep a readable card width.** The Tool Card anatomy
+   is unchanged. A card has a maximum of about 560px and a readable minimum
+   width for its cover-and-text row; cards align left and wrap into more columns
+   when a Category has enough Tools. A Category with one or two Tools leaves the
+   unused right-hand space empty rather than stretching a card into a banner.
+   The content area is full width; the cards do not have to be.
+5. **Collapsing reflows the content.** At 1280px and up the collapsed rail is
+   still 64px; the main area takes the freed width and a Category grid reflows
+   into it. A Tool page's 960px column moves left with the main's left edge. The
+   shell note, toggle name, persisted state and pre-paint application keep the
+   behaviour they already have.
+6. **Only the layout is borrowed from the reference.** There is still no
+   `/more`-style all-Categories page: one Category per page, six Categories, the
+   existing Tool Cards, no search, breadcrumb, counts, `HOT` labels, login or
+   favourites. The visual language is unchanged. `/` remains the redirect to the
+   landing Category; the site has no homepage.
+7. **The sidebar is 250px wide.** The owner chose the reference's width over the
+   earlier 220px. The 64px collapsed rail is unchanged.
+
+## Open branches
+
+- **Implementation values.** The exact minimum card width (about 480px is the
+  starting measure), the horizontal padding shared by the header, sidebar
+  entries and content, and the column thresholds are fixed when the design doc
+  set and the Instruments measure them. The 1280px case and the fingerprint
+  baseline have to be read again; the 1024 and 768 readings stay.
+- **A Tool that later wants more than 960px.** Its own rules and measure would
+  decide that; this tree only keeps the existing 960px columns.
+
+## Rejected branches, and why
+
+- **Keeping the centred 1212px shell, 220px sidebar, 32px gap and fixed 960px
+  content.** Rejected: those are the empty left column and the fixed-width
+  content the owner rejected; at 1440px they also leave the sidebar off the
+  viewport's left edge.
+- **Keeping 960px content on Category pages, centred in the new main area.**
+  Rejected: the Category pages are the pages whose content should use the new
+  width.
+- **Stretching Tool pages to the remaining width.** Rejected for this change:
+  their internal layouts and measured reading widths are not redesigned. A
+  Tool's own rules may reopen this later.
+- **Centring the 960px Tool column in the new main area.** Rejected: the owner
+  chose left alignment, so Tool page titles and content line up with the
+  Category page's left content edge.
+- **Stretching sparse Category cards to fill the row** (one Tool as a 1158px
+  banner, two Tools as 811px cards at 1920px). Rejected for the card's maximum
+  width.
+- **Redesigning the Tool Card for reference-like density** (compact cards with
+  three or four columns at 1440px). Rejected under "borrow only the layout"; the
+  Tool Card anatomy stays.
+- **Keeping the content fixed when the sidebar collapses**, leaving the 186px
+  gap. Rejected: it recreates the empty column the change removes.
+- **Lowering the breakpoint below 1280px.** Rejected because it would reopen the
+  1024 and 768 instrument readings.
+- **Adding search, breadcrumbs, counts, `HOT` labels, login or favourites from
+  the reference.** Rejected: only the layout is borrowed.
+- **An all-Categories `/more` page, or restoring a homepage.** Rejected: the
+  site keeps one Category per page and `/` stays a redirect.
+- **Keeping the sidebar at 220px.** Rejected by the owner, who chose the
+  reference's 250px.

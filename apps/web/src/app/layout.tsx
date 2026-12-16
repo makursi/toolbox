@@ -74,9 +74,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
          */}
         <div className="flex min-h-[100dvh] flex-col" data-slot="page-shell">
           <SiteHeader />
-          <div className="mx-auto flex w-full max-w-[960px] flex-1 flex-col xl:max-w-[1212px] xl:flex-row xl:justify-between xl:gap-8">
+          <div className="mx-auto flex w-full max-w-[960px] flex-1 flex-col xl:max-w-none xl:flex-row">
             <SiteNav />
-            <main className="min-w-0 flex-1 xl:w-[960px] xl:flex-none" data-slot="site-main">
+            <main className="min-w-0 flex-1" data-slot="site-main">
               {children}
             </main>
           </div>

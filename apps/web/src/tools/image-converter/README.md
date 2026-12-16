@@ -88,8 +88,8 @@ after a change that is supposed to be structural only, because it is what turns
 reads it (`fileInput` in the script's `PAGES`), because the file list and the
 outputs only exist after something has been dropped.
 `pnpm --filter @toolbox/web touch-targets` measures the hit area of every
-`.touch-target` control at six widths in both schemes, and it drops the same
-file for the same reason.
+`.touch-target` control at seven widths in both schemes (1440×900 joined as the
+seventh case in #359), and it drops the same file for the same reason.
 
 ## Manual QA checklist
 
@@ -204,7 +204,7 @@ GB 内存），下面这条同理。
 覆盖解决（放在 `components`
 层里，靠层序赢过旧库），#166 把「清空」搬到新层之后那条规则失去了主语，于是删掉了——理由写在
 `apps/web/docs/design/components.md`。四个宽度 × 两套配色重量的结果（历史读数：当时的量具只有这四档，外壳还有
-`返回首页`；当前量具的六档宽度与外壳控件见
+`返回首页`；当前量具的七档宽度（#359 加的 1440×900 是第七档）与外壳控件见
 `apps/web/docs/design/instruments.md`）：清空 45×45、移除叉 43×45、配色开关 43×43、返回首页 73×45，四处绘制尺寸一个都没变；`pnpm --filter @toolbox/web touch-targets`
 可以重跑。
 

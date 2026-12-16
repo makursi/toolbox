@@ -1,5 +1,8 @@
 import {
   BLOCK_HANDLE,
+  CATEGORY_CARD_GAP,
+  CATEGORY_CARD_MAX,
+  CATEGORY_CARD_MIN,
   CARET_LINE,
   caretInFirstBlock,
   clearRichTextDocument,
@@ -18,6 +21,7 @@ import {
   measureBlockMenus,
   measureCollapsedRail,
   measureConvertMenu,
+  measureDesktopShell,
   measureFileMenu,
   measureRowFit,
   measureSlashMenu,
@@ -38,6 +42,10 @@ import {
   selectRatio,
   selectTab,
   selectTextOnce,
+  SHELL_RAIL_WIDTH,
+  SHELL_SIDEBAR_WIDTH,
+  SHELL_CONTENT_PADDING,
+  TOOL_COLUMN_WIDTH,
   SLASH_MENU_CAP,
   SLASH_MENU_VIEWPORT_GUARD,
   SPAN_RESOLUTION,
@@ -1212,6 +1220,347 @@ export const CLAIMS = [
       ];
     },
   },
+  {
+    name: "desktop-shell",
+    about: "the desktop shell's geometry at 1280px and up",
+    falsification: { injection: true },
+    per: "page",
+
+    only: (ctx) => ctx.wide,
+    read: (ctx) => measureDesktopShell(ctx.client),
+    judge: (reading, ctx) => {
+      if (reading.missing !== undefined) {
+        return [
+          {
+            ok: false,
+            line: `  FAIL  the wide shell's geometry could not be read — ${reading.missing} did not arrive`,
+          },
+        ];
+      }
+
+      const { collapsed, expanded } = reading;
+      const lines = [];
+      const forEachState = (visit) => {
+        for (const [label, state] of [
+          ["expanded", expanded],
+          ["collapsed", collapsed],
+        ]) {
+          visit(label, state);
+        }
+      };
+      const frameText = {
+        expanded: { nav: "sidebar", main: "main area", after: "sidebar" },
+        collapsed: { nav: "collapsed rail", main: "collapsed main area", after: "rail" },
+      };
+      const frameProblems = (label, state, width, below) => {
+        const { nav, main, after } = frameText[label];
+        const problems = [];
+        if (Math.abs(state.nav.left) > 1) {
+          problems.push(
+            `the ${nav} starts at ${Math.round(state.nav.left)} instead of the viewport's left edge`,
+          );
+        }
+        if (Math.abs(state.nav.width - width) > 1) {
+          problems.push(
+            `the ${nav} is ${Math.round(state.nav.width)}px wide instead of ${width}px`,
+          );
+        }
+        if (below !== undefined && Math.abs(state.nav.top - below) > 1) {
+          problems.push(
+            `the ${nav} starts at ${Math.round(state.nav.top)} instead of below the header at ${Math.round(below)}`,
+          );
+        }
+        if (Math.abs(state.main.left - state.nav.right) > 1) {
+          problems.push(
+            `the ${main} starts at ${Math.round(state.main.left)}, leaving a gap of ${Math.round(state.main.left - state.nav.right)}px after the ${after} at ${Math.round(state.nav.right)}`,
+          );
+        }
+        if (Math.abs(state.main.right - state.viewport.width) > 1) {
+          problems.push(
+            `the ${main} ends at ${Math.round(state.main.right)} instead of the viewport's ${state.viewport.width}px right edge`,
+          );
+        }
+        return problems;
+      };
+
+      const headerProblems = [];
+      if (
+        Math.abs(expanded.header.left) > 1 ||
+        Math.abs(expanded.header.right - expanded.viewport.width) > 1
+      ) {
+        headerProblems.push(
+          `the header is ${boxText(expanded.header)} against the ${expanded.viewport.width}px viewport`,
+        );
+      }
+      if (
+        Math.abs(expanded.inner.left) > 1 ||
+        Math.abs(expanded.inner.right - expanded.viewport.width) > 1
+      ) {
+        headerProblems.push(
+          `the header inner row is ${boxText(expanded.inner)} instead of spanning the viewport`,
+        );
+      }
+      if (expanded.header.position !== "static") {
+        headerProblems.push(`the header is ${expanded.header.position} instead of static`);
+      }
+      if (Math.abs(expanded.brand.left - expanded.inner.contentLeft) > 1) {
+        headerProblems.push(
+          `the wordmark starts at ${Math.round(expanded.brand.left)}, not the header's left content edge at ${Math.round(expanded.inner.contentLeft)}`,
+        );
+      }
+      if (Math.abs(expanded.toggle.right - expanded.inner.contentRight) > 1) {
+        headerProblems.push(
+          `the colour-scheme switch ends at ${Math.round(expanded.toggle.right)}, not the header's right content edge at ${Math.round(expanded.inner.contentRight)}`,
+        );
+      }
+      const headerOk = headerProblems.length === 0;
+      lines.push({
+        ok: headerOk,
+        line: `  ${headerOk ? "PASS" : "FAIL"}  the header spans the viewport with the wordmark at its left content edge and the colour-scheme switch at its right — header ${boxText(expanded.header)}, inner ${boxText(expanded.inner)}, wordmark at ${Math.round(expanded.brand.left)}, switch ends at ${Math.round(expanded.toggle.right)}, position ${expanded.header.position}${headerOk ? "" : ` — ${headerProblems.join("; ")}`}`,
+      });
+
+      const sidebarProblems = frameProblems(
+        "expanded",
+        expanded,
+        SHELL_SIDEBAR_WIDTH,
+        expanded.header.bottom,
+      );
+      const sidebarOk = sidebarProblems.length === 0;
+      lines.push({
+        ok: sidebarOk,
+        line: `  ${sidebarOk ? "PASS" : "FAIL"}  the sidebar starts at the viewport's left edge below the header, is ${SHELL_SIDEBAR_WIDTH}px wide, and the main area starts at its right edge and fills the viewport — sidebar ${boxText(expanded.nav)} from top ${Math.round(expanded.nav.top)} under the header's bottom at ${Math.round(expanded.header.bottom)}, main ${boxText(expanded.main)}${sidebarOk ? "" : ` — ${sidebarProblems.join("; ")}`}`,
+      });
+
+      const stickyProblems = [];
+      if (expanded.nav.position !== "sticky") {
+        stickyProblems.push(`the sidebar is ${expanded.nav.position} instead of sticky`);
+      }
+      if (Math.abs(expanded.nav.height - expanded.viewport.height) > 1) {
+        stickyProblems.push(
+          `the sidebar is ${Math.round(expanded.nav.height)}px tall instead of the ${expanded.viewport.height}px viewport`,
+        );
+      }
+      if (expanded.nav.listOverflowY !== "auto") {
+        stickyProblems.push(
+          `the Category list's overflow-y is ${expanded.nav.listOverflowY} instead of auto`,
+        );
+      }
+      if (expanded.note === null) {
+        stickyProblems.push("the shell note is not on the page");
+      } else {
+        if (expanded.note.position !== "sticky") {
+          stickyProblems.push(`the shell note is ${expanded.note.position} instead of sticky`);
+        }
+        if (Math.abs(expanded.note.bottom - expanded.viewport.height) > 1) {
+          stickyProblems.push(
+            `the shell note ends at ${Math.round(expanded.note.bottom)} instead of the viewport's ${expanded.viewport.height}px bottom`,
+          );
+        }
+      }
+      const stickyOk = stickyProblems.length === 0;
+      lines.push({
+        ok: stickyOk,
+        line: `  ${stickyOk ? "PASS" : "FAIL"}  the sidebar is sticky and viewport-tall, only its Category list scrolls, and the shell note is pinned to the viewport bottom — sidebar position ${expanded.nav.position}, height ${Math.round(expanded.nav.height)}, list overflow-y ${expanded.nav.listOverflowY}, note ${expanded.note === null ? "absent" : `ends at ${Math.round(expanded.note.bottom)} as ${expanded.note.position}`}${stickyOk ? "" : ` — ${stickyProblems.join("; ")}`}`,
+      });
+
+      const railProblems = frameProblems("collapsed", collapsed, SHELL_RAIL_WIDTH);
+      const widened = collapsed.main.width - expanded.main.width;
+      if (Math.abs(widened - (SHELL_SIDEBAR_WIDTH - SHELL_RAIL_WIDTH)) > 1) {
+        railProblems.push(
+          `collapsing widened the main area by ${Math.round(widened)}px instead of ${SHELL_SIDEBAR_WIDTH - SHELL_RAIL_WIDTH}px`,
+        );
+      }
+      const railOk = railProblems.length === 0;
+      lines.push({
+        ok: railOk,
+        line: `  ${railOk ? "PASS" : "FAIL"}  collapsing to the ${SHELL_RAIL_WIDTH}px rail widens the main area into the freed width — rail ${boxText(collapsed.nav)}, main ${boxText(collapsed.main)} against ${boxText(expanded.main)} expanded (${Math.round(widened)}px wider)${railOk ? "" : ` — ${railProblems.join("; ")}`}`,
+      });
+
+      if (ctx.page.path.startsWith("/categories/")) {
+        const contentProblems = [];
+        const cardProblems = [];
+        const contentReadings = [];
+        const cardReadings = [];
+        let hasCards = false;
+
+        forEachState((label, state) => {
+          const category = state.category;
+          if (category === undefined || category === null) {
+            contentProblems.push(
+              `the ${label} state has no [data-slot="category-page"] wrapper to read`,
+            );
+            return;
+          }
+
+          const { cards, columns, empty, grid, heading, page } = category;
+          const contentLeft = state.main.left + SHELL_CONTENT_PADDING;
+          const contentRight = state.main.right - SHELL_CONTENT_PADDING;
+
+          if (heading === null) {
+            contentProblems.push(`the ${label} Category has no h1 to read`);
+          }
+          if (grid === null && empty === null) {
+            contentProblems.push(
+              `the ${label} Category has neither the empty-state sentence nor a Tool Card grid`,
+            );
+          }
+          if (grid !== null && empty !== null) {
+            contentProblems.push(
+              `the ${label} Category shows both the empty-state sentence and a Tool Card grid`,
+            );
+          }
+          if (
+            Math.abs(page.left - state.main.left) > 1 ||
+            Math.abs(page.right - state.main.right) > 1
+          ) {
+            contentProblems.push(
+              `the ${label} Category wrapper ${boxText(page)} does not span the main area ${boxText(state.main)}`,
+            );
+          }
+          if (
+            Math.abs(page.contentLeft - contentLeft) > 1 ||
+            Math.abs(page.contentRight - contentRight) > 1
+          ) {
+            contentProblems.push(
+              `the ${label} Category content box runs ${Math.round(page.contentLeft)}..${Math.round(page.contentRight)} instead of ${Math.round(contentLeft)}..${Math.round(contentRight)} (the shared ${SHELL_CONTENT_PADDING}px horizontal padding)`,
+            );
+          }
+          if (heading !== null && Math.abs(heading.left - contentLeft) > 1) {
+            contentProblems.push(
+              `the ${label} h1 starts at ${Math.round(heading.left)}, not the main area's left content edge at ${Math.round(contentLeft)}`,
+            );
+          }
+          if (empty !== null && Math.abs(empty.left - contentLeft) > 1) {
+            contentProblems.push(
+              `the ${label} empty-state sentence starts at ${Math.round(empty.left)}, not the main area's left content edge at ${Math.round(contentLeft)}`,
+            );
+          }
+
+          const edge = heading === null ? "no h1" : `h1 at ${Math.round(heading.left)}`;
+          if (grid === null) {
+            contentReadings.push(
+              `${label}: wrapper ${boxText(page)}, content ${Math.round(page.contentLeft)}..${Math.round(page.contentRight)}, ${edge}, empty at ${empty === null ? "absent" : Math.round(empty.left)}, no grid`,
+            );
+            return;
+          }
+
+          const expectedColumns = Math.max(
+            1,
+            Math.floor((grid.width + CATEGORY_CARD_GAP) / (CATEGORY_CARD_MIN + CATEGORY_CARD_GAP)),
+          );
+          if (Math.abs(grid.left - contentLeft) > 1) {
+            contentProblems.push(
+              `the ${label} Tool Card grid starts at ${Math.round(grid.left)}, not the main area's left content edge at ${Math.round(contentLeft)}`,
+            );
+          }
+          if (Math.abs(grid.right - contentRight) > 1) {
+            contentProblems.push(
+              `the ${label} Tool Card grid ends at ${Math.round(grid.right)}, not the main area's right content edge at ${Math.round(contentRight)}`,
+            );
+          }
+          if (columns !== expectedColumns) {
+            contentProblems.push(
+              `the ${label} Tool Card grid draws ${columns} column(s) at ${Math.round(grid.width)}px; the ${CATEGORY_CARD_MIN}px minimum and ${CATEGORY_CARD_GAP}px gap give ${expectedColumns}`,
+            );
+          }
+          contentReadings.push(
+            `${label}: wrapper ${boxText(page)}, content ${Math.round(page.contentLeft)}..${Math.round(page.contentRight)}, ${edge}, grid ${boxText(grid)} in ${columns} column(s)`,
+          );
+
+          if (cards.length === 0) {
+            contentProblems.push(`the ${label} Tool Card grid has no card to read`);
+          } else {
+            hasCards = true;
+            if (Math.abs(cards[0].left - grid.left) > 1) {
+              cardProblems.push(
+                `the ${label} first Tool Card starts at ${Math.round(cards[0].left)}, not the grid's left edge at ${Math.round(grid.left)}`,
+              );
+            }
+            for (const [index, card] of cards.entries()) {
+              if (card.width < CATEGORY_CARD_MIN - 1 || card.width > CATEGORY_CARD_MAX + 1) {
+                cardProblems.push(
+                  `the ${label} Tool Card ${index + 1} is ${card.width}px wide, outside ${CATEGORY_CARD_MIN}..${CATEGORY_CARD_MAX}px`,
+                );
+              }
+              if (card.left < grid.left - 1 || card.right > grid.right + 1) {
+                cardProblems.push(
+                  `the ${label} Tool Card ${index + 1} ${boxText(card)} leaves the grid's ${Math.round(grid.left)}..${Math.round(grid.right)} box`,
+                );
+              }
+            }
+            cardReadings.push(
+              `${label}: ${cards.map((card) => `${card.width}px`).join(", ")} in ${columns} column(s) at content width ${Math.round(grid.width)}px`,
+            );
+          }
+        });
+
+        const contentOk = contentProblems.length === 0;
+        lines.push({
+          ok: contentOk,
+          line: `  ${contentOk ? "PASS" : "FAIL"}  the Category content fills the main area from its left content edge at the shared ${SHELL_CONTENT_PADDING}px padding — ${contentReadings.join("; ")}${contentOk ? "" : ` — ${contentProblems.join("; ")}`}`,
+        });
+        if (hasCards) {
+          const cardOk = cardProblems.length === 0;
+          lines.push({
+            ok: cardOk,
+            line: `  ${cardOk ? "PASS" : "FAIL"}  the Category Tool Cards stay left-aligned between ${CATEGORY_CARD_MIN}px and ${CATEGORY_CARD_MAX}px — ${cardReadings.join("; ")}${cardOk ? "" : ` — ${cardProblems.join("; ")}`}`,
+          });
+        }
+      } else {
+        const columnProblems = [];
+        const columnReadings = [];
+
+        forEachState((label, state) => {
+          const column = state.column;
+          if (column === undefined || column === null) {
+            columnProblems.push(
+              `the ${label} state has no tool-page or 404 content column wrapper to read`,
+            );
+            return;
+          }
+
+          const { heading, root } = column;
+          const contentLeft = state.main.left + SHELL_CONTENT_PADDING;
+          if (Math.abs(root.left - state.main.left) > 1) {
+            columnProblems.push(
+              `the ${label} 960px content column starts at ${Math.round(root.left)}, not the main area's left edge at ${Math.round(state.main.left)}`,
+            );
+          }
+          if (Math.abs(root.width - TOOL_COLUMN_WIDTH) > 1) {
+            columnProblems.push(
+              `the ${label} content column is ${root.width}px wide instead of ${TOOL_COLUMN_WIDTH}px`,
+            );
+          }
+          if (Math.abs(root.contentLeft - contentLeft) > 1) {
+            columnProblems.push(
+              `the ${label} content column's left content edge is at ${Math.round(root.contentLeft)}, not ${Math.round(contentLeft)} (the shared ${SHELL_CONTENT_PADDING}px padding)`,
+            );
+          }
+          if (heading === null) {
+            columnProblems.push(`the ${label} content column has no h1 to read`);
+          } else if (Math.abs(heading.left - contentLeft) > 1) {
+            columnProblems.push(
+              `the ${label} h1 starts at ${Math.round(heading.left)}, not the main area's left content edge at ${Math.round(contentLeft)}`,
+            );
+          }
+          columnReadings.push(
+            `${label}: column ${boxText(root)} in main ${boxText(state.main)}, content edge at ${Math.round(root.contentLeft)}, h1 at ${heading === null ? "absent" : Math.round(heading.left)}`,
+          );
+        });
+
+        const columnOk = columnProblems.length === 0;
+        const what = ctx.page.name === "not-found" ? "the 404" : "the Tool page";
+        const summary =
+          columnReadings.length === 0 ? "no content column to read" : columnReadings.join("; ");
+        lines.push({
+          ok: columnOk,
+          line: `  ${columnOk ? "PASS" : "FAIL"}  ${what} keeps its ${TOOL_COLUMN_WIDTH}px content column at the main area's left content edge in both sidebar states — ${summary}${columnOk ? "" : ` — ${columnProblems.join("; ")}`}`,
+        });
+      }
+
+      return lines;
+    },
+  },
 ];
 
 export const FALSIFY = [
@@ -1464,9 +1813,153 @@ export const FALSIFY = [
     selector: '[data-sidebar="collapsed"] [data-slot="site-nav-link"]',
     value: "none",
   },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the centred shell: an unlayered max-width on the shell row restores a 1212px centred box at 1440 (1425px of layout width), so the sidebar starts 107px in, the main area stops 107px short of the right edge, and the collapsed reading moves with it — the header line stays green because the header itself still spans the viewport",
+    property: "max-width",
+    selector: 'div:has(> [data-slot="site-nav"])',
+    value: "1212px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the gap after the sidebar: a column-gap of 32px on the shell row is the old 32px between sidebar and content; the main area starts 32px past the sidebar's right edge in both the expanded and collapsed states while the header line stays green",
+    property: "column-gap",
+    selector: 'div:has(> [data-slot="site-nav"])',
+    value: "32px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: 'the collapsed rail\'s width: the injected rule is scoped to data-sidebar="collapsed", so the expanded reading stays green while the rail reads 120px instead of 64 and the main area starts 56px further right — the collapsed line goes red on its own',
+    property: "width",
+    selector: '[data-sidebar="collapsed"] [data-slot="site-nav"]',
+    value: "120px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the collapsed main area's growth: an unlayered flex: 0 0 1175px on the collapsed main area pins it at the expanded 1175px width instead of letting it grow into the freed rail width, so the rail still reads 64px and the main starts at its right edge but ends at 1239px instead of the 1425px viewport and widens by 0px instead of 186px — only the rail line goes red while the expanded reading and header line stay green",
+    property: "flex",
+    selector: '[data-sidebar="collapsed"] [data-slot="site-main"]',
+    value: "0 0 1175px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the Category content cap (#360): the full-width Category wrapper still carries mx-auto, so an unlayered max-width: 960px restores the old centred 960px column in both sidebar states — the wrapper no longer spans main, its content edges move in, and the 928px one-column grid no longer fills the main content box — while the header, sidebar and rail lines stay green",
+    page: "category-convert",
+    property: "max-width",
+    selector: '[data-slot="category-page"]',
+    value: "960px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the empty Category content edge (#360): category-dev has no grid, only the h1 and 这个分类还没有工具。 at the content edge; a centred max-width: 960px on the wrapper moves the wrapper, h1 and empty-state sentence off the main content edge and reddens the Category content line while the shell lines stay green",
+    page: "category-dev",
+    property: "max-width",
+    selector: '[data-slot="category-page"]',
+    value: "960px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the Tool Card maximum (#360): an unlayered max-width: none removes the 560px cap on the whole-card link, so at 1440 each card fills its auto-fill track — 563.5px at the 1425px layout width, above the settled 560px maximum — while the grid, content edges and minimum stay green",
+    page: "category-convert",
+    property: "max-width",
+    selector: '[data-slot="category-page"] a:has(> [data-slot="tool-card"])',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the Tool Card minimum (#360): an unlayered max-width: 400px on the whole-card link leaves the grid, its columns and every content edge in place but reads a 400px card, below the 480px readable minimum — only the minimum clause goes red",
+    page: "category-convert",
+    property: "max-width",
+    selector: '[data-slot="category-page"] a:has(> [data-slot="tool-card"])',
+    value: "400px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the grid's left alignment (#360): a 40px left margin on the Tool Card inside its 560px link moves the card off the grid's left edge while the card still reads 520px (inside 480..560), the wrapper and grid still span the content box, and the columns stay 2 — only the left-aligned card reading goes red",
+    page: "category-convert",
+    property: "margin-left",
+    selector: '[data-slot="tool-card"]',
+    value: "40px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the column threshold (#360): forcing the Category grid to one 1fr column leaves every box in place but the computed grid has 1 column where the 480px minimum and 16px gap allow 2 at the 1143px content width — only the column-threshold reading goes red",
+    page: "category-convert",
+    property: "grid-template-columns",
+    selector: '[data-slot="category-page"] section > div',
+    value: "1fr",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: 'the collapsed Category grid (#360): the max-width: 960px cap is scoped to data-sidebar="collapsed", so the expanded reading stays green while the collapsed wrapper is again a centred 960px column with a 928px grid instead of filling the collapsed main content box — the collapsed-grid reading goes red on its own',
+    page: "category-convert",
+    property: "max-width",
+    selector: '[data-sidebar="collapsed"] [data-slot="category-page"]',
+    value: "960px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the Tool page column's left alignment: margin-inline: auto restores the old centred 960px column inside the 1175px main area at 1440, moving the wrapper, its content edge and its h1 107.5px right while the width stays 960px — only the Tool page column line goes red, and the shell lines stay green",
+    page: "tool",
+    property: "margin-inline",
+    selector: '[data-slot="tool-page"]',
+    value: "auto",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the Tool page column's 960px width: removing the cap stretches the wrapper across the 1175px main area at 1440 while its left content edge and h1 stay aligned, so only the Tool page column line's width clause goes red and the shell lines stay green",
+    page: "image-to-pdf",
+    property: "max-width",
+    selector: '[data-slot="tool-page"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the 404 column's left alignment: margin-inline: auto restores a centred 960px column inside the 1175px main area at 1440, moving the not-found wrapper, its content edge and its h1 107.5px right while the width stays 960px — only the 404 column line goes red, and the shell lines stay green",
+    page: "not-found",
+    property: "margin-inline",
+    selector: '[data-slot="not-found"]',
+    value: "auto",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the 404 column's 960px width: removing the cap stretches the not-found wrapper across the 1175px main area at 1440 while its left content edge and h1 stay aligned, so only the 404 column line's width clause goes red and the shell lines stay green",
+    page: "not-found",
+    property: "max-width",
+    selector: '[data-slot="not-found"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: 'the collapsed Tool column: the centring rule is scoped to data-sidebar="collapsed", so the expanded reading stays green while the collapsed 960px column is centred in the 1361px collapsed main area (left offset 200.5px) instead of starting at the main area\'s moved left content edge — the collapsed half of the Tool column line goes red on its own',
+    page: "tool",
+    property: "margin-inline",
+    selector: '[data-sidebar="collapsed"] [data-slot="tool-page"]',
+    value: "auto",
+  },
 ];
 
 export const FALSIFY_PAGE = "cover";
+
+function boxText(box) {
+  return `${Math.round(box.left)}..${Math.round(box.right)} (${Math.round(box.width)}px)`;
+}
 
 export const routeOf = (claim) => {
   const route = claim.falsification;

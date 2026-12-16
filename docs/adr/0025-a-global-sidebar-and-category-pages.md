@@ -11,6 +11,21 @@
 > it does not reopen the upload decision, ADR-0007's design language, ADR-0009's
 > icons or ADR-0018's component layer.
 
+> **Amendment (2026-12-16, #361):** the shell geometry of this decision — the
+> centred 1212px shell, the 220px sidebar, the 32px gap, the fixed 960px content
+> and the fixed content-on-collapse — is replaced by the
+> **`Desktop shell — a flush sidebar and a full-width content area`** tree in
+> [`docs/agents/design-notes.md`](../agents/design-notes.md) (2026-12-16) and
+> spec [#358](https://github.com/makursi/toolbox/issues/358). The shell is flush
+> to the viewport from 1280px up: a full-width header, a 250px sidebar at the
+> left edge with no gap before a main area that fills the rest, a 64px collapsed
+> rail whose freed width widens that main area, full-width Category content with
+> 480–560px left-aligned Tool Cards, and Tool pages and the 404 keeping their
+> 960px column left-aligned at the main area's content edge
+> (`apps/web/docs/design/layout.md`). The Category model and routes, sidebar
+> contents, collapse behaviour, shell note, footer removal and all other
+> decisions above stand.
+
 Today the homepage is one grid of every Tool. A visitor who wants another Tool
 goes back to that grid — by the wordmark or by the Tool page's `返回首页` row —
 and opens the next one. The owner asked for a shell built around a collapsible
