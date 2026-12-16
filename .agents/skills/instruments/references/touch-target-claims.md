@@ -87,6 +87,7 @@ because the old reading is no longer what the page says.
 | 20  | `block-submenus`              | 块操作's two submenus share one column, every row at the floor                                                            | page    | injection |
 | 21  | `pinned-toolbar-row`          | the row above the canvas pins, keeps the measure, clears the caret, fits its wider states, and is centred over the canvas | page    | injection |
 | 22  | `slash-menu-box`              | the slash menu sits below the pinned row, in-viewport, within its cap                                                     | page    | injection |
+| 23  | `format-row`                  | the Image Converter's five format cards sit in one row, and 转换 stays inside the first 1024×900 screen                   | page    | injection |
 
 ## Each Claim's own prose
 
@@ -121,6 +122,7 @@ the line a run prints.
 | `block-submenus`              | 块操作's two submenus open into the card's own second column, and every row of both answers at the control floor                                                                                                                                           | `measureBlockMenus`                                                         | injection |
 | `pinned-toolbar-row`          | the row above the canvas keeps the viewport's top while the page scrolls, does not narrow the words' measure, keeps the caret's line below it, holds its two wider states inside its own box, and is centred over the canvas without outgrowing the column | `PINNED_ROW`, `CARET_LINE`, `ROW_FIT`, `ROW_BOX`                            | injection |
 | `slash-menu-box`              | the slash menu's box sits below the pinned row and inside the viewport, within the cap the surface that places it passes                                                                                                                                   | `measureSlashMenu`; the hook runs last                                      | injection |
+| `format-row`                  | the Image Converter's five format cards sit in one row in their declared order, and the 转换 button stays inside the first 1024×900 screen                                                                                                                 | `FORMAT_ROW`, per page; only at 1024×900 on the `tool` page                 | injection |
 
 The per-Claim prose the comments carried is now this table plus the module's
 bullet for that Claim: the table keeps the Claim's own sentence and the reading

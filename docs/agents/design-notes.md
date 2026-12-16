@@ -25,6 +25,7 @@ named once; a row that names two trees is an area both settled.
 | 斜杠菜单（cap、滚动与量具的 `slash-menu-box`）/ 块手柄横排 | `V6`, `V8`                                       |
 | 菜单面与 registry 组件                                     | `The editor's menus against the shadcn registry` |
 | 图片、表格与图片面板                                       | `V2`                                             |
+| 图片格式转换 / 格式卡行（1024px 起一行五张）               | `Image converter formats`                        |
 | 图像上传 / 上传块（读取路由）                              | `Image upload`                                   |
 | 封面与图片资源                                             | `Image assets`, `Asset processing`               |
 | 封面生成器的三处文件上传（形状、文案、反馈）               | `Cover uploads`                                  |
@@ -2640,3 +2641,112 @@ its spec is **#346**.
 - **Embedding system fonts too.** The capture already renders a machine family
   chosen by name (verified with a system family against an unknown one), so
   embedding their bytes would buy nothing.
+
+---
+
+# Image converter formats — five cards in one row (2026-12-16)
+
+## The question
+
+The owner asked whether the five format cards under 2. 转换为 on the Image
+Converter could sit in one row, so a visitor would not have to scroll down to
+convert an image. The page stacked them in a column. On the production build one
+card is 86px tall and the formats region 532.09px; at 1280×900 the 转换 button's
+bottom sat at 1007.67px before a file was added and 1120.67px after one, below
+the 900px viewport. One row would take the region to 124.09px and save 408px.
+The tree settled over three rounds; the spec is **#348**.
+
+## Settled branches
+
+1. **The acceptance state is the first desktop screen with one file.** 1024×900,
+   1280×900 and 1440×900, one file added, before conversion: the five cards and
+   the 转换 button are inside the first screen. Scrolling with results or many
+   files, and every phone or tablet state, is outside this criterion.
+2. **One row of five is the required shape.** The five cards become one row of
+   five equal-width cards; the row is the request, not one possible means. If it
+   conflicts with the first-screen criterion, the session returns to the
+   criterion rather than quietly changing the shape.
+3. **The interaction is unchanged.** The cards stay multi-select checkboxes; a
+   source image can go to several targets at once; a click toggles a card and
+   never starts a conversion; 转换 remains the only action that starts a Batch;
+   WebP still starts selected.
+4. **The card is unchanged.** Checkbox and full label with extension on one
+   line, the 44px label and its hit-area overlay, 20px padding, hairline border,
+   8px radius and selected ink border; the order PNG, JPEG, WebP, AVIF, BMP;
+   equal widths and the 16px gap.
+5. **The row starts at 1024px.** From 1024px up the five cards are one row;
+   below it the current vertical stack stands unchanged (no two-column, no
+   horizontal scroller, no smaller cards). The unchanged cards fit from about a
+   899px viewport (914px with a 15px scrollbar) and fail at 768px (60.40px of
+   label space against the shortest 65.69px label); 1024 is the smallest
+   standard breakpoint above the fit with the card untouched.
+6. **Only the formats region changes.** The file list, action row, progress,
+   errors, results, downloads, counts and copy are untouched. No list cap and no
+   sticky action row; many files or results can still push the button below the
+   first screen.
+7. **The guard is one new page-level Claim in the hit-area instrument.** At its
+   existing 1024×900 case for this page, in its existing prepared state (one
+   file added, one conversion run), it reads that the five cards share one top
+   edge (±1px), have strictly increasing left edges in the declared order, and
+   that the 转换 button's bottom is inside the 900px viewport. It joins the
+   Claim and falsification rosters: forcing the cards back into a stack turns it
+   red. The 1280×900 case follows from the 960px column and the same viewport
+   height. The gate's existing format-card clicks stay as the behaviour half; no
+   new gate assertion, and no unit test, because no pure code changes.
+8. **The rule lives with the Tool, and the Claim's rule with the instrument.**
+   Its rules document records the row, the 1024px start, the unchanged card and
+   the stack below, and calls one card a 格式卡 rather than a 格式行; this tree
+   is the record and the spec is its output. The new Claim's exit-1 rule lands
+   in the hit-area instrument's design module
+   (`apps/web/docs/design/instruments.md`) and its skill references, because
+   `.agents/skills/instruments/references/adding.md` § A Claim step 7 and
+   `docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md` require it.
+   Only the visual and layout design rules, ADRs, the README contract, the CSP,
+   package dependencies and the CI step stay untouched; the Claim rides the
+   instrument's existing CI run.
+
+## Open branches
+
+None.
+
+## Rejected branches, and why
+
+- **Keeping the stack and letting the visitor scroll.** The height is the format
+  list's, and removing that scroll was the request.
+- **Tightening the column's gaps instead of making a row.** It keeps the
+  required shape out of the page and would still leave five rows to read.
+- **Clicking a format card to convert immediately, or single-select.** It loses
+  multiple targets per source, a capability that existed; the owner kept the
+  checkbox and 转换 model.
+- **A compact card (less padding, no extension, a checkbox above the label).**
+  The unchanged card fits at 1024px, so the restyle would buy nothing there; it
+  would only be needed to start the row earlier.
+- **Starting the row at 768px.** The labels do not fit (60.40px for a 65.69px
+  shortest label), and it would force the card to change and contradict the
+  chosen stack below the row.
+- **Starting the row at 1280px.** The 1024×900 acceptance and the 1024×900 Claim
+  would both lose the row.
+- **A custom breakpoint at the measured fit threshold (about 900px).** It would
+  leave the site's standard steps and give the row almost no breath at its first
+  width; 1024, the next standard step, is the start.
+- **One row at all widths.** Phones cannot hold five cards; it would take the
+  card anatomy apart for a state outside the criterion.
+- **A two-column fallback below 1024px.** It is a second arrangement to build
+  and maintain, with no requirement asking for it; the current stack is safe.
+- **A horizontal scroller inside the format region on narrow screens.** It
+  replaces a vertical scroll with a horizontal one and introduces the one
+  overflow the site's instruments guard against.
+- **Moving 转换 above the formats, making the action row sticky, or capping the
+  file list.** Those are other ways to keep the button in view; the owner chose
+  the row and accepted that many files and results still scroll.
+- **A gate assertion with toBeInViewport.** Geometry belongs to the instruments
+  by the repo's tier split; the gate keeps the behaviour half.
+- **No automated guard.** The layout is exactly what a later change would
+  silently regress, and the instrument already visits this page at 1024×900 in
+  the right state.
+- **A new unit-test seam.** No pure code changes.
+- **Adding 1280×900 to the instrument's cases.** The content column is max 960px
+  and the viewport height is the same; a new case would multiply every page's
+  claims for no new reading.
+- **A site-level rule or ADR.** This is reversible and Tool-scoped; the Tool's
+  own rules hold it.

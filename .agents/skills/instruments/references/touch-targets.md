@@ -71,6 +71,8 @@ prose and routes are in `touch-target-claims.md`.
   menu; one with at least that much room may leave the list at natural height.
   That is the half a finite-but-too-large cap cannot satisfy, and why the Claim
   does not read the cap back.
+- **`FORMAT_CARD_COUNT`** — 5: the Image Converter's format cards, the count
+  `format-row` requires; their five names are the page's declared controls.
 
 ## Page hooks
 
@@ -116,7 +118,9 @@ not see the control a file is handed to (#81's shape, found again). #166
 named 转换 and the ZIP with it and declared the download links as carriers: a
 28×20 line of text is under the floor, and its class is the only thing that
 makes it visible. `convert` drives the page to the state its last region lives
-in, so the page's own reading is possible.
+in, so the page's own reading is possible. `formatRow` marks the page whose five
+cards the page-level `format-row` Claim reads at 1024×900; that Claim's reading
+is `FORMAT_ROW`.
 
 ### image-to-pdf
 
@@ -256,6 +260,12 @@ rule: `aria-label` first (an icon-only control has no text), the visible text
 otherwise. `named-controls` matches a name as a **substring**, which lets one
 expected name cover the colour switch's two labels (切换到深色 / 浅色);
 `section-isolation` compares a declared name with a control's **whole** label.
+
+### `CONVERT_BUTTON`
+
+The convert-button lookup shared by `FORMAT_ROW` and `convertOnce`, so the
+reading and the press find the control the same way: the first button whose text
+starts with 转换.
 
 ### `WALK` — the hit-area arithmetic
 
@@ -607,6 +617,17 @@ measure is the same editable `reading-measure` reads. Three boxes in one
 expression for the clearance Claims' reason: the picture is placed from the
 editable's box, and two evaluations could catch the page between the picture's
 arrival and the layout around it.
+
+### `FORMAT_ROW`
+
+The Image Converter's format cards, the 转换 button and the viewport (#349). The
+reading scrolls the page to the top first because the section sweep's `MEASURE`
+leaves it at the last control; the Claim is about the first screen, so a
+viewport-relative box at a leftover scroll position would measure the wrong
+screen. Cards are taken in DOM order, and the button is the one `CONVERT_BUTTON`
+finds. It returns each card's top, left and label, the button's bottom and
+`window.innerHeight`. The design module's `touch-targets` bullet for
+`format-row` (`apps/web/docs/design/instruments.md`) owns the rule.
 
 ## Hooks and helpers
 
