@@ -370,6 +370,20 @@ input[type="range"].touch-target::after {
   [data-sidebar="collapsed"] .site-nav-label {
     display: none;
   }
+
+  [data-sidebar="collapsed"] .shell-note-label {
+    display: none;
+  }
+
+  [data-sidebar="collapsed"] [data-slot="shell-note"] {
+    align-self: stretch;
+    padding-inline: 0;
+    text-align: center;
+  }
+
+  [data-sidebar="collapsed"] [data-slot="shell-note"] .icon {
+    margin-inline-end: 0;
+  }
 }
 
 /*

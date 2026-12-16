@@ -282,16 +282,20 @@
   `--site-hairline`，所以发丝线是搬家而不是重新挑色；1280px 起的加宽见
   `apps/web/docs/design/layout.md`）。**这条「不吸顶」是站点外壳的规则，不是「任何行都不许吸顶」**：一条每次击键都要用的工具行可以把自己钉在视口顶端（rich-text-editor 的画布上方那一行，#252），只要它不盖住正在写的字——那是三个固定浮层把行的下沿当作视口上沿、光标由
   `scroll-padding-top` 留在行下面换来的；页头没有这个需要，工具行有。
-- **分类导航**（`src/components/site-nav/site-nav.tsx`）：每条路由一个
-  `<nav aria-label="分类">`，在页头下方、`<main>` 之前，带
-  `data-slot="site-nav"`；里面六条链接各带 `data-slot="site-nav-link"`。六条就是
+- **分类导航**（`src/components/site-nav/site-nav.tsx`）：每条路由一个侧栏区域，在页头下方、`<main>`
+  之前，带 `data-slot="site-nav"`；里面是
+  `<nav aria-label="分类">`，六条链接各带 `data-slot="site-nav-link"`。六条就是
   `src/tools/categories.ts` 的定义顺序：Phosphor
   bold 的字面量图标（`aria-hidden`）加分类名。**不列 Tool 名、不显示计数、没有可见的「分类」标题**。每个链接自己带
   `.touch-target`，高 44px，就是处理点击的元素；展开时显示图标与名字。链接始终以分类名为可访问名（`aria-label`）。活动项带
   `aria-current="page"`：分类页是页面自己的分类，Tool 页是 Tool 的
   `meta.category`，404 没有；宽侧栏、窄横栏与收起的图标栏是同一个标记。**选中态不用颜色**：透明边框换成墨色发丝边框、字重加到
-  `font-semibold`、底色换成次表面色，和纸宽那一行的选中态同一套；颜色仍然只表达错误。1280px 起这条导航是 220px 的粘性侧栏（`sticky`、`top-0`、`h-dvh`、`overflow-y-auto`），分类多到放不下时自己滚动；1280px 以下它是内容上方的横条，`static`、放不下时换行、不吸顶。宽度与两套形态见
-  `apps/web/docs/design/layout.md`。**1280px 起侧栏顶部还有一枚单独的折叠开关**（`button`、`.touch-target`、44×44、`sidebar-simple`
+  `font-semibold`、底色换成次表面色，和纸宽那一行的选中态同一套；颜色仍然只表达错误。宽度与两套形态见
+  `apps/web/docs/design/layout.md`。1280px 起侧栏区域是 220px 的粘性侧栏（`sticky`、`top-0`、`h-dvh`、不裁剪溢出），里面的
+  `<nav>` 是
+  `flex-1`、`min-h-0`、`overflow-y-auto`，分类多到放不下时只有它自己滚动；外壳注记用
+  `sticky bottom-0`
+  钉在视口底部。1280px 以下侧栏区域是内容上方的横条，`static`、放不下时换行、不吸顶，没有注记。**1280px 起侧栏顶部还有一枚单独的折叠开关**（`button`、`.touch-target`、44×44、`sidebar-simple`
   图标）：可访问名永远是「切换分类侧栏」，状态只由 `aria-expanded` 表达（展开是
   `true`）；窄屏没有它。收起后侧栏变成 64px 的图标栏，链接只剩图标：可见文字隐藏，`aria-label`
   仍把分类名交给读屏，并补上同样内容的 `title`；活动项照旧带
@@ -300,18 +304,28 @@
   里的脚本在首屏前把它写到 `<html>` 的 `data-sidebar` 上（首访是
   `expanded`；`<html>` 的 `suppressHydrationWarning`
   因此也覆盖它）；样式只在 1280px 起读这个属性，所以窄屏既不会闪、也没有图标栏。属性写在文档上，侧栏之外的部分只读它，不读组件的 state。
-- **页脚**（`src/components/site-footer/site-footer.tsx`）：发丝上边框加一行小字——**12px、1.4 行高、dimmed**，内容列同上，上下各 20px，与正文之间 32px。路由用
-  `usePathname`
-  在组件里读：布局拿不到 pathname，而它在路由的静态渲染时已经解析，所以第一次绘制就是正确的那一句。**它只说它所在那一页的真话**：默认是站点级的「本地运行」标记——bold 的
+- **外壳注记**（`src/components/shell-note/shell-note.tsx`）：原页脚的那一行，挪到宽侧栏底部；1280px 以下不显示（`hidden xl:block`）。它是一枚
+  `<p data-slot="shell-note" role="note">`，**不是 `<footer>`、也没有
+  `contentinfo` landmark**；`role="note"`
+  不是 landmark，而段落本身带不了可访问名，这个角色让整句能成为注记的可访问名。默认句是站点级的「本地运行」标记——bold 的
   `shield-check`
-  字形（`icon-[ph--shield-check-bold]`，14px，与文字相距 6px，装饰性、`aria-hidden`）在前，后面是「本地运行」，没有边框、药丸或底色，页脚的边框、内距与对齐不变；富文本编辑器那一页只写它的例外（文档在本机，插入的图片上传到本站。）。例外只写在那一条路由上，不写进全站，理由见
-  `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`。**不复述导航**（页头与分类导航已经各有一份），不放第二组链接，不放版权年份。它存在的理由是让每个页面都有结尾；它就只该做这一件事。
+  字形（`icon-[ph--shield-check-bold]`，14px，与文字相距 6px，装饰性、`aria-hidden`）在前，后面是「本地运行」；富文本编辑器那一页在同一个位置换成它的例外（文档在本机，插入的图片上传到本站。）与另一枚 bold 的
+  `cloud-arrow-up` 字形（`icon-[ph--cloud-arrow-up-bold]`）。路由用
+  `usePathname`
+  在客户端组件里读：布局拿不到 pathname，而它在路由的静态渲染时已经解析，所以第一次绘制就是正确的那一句。**排版**：**12px、1.4 行高、dimmed**，发丝上边框，`bg-background`，`px-3 py-4`，没有药丸；侧栏整屏高、注记
+  `shrink-0` 在最后并用 `sticky bottom-0`
+  钉在视口底部，不随分类区域滚动，不透明底色盖住滚到它下面的分类内容；侧栏本身不能裁剪溢出，否则注记只会相对侧栏自身定位、首屏落在视口下方。展开时显示图标与整句，可见的句子与图标都
+  `aria-hidden`，整句由注记的 `aria-label`
+  给出；收起时可见文字隐藏（`display:none`），只剩居中的图标，可访问名仍是整句，`title`
+  也写成整句，展开时去掉 `title`。例外只写在那一条路由上，不写进全站，理由见
+  `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md` 与
+  `docs/adr/0025-a-global-sidebar-and-category-pages.md`。**不复述导航**（页头与分类导航已经各有一份），不放第二组链接，不放版权年份。
 - **锚点：`data-slot`**（`apps/web/src`
   里的自有组件，2026-10-05，#114）：凡是指纹要量的区域，都在自有组件上盖一个
   `data-slot="<名字>"`——页面外壳与 `<main>`（`page-shell` /
   `site-main`）、页头与它的内层（`site-header` /
-  `site-header-inner`）、分类导航与六条分类链接（`site-nav` /
-  `site-nav-link`）、页脚（`site-footer`）、工具卡片及其封面框 / 标题 / 描述、工具页外壳（`tool-page`）、image-converter 的格式卡与三个区（`converter-add`
+  `site-header-inner`）、侧栏区域与六条分类链接（`site-nav` /
+  `site-nav-link`）、外壳注记（`shell-note`）、工具卡片及其封面框 / 标题 / 描述、工具页外壳（`tool-page`）、image-converter 的格式卡与三个区（`converter-add`
   / `converter-formats` /
   `converter-files`，2026-10-06 的 #164 与 #165）、它的一行文件与一行输出（`file-row`
   / `output-row`，可重复，与分类页的 Tool

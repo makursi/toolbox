@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 
-import { SiteFooter } from "@/components/site-footer/site-footer";
 import { SiteHeader } from "@/components/site-header/site-header";
 import { sidebarStateScript } from "@/components/site-nav/sidebar-state";
 import { SiteNav } from "@/components/site-nav/site-nav";
@@ -81,7 +80,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               {children}
             </main>
           </div>
-          <SiteFooter />
         </div>
       </body>
     </html>

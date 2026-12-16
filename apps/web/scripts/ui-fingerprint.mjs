@@ -12,7 +12,7 @@ const SHELL_ANCHORS = [
   "site-header-inner",
   "site-nav",
   "site-nav-link",
-  "site-footer",
+  "shell-note",
 ];
 
 const PAGES = [

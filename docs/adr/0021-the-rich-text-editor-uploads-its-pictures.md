@@ -122,7 +122,12 @@ URL, and the browser talks only to this site.
   `rules.md` owns the upload block's vocabulary and the sentences its refusal
   shows. _Update (2026-12-15, #339):_ the default footer is now the `本地运行`
   mark rather than the promise sentence; the editor's page keeps its exception
-  above and the two READMEs carry the promise.
+  above and the two READMEs carry the promise. _Update (2026-12-16, #356):_ the
+  site footer is removed; the shell note at the bottom of the wide sidebar shows
+  shield + `本地运行` on every route except `/tools/rich-text-editor`, which
+  shows the exception above in that same spot, and neither is shown below
+  1280px. See
+  [`docs/adr/0025-a-global-sidebar-and-category-pages.md`](0025-a-global-sidebar-and-category-pages.md).
 - **The App now has a server layer, and its shape is the rule.** It returns
   minimal data (a pathname and a content type, never an SDK object), states its
   authorisation as the origin check and the content checks, and holds the

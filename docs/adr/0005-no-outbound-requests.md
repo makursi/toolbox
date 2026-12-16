@@ -10,6 +10,13 @@
 > **Update (2026-12-15):** the default footer is now the `本地运行` mark, not
 > the promise sentence; the promise is told in the READMEs and the editor's page
 > keeps its exception (#339). The policy above is unchanged.
+>
+> **Update (2026-12-16):** the site footer is removed; the wide sidebar's shell
+> note carries the default `本地运行` mark, and the rich-text editor's page
+> shows its exception in that same spot (#356). Neither is shown below 1280px.
+> See
+> [`docs/adr/0025-a-global-sidebar-and-category-pages.md`](0025-a-global-sidebar-and-category-pages.md).
+> The policy above is unchanged.
 
 Every Tool runs entirely in the browser and the homepage promises "No accounts,
 no uploads." That promise is enforced by a `Content-Security-Policy` with

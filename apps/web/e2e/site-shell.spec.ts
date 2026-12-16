@@ -3,8 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { open } from "./tool-page";
 
 /**
- * The site shell: where the root lands, what the footer and every Tool page say,
- * and the Category navigation every route carries.
+ * The site shell: where the root lands, what the shell note and every Tool page
+ * say, and the Category navigation every route carries.
  *
  * The strings are spelled out here rather than imported from the components or the
  * Registry, because the gate is the other side of the assertion.
@@ -18,6 +18,7 @@ const EDITOR_EXCEPTION = "文档在本机，插入的图片上传到本站。";
 const EDITOR_OLD_EXCEPTION =
   "文档留在这台设备上；插入的图片会上传到本站的存储，导出的文件靠它把图片带走。不需要账号。";
 const SHIELD_CHECK = '[class*="icon-[ph--shield-check-bold]"]';
+const UPLOAD_ICON = '[class*="icon-[ph--cloud-arrow-up-bold]"]';
 
 const TOOLS = [
   {
@@ -60,6 +61,13 @@ const LANDING_TITLE = "转换工具";
 
 const PAGE_TYPES = [LANDING_PATH, "/tools/image-converter", "/no-such-page"] as const;
 
+const ALL_PATHS = [
+  "/",
+  ...CATEGORIES.map((category) => `/categories/${category.slug}`),
+  ...TOOLS.map((tool) => tool.path),
+  "/no-such-page",
+] as const;
+
 const SIDEBAR_STATE_ATTRIBUTE = "data-sidebar";
 const SIDEBAR_STORAGE_KEY = "toolbox-sidebar";
 const SIDEBAR_TOGGLE = "切换分类侧栏";
@@ -68,8 +76,8 @@ function main(page: Page) {
   return page.locator('[data-slot="site-main"]');
 }
 
-function footer(page: Page) {
-  return page.locator('[data-slot="site-footer"]');
+function shellNote(page: Page) {
+  return page.locator('[data-slot="site-nav"] [data-slot="shell-note"]');
 }
 
 function categoryNav(page: Page) {
@@ -113,25 +121,46 @@ test("the root answers a direct request with a redirect to the landing Category"
   expect(new URL(location ?? "/", "http://127.0.0.1").pathname).toBe(LANDING_PATH);
 });
 
-test("the default footer is the 本地运行 mark without the old promise", async ({ page }) => {
-  await open(page, LANDING_PATH);
+test("every route carries neither a footer element nor a contentinfo landmark", async ({
+  page,
+}) => {
+  for (const path of ALL_PATHS) {
+    await open(page, path);
 
-  const line = footer(page);
-  await expect(line).toHaveText(SITE_MARK);
-  await expect(line.locator('[aria-hidden="true"]')).toHaveCount(1);
-  await expect(line.locator(SHIELD_CHECK)).toHaveCount(1);
-  await expect(line.getByText(SITE_PROMISE, { exact: true })).toHaveCount(0);
-  expect((await line.ariaSnapshot()).trim()).toBe("- contentinfo:\n  - paragraph: 本地运行");
+    await expect(page.locator("footer"), path).toHaveCount(0);
+    await expect(page.getByRole("contentinfo"), path).toHaveCount(0);
+    await expect(page.locator('[data-slot="site-footer"]'), path).toHaveCount(0);
+  }
 });
 
-test("the editor footer is the short exception and carries no mark", async ({ page }) => {
+test("the wide sidebar note is the 本地运行 mark without the old promise", async ({ page }) => {
+  await open(page, LANDING_PATH);
+
+  const note = shellNote(page);
+  await expect(note).toBeVisible();
+  await expect(note).toHaveJSProperty("tagName", "P");
+  await expect(note).toHaveAccessibleName(SITE_MARK);
+  await expect(note).toHaveText(SITE_MARK);
+  await expect(page.getByRole("note", { name: SITE_MARK, exact: true })).toBeVisible();
+  await expect(note.locator("[aria-hidden=true]")).toHaveCount(2);
+  await expect(note.locator(SHIELD_CHECK)).toHaveCount(1);
+  await expect(note.locator(UPLOAD_ICON)).toHaveCount(0);
+  await expect(note.getByText(SITE_PROMISE, { exact: true })).toHaveCount(0);
+  await expect(note).not.toHaveAttribute("title");
+});
+
+test("the editor shell note is the short exception with its own icon", async ({ page }) => {
   await open(page, "/tools/rich-text-editor");
 
-  const line = footer(page);
-  await expect(line).toHaveText(EDITOR_EXCEPTION);
-  await expect(line.getByText(SITE_MARK, { exact: true })).toHaveCount(0);
-  await expect(line.locator(SHIELD_CHECK)).toHaveCount(0);
-  await expect(line.getByText(EDITOR_OLD_EXCEPTION, { exact: true })).toHaveCount(0);
+  const note = shellNote(page);
+  await expect(note).toBeVisible();
+  await expect(note).toHaveAccessibleName(EDITOR_EXCEPTION);
+  await expect(note).toHaveText(EDITOR_EXCEPTION);
+  await expect(note.locator(UPLOAD_ICON)).toHaveCount(1);
+  await expect(note.locator(SHIELD_CHECK)).toHaveCount(0);
+  await expect(note.getByText(SITE_MARK, { exact: true })).toHaveCount(0);
+  await expect(note.getByText(EDITOR_OLD_EXCEPTION, { exact: true })).toHaveCount(0);
+  await expect(note).not.toHaveAttribute("title");
 });
 
 test("the 404 route keeps its exit button, content and title in the shell", async ({ page }) => {
@@ -153,10 +182,13 @@ test("the 404 route keeps its exit button, content and title in the shell", asyn
   await expect(categoryNav(page)).toBeVisible();
 });
 
-test("the 404 route keeps the default footer", async ({ page }) => {
+test("the 404 route keeps the default shell note", async ({ page }) => {
   await open(page, "/no-such-page");
 
-  await expect(footer(page)).toHaveText(SITE_MARK);
+  const note = shellNote(page);
+  await expect(note).toBeVisible();
+  await expect(note).toHaveAccessibleName(SITE_MARK);
+  await expect(note).toHaveText(SITE_MARK);
 });
 
 for (const tool of TOOLS) {
@@ -328,16 +360,68 @@ test.describe("the wide sidebar rail at 1280px", () => {
     expect(
       await page.evaluate((key) => window.localStorage.getItem(key), SIDEBAR_STORAGE_KEY),
     ).toBe("collapsed");
+    await expect(shellNote(page)).toHaveAttribute("title", SITE_MARK);
+    await expect(shellNote(page)).toHaveAccessibleName(SITE_MARK);
+    await expect(shellNote(page).getByText(SITE_MARK, { exact: true })).toBeHidden();
 
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "collapsed");
     await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(shellNote(page)).toHaveAttribute("title", SITE_MARK);
+    await expect(shellNote(page)).toHaveAccessibleName(SITE_MARK);
+    await expect(shellNote(page).locator(SHIELD_CHECK)).toBeVisible();
+    await expect(shellNote(page).getByText(SITE_MARK, { exact: true })).toBeHidden();
     for (const category of CATEGORIES) {
       const link = categoryLink(page, category.title);
       await expect(link).toHaveAccessibleName(category.title);
       await expect(link).toHaveAttribute("title", category.title);
       await expect(link.getByText(category.title, { exact: true })).toBeHidden();
     }
+  });
+
+  test("the shell note collapses to its icon and expanding shows the sentence", async ({
+    page,
+  }) => {
+    await open(page, LANDING_PATH);
+
+    const note = shellNote(page);
+    await expect(note.getByText(SITE_MARK, { exact: true })).toBeVisible();
+    await expect(note).not.toHaveAttribute("title");
+
+    await sidebarToggle(page).click();
+    await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(note).toHaveAccessibleName(SITE_MARK);
+    await expect(note).toHaveAttribute("title", SITE_MARK);
+    await expect(note.locator(SHIELD_CHECK)).toBeVisible();
+    await expect(note.getByText(SITE_MARK, { exact: true })).toBeHidden();
+
+    await sidebarToggle(page).click();
+    await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(note).toHaveAccessibleName(SITE_MARK);
+    await expect(note).not.toHaveAttribute("title");
+    await expect(note.getByText(SITE_MARK, { exact: true })).toBeVisible();
+  });
+
+  test("the editor shell note collapses to its own icon with the exception as title", async ({
+    page,
+  }) => {
+    await open(page, "/tools/rich-text-editor");
+
+    const note = shellNote(page);
+    await expect(note.locator(UPLOAD_ICON)).toBeVisible();
+    await expect(note.getByText(EDITOR_EXCEPTION, { exact: true })).toBeVisible();
+    await expect(note).not.toHaveAttribute("title");
+
+    await sidebarToggle(page).click();
+    await expect(note).toHaveAccessibleName(EDITOR_EXCEPTION);
+    await expect(note).toHaveAttribute("title", EDITOR_EXCEPTION);
+    await expect(note.locator(UPLOAD_ICON)).toBeVisible();
+    await expect(note.locator(SHIELD_CHECK)).toHaveCount(0);
+    await expect(note.getByText(EDITOR_EXCEPTION, { exact: true })).toBeHidden();
+
+    await sidebarToggle(page).click();
+    await expect(note).not.toHaveAttribute("title");
+    await expect(note.getByText(EDITOR_EXCEPTION, { exact: true })).toBeVisible();
   });
 
   test("a collapsed entry goes straight to its Category, still collapsed and marked", async ({
@@ -402,3 +486,24 @@ test.describe("the narrow Category bar at 1024px", () => {
     }
   });
 });
+
+for (const width of [1279, 1024, 768]) {
+  test.describe(`the shell note below 1280px at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test("shows neither the default line nor the editor exception", async ({ page }) => {
+      for (const path of [LANDING_PATH, "/tools/rich-text-editor", "/no-such-page"]) {
+        await open(page, path);
+        await expect(shellNote(page)).toBeHidden();
+        await expect(page.locator("footer")).toHaveCount(0);
+      }
+
+      await open(page, LANDING_PATH);
+      await expect(page.getByText(SITE_MARK, { exact: true })).toBeHidden();
+
+      await open(page, "/tools/rich-text-editor");
+      await expect(page.getByText(EDITOR_EXCEPTION, { exact: true })).toBeHidden();
+      await expect(page.getByText(SITE_MARK, { exact: true })).toBeHidden();
+    });
+  });
+}

@@ -10,13 +10,14 @@ the rules; this file carries the reasons beside the functions.
 ### `SHELL_ANCHORS`
 
 The seven names every page carries whatever it shows: `page-shell`, `site-main`,
-`site-header`, `site-header-inner`, `site-nav`, `site-nav-link`, `site-footer`.
+`site-header`, `site-header-inner`, `site-nav`, `site-nav-link`, `shell-note`.
 They are the shell the layout draws around a page. `site-header-inner` is the
 header's inner column, which follows the shell width; `site-nav` is the one
-Category navigation the layout draws, read as the wide sidebar at 1280 and as
-the bar at 1024; `site-nav-link` is each of its six entries, anchored so the
+sidebar the layout draws, read as the wide sidebar at 1280 and as the bar at
+1024; `site-nav-link` is each of its six Category entries, anchored so the
 active entry's `aria-current` and computed selected treatment enter the reading;
-and `site-footer` is the footer #353 leaves in place.
+and `shell-note` is the shell note paragraph inside that sidebar (#356), hidden
+below 1280 but still matched in every view state.
 
 ### `PAGES`
 

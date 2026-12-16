@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
+import { ShellNote } from "@/components/shell-note/shell-note";
 import {
   applySidebarState,
   currentSidebarState,
@@ -54,36 +55,41 @@ export function SiteNav() {
   );
 
   return (
-    <nav
-      aria-label="分类"
-      className="flex flex-wrap gap-1 border-b border-b-border px-4 py-2 xl:sticky xl:top-0 xl:h-dvh xl:w-[220px] xl:shrink-0 xl:flex-col xl:flex-nowrap xl:overflow-y-auto xl:border-r xl:border-b-0 xl:border-r-border xl:py-6"
+    <div
+      className="border-b border-b-border px-4 py-2 xl:sticky xl:top-0 xl:flex xl:h-dvh xl:w-[220px] xl:shrink-0 xl:flex-col xl:flex-nowrap xl:border-r xl:border-b-0 xl:border-r-border xl:px-0 xl:py-0"
       data-slot="site-nav"
     >
-      <Button
-        aria-expanded={!collapsed}
-        aria-label={SIDEBAR_TOGGLE_LABEL}
-        className="touch-target hidden size-11 rounded-sm text-foreground hover:bg-secondary xl:inline-flex"
-        onClick={toggleCollapsed}
-        size="icon"
-        type="button"
-        variant="ghost"
+      <nav
+        aria-label="分类"
+        className="flex flex-wrap gap-1 xl:min-h-0 xl:flex-1 xl:flex-col xl:flex-nowrap xl:overflow-y-auto xl:py-6"
       >
-        <span aria-hidden className="icon icon-[ph--sidebar-simple-bold]" />
-      </Button>
-      {categories.map((category) => (
-        <Link
-          aria-current={current === category.slug ? "page" : undefined}
-          aria-label={category.title}
-          className={CATEGORY_LINK}
-          data-slot="site-nav-link"
-          href={categoryPath(category.slug)}
-          key={category.slug}
-          title={collapsed ? category.title : undefined}
+        <Button
+          aria-expanded={!collapsed}
+          aria-label={SIDEBAR_TOGGLE_LABEL}
+          className="touch-target hidden size-11 rounded-sm text-foreground hover:bg-secondary xl:inline-flex"
+          onClick={toggleCollapsed}
+          size="icon"
+          type="button"
+          variant="ghost"
         >
-          <span aria-hidden className={`icon ${category.icon}`} />
-          <span className="site-nav-label">{category.title}</span>
-        </Link>
-      ))}
-    </nav>
+          <span aria-hidden className="icon icon-[ph--sidebar-simple-bold]" />
+        </Button>
+        {categories.map((category) => (
+          <Link
+            aria-current={current === category.slug ? "page" : undefined}
+            aria-label={category.title}
+            className={CATEGORY_LINK}
+            data-slot="site-nav-link"
+            href={categoryPath(category.slug)}
+            key={category.slug}
+            title={collapsed ? category.title : undefined}
+          >
+            <span aria-hidden className={`icon ${category.icon}`} />
+            <span className="site-nav-label">{category.title}</span>
+          </Link>
+        ))}
+      </nav>
+      <ShellNote collapsed={collapsed} />
+    </div>
   );
 }
