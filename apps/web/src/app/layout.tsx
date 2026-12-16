@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer/site-footer";
 import { SiteHeader } from "@/components/site-header/site-header";
+import { sidebarStateScript } from "@/components/site-nav/sidebar-state";
 import { SiteNav } from "@/components/site-nav/site-nav";
 import { colorSchemeScript } from "@/lib/color-scheme";
 import { siteDescription, siteName, siteUrl, shareMetadata } from "@/lib/site";
@@ -33,8 +34,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     /*
-     * `suppressHydrationWarning` silences the one attribute mismatch the scheme
-     * script writes before hydration (`apps/web/docs/design/colour.md`).
+     * `suppressHydrationWarning` silences the attribute mismatches the pre-paint
+     * scripts write on `<html>` (`apps/web/docs/design/colour.md`,
+     * `apps/web/docs/design/layout.md`).
      */
     <html
       className={`${geistSans.variable} ${geistMono.variable}`}
@@ -52,6 +54,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
          */}
         <script dangerouslySetInnerHTML={{ __html: colorSchemeScript() }} />
         {/*
+         * The remembered sidebar state is applied before the first paint by the sidebar's
+         * own module, so the wide sidebar does not flash expanded
+         * (`apps/web/docs/design/layout.md`).
+         */}
+        <script dangerouslySetInnerHTML={{ __html: sidebarStateScript() }} />
+        {/*
          * The site's values, published server-side from the single source in
          * `apps/web/src/lib/tokens.ts` so the properties are in the document before
          * anything paints (`apps/web/docs/design/colour.md`).
@@ -67,9 +75,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
          */}
         <div className="flex min-h-[100dvh] flex-col" data-slot="page-shell">
           <SiteHeader />
-          <div className="mx-auto flex w-full max-w-[960px] flex-1 flex-col xl:max-w-[1212px] xl:flex-row xl:gap-8">
+          <div className="mx-auto flex w-full max-w-[960px] flex-1 flex-col xl:max-w-[1212px] xl:flex-row xl:justify-between xl:gap-8">
             <SiteNav />
-            <main className="min-w-0 flex-1" data-slot="site-main">
+            <main className="min-w-0 flex-1 xl:w-[960px] xl:flex-none" data-slot="site-main">
               {children}
             </main>
           </div>

@@ -350,6 +350,29 @@ input[type="range"].touch-target::after {
 }
 
 /*
+ * The wide sidebar's icon rail: the state was written to `data-sidebar` before the
+ * first paint, so only the stylesheet collapses it without a flash; the narrow bar
+ * keeps the icon and name (`apps/web/docs/design/layout.md`).
+ */
+@media (min-width: 80rem) {
+  [data-sidebar="collapsed"] [data-slot="site-nav"] {
+    align-items: center;
+    padding-inline: 0;
+    width: 64px;
+  }
+
+  [data-sidebar="collapsed"] [data-slot="site-nav-link"] {
+    justify-content: center;
+    padding-inline: 0;
+    width: 44px;
+  }
+
+  [data-sidebar="collapsed"] .site-nav-label {
+    display: none;
+  }
+}
+
+/*
  * The one thing an icon class cannot say for itself: an inline-block sits with its bottom
  * edge on the baseline while the icon is centred in its box, so it is nudged down an
  * eighth of its own size (`docs/adr/0009-phosphor-icons-through-iconify.md`).

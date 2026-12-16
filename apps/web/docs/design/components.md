@@ -286,12 +286,20 @@
   `<nav aria-label="分类">`，在页头下方、`<main>` 之前，带
   `data-slot="site-nav"`；里面六条链接各带 `data-slot="site-nav-link"`。六条就是
   `src/tools/categories.ts` 的定义顺序：Phosphor
-  bold 的字面量图标（`aria-hidden`）加分类名，链接的可访问名就是分类名。**不列 Tool 名、不显示计数、没有可见的「分类」标题，也没有折叠开关**。每个链接自己带
-  `.touch-target`，高 44px，就是处理点击的元素。活动项带
+  bold 的字面量图标（`aria-hidden`）加分类名。**不列 Tool 名、不显示计数、没有可见的「分类」标题**。每个链接自己带
+  `.touch-target`，高 44px，就是处理点击的元素；展开时显示图标与名字。链接始终以分类名为可访问名（`aria-label`）。活动项带
   `aria-current="page"`：分类页是页面自己的分类，Tool 页是 Tool 的
-  `meta.category`，404 没有；宽侧栏与窄横栏是同一个标记。**选中态不用颜色**：透明边框换成墨色发丝边框、字重加到
+  `meta.category`，404 没有；宽侧栏、窄横栏与收起的图标栏是同一个标记。**选中态不用颜色**：透明边框换成墨色发丝边框、字重加到
   `font-semibold`、底色换成次表面色，和纸宽那一行的选中态同一套；颜色仍然只表达错误。1280px 起这条导航是 220px 的粘性侧栏（`sticky`、`top-0`、`h-dvh`、`overflow-y-auto`），分类多到放不下时自己滚动；1280px 以下它是内容上方的横条，`static`、放不下时换行、不吸顶。宽度与两套形态见
-  `apps/web/docs/design/layout.md`。
+  `apps/web/docs/design/layout.md`。**1280px 起侧栏顶部还有一枚单独的折叠开关**（`button`、`.touch-target`、44×44、`sidebar-simple`
+  图标）：可访问名永远是「切换分类侧栏」，状态只由 `aria-expanded` 表达（展开是
+  `true`）；窄屏没有它。收起后侧栏变成 64px 的图标栏，链接只剩图标：可见文字隐藏，`aria-label`
+  仍把分类名交给读屏，并补上同样内容的 `title`；活动项照旧带
+  `aria-current`，点击直接去那个分类页。**折叠状态归侧栏**：`src/components/site-nav/sidebar-state.ts`
+  用 `toolbox-sidebar` 这个键存 `expanded` / `collapsed`，根布局 `<head>`
+  里的脚本在首屏前把它写到 `<html>` 的 `data-sidebar` 上（首访是
+  `expanded`；`<html>` 的 `suppressHydrationWarning`
+  因此也覆盖它）；样式只在 1280px 起读这个属性，所以窄屏既不会闪、也没有图标栏。属性写在文档上，侧栏之外的部分只读它，不读组件的 state。
 - **页脚**（`src/components/site-footer/site-footer.tsx`）：发丝上边框加一行小字——**12px、1.4 行高、dimmed**，内容列同上，上下各 20px，与正文之间 32px。路由用
   `usePathname`
   在组件里读：布局拿不到 pathname，而它在路由的静态渲染时已经解析，所以第一次绘制就是正确的那一句。**它只说它所在那一页的真话**：默认是站点级的「本地运行」标记——bold 的

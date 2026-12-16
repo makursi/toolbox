@@ -60,6 +60,10 @@ const LANDING_TITLE = "转换工具";
 
 const PAGE_TYPES = [LANDING_PATH, "/tools/image-converter", "/no-such-page"] as const;
 
+const SIDEBAR_STATE_ATTRIBUTE = "data-sidebar";
+const SIDEBAR_STORAGE_KEY = "toolbox-sidebar";
+const SIDEBAR_TOGGLE = "切换分类侧栏";
+
 function main(page: Page) {
   return page.locator('[data-slot="site-main"]');
 }
@@ -70,6 +74,14 @@ function footer(page: Page) {
 
 function categoryNav(page: Page) {
   return page.getByRole("navigation", { name: "分类", exact: true });
+}
+
+function categoryLink(page: Page, title: string) {
+  return categoryNav(page).getByRole("link", { name: title, exact: true });
+}
+
+function sidebarToggle(page: Page) {
+  return page.getByRole("button", { name: SIDEBAR_TOGGLE, exact: true });
 }
 
 test("the root lands on the landing Category page with its name as the only h1", async ({
@@ -274,3 +286,119 @@ for (const width of [1280, 1024]) {
     });
   });
 }
+
+test.describe("the wide sidebar rail at 1280px", () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test("the first visit is expanded, with the toggle's name and state", async ({ page }) => {
+    await open(page, LANDING_PATH);
+
+    await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "expanded");
+    await expect(sidebarToggle(page)).toHaveAccessibleName(SIDEBAR_TOGGLE);
+    await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "true");
+    for (const category of CATEGORIES) {
+      const link = categoryLink(page, category.title);
+      await expect(link).toBeVisible();
+      await expect(link.getByText(category.title, { exact: true })).toBeVisible();
+    }
+    expect(
+      await page.evaluate((key) => window.localStorage.getItem(key), SIDEBAR_STORAGE_KEY),
+    ).toBeNull();
+  });
+
+  test("the toggle collapses to the rail and the state survives a reload", async ({ page }) => {
+    await open(page, LANDING_PATH);
+
+    await sidebarToggle(page).click();
+    await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "collapsed");
+    await expect(sidebarToggle(page)).toBeVisible();
+    await expect(sidebarToggle(page)).toHaveAccessibleName(SIDEBAR_TOGGLE);
+
+    for (const category of CATEGORIES) {
+      const link = categoryLink(page, category.title);
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAccessibleName(category.title);
+      await expect(link).toHaveAttribute("title", category.title);
+      await expect(link.getByText(category.title, { exact: true })).toBeHidden();
+      await expect(link.locator('[aria-hidden="true"]')).toBeVisible();
+    }
+
+    await expect(categoryLink(page, LANDING_TITLE)).toHaveAttribute("aria-current", "page");
+    expect(
+      await page.evaluate((key) => window.localStorage.getItem(key), SIDEBAR_STORAGE_KEY),
+    ).toBe("collapsed");
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "collapsed");
+    await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "false");
+    for (const category of CATEGORIES) {
+      const link = categoryLink(page, category.title);
+      await expect(link).toHaveAccessibleName(category.title);
+      await expect(link).toHaveAttribute("title", category.title);
+      await expect(link.getByText(category.title, { exact: true })).toBeHidden();
+    }
+  });
+
+  test("a collapsed entry goes straight to its Category, still collapsed and marked", async ({
+    page,
+  }) => {
+    await open(page, LANDING_PATH);
+    await sidebarToggle(page).click();
+    await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "false");
+
+    await categoryLink(page, "媒体工具").click();
+
+    await expect(page).toHaveURL("/categories/media");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "媒体工具", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "collapsed");
+    await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(categoryLink(page, "媒体工具")).toHaveAttribute("aria-current", "page");
+    await expect(
+      categoryLink(page, "媒体工具").getByText("媒体工具", { exact: true }),
+    ).toBeHidden();
+  });
+
+  test("the stored collapse is ignored below 1280px and returns above it", async ({ page }) => {
+    await open(page, LANDING_PATH);
+    await sidebarToggle(page).click();
+    await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "collapsed");
+
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expect(sidebarToggle(page)).toHaveCount(0);
+    for (const category of CATEGORIES) {
+      await expect(
+        categoryLink(page, category.title).getByText(category.title, { exact: true }),
+      ).toBeVisible();
+    }
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(sidebarToggle(page)).toBeVisible();
+    await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "false");
+    for (const category of CATEGORIES) {
+      await expect(
+        categoryLink(page, category.title).getByText(category.title, { exact: true }),
+      ).toBeHidden();
+    }
+  });
+});
+
+test.describe("the narrow Category bar at 1024px", () => {
+  test.use({ viewport: { width: 1024, height: 900 } });
+
+  test("has no toggle and keeps each icon with its name", async ({ page }) => {
+    await open(page, LANDING_PATH);
+
+    await expect(sidebarToggle(page)).toHaveCount(0);
+    await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "expanded");
+    for (const category of CATEGORIES) {
+      const link = categoryLink(page, category.title);
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAccessibleName(category.title);
+      await expect(link.getByText(category.title, { exact: true })).toBeVisible();
+      await expect(link.locator('[aria-hidden="true"]')).toBeVisible();
+    }
+  });
+});
