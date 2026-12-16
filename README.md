@@ -13,9 +13,9 @@ uploaded to this site's own store, so the exports still show them elsewhere
 The site is published as 马库斯的大书箱; the repository and its packages are
 `toolbox` and `@toolbox/*`.
 
-![The homepage: the site name, one card per Tool, and the 本地运行 footer](docs/assets/homepage.png)
+![The landing Category page: the Category sidebar, two Tool cards, and the 本地运行 note at the bottom of the sidebar, with no footer](docs/assets/homepage.png)
 
-_The homepage._
+_The landing Category page._
 
 ## Status
 
@@ -113,8 +113,9 @@ CONTEXT.md         the vocabulary: Tool, Package, App, Tool Registry
 `apps/web` is the only deployable and imports from `packages/*`; no Package
 imports the App. A Tool is not a Package: its code lives in `src/tools/<slug>/`,
 and code moves to `packages/*` only when a second workspace package needs it.
-The homepage grid, navigation and sitemap all read `src/tools/registry.ts`, so a
-new Tool is one import there plus its directory.
+The Category pages, the Category navigation and the sitemap all read the
+Category definitions and `src/tools/registry.ts`, so a new Tool is one import
+there plus its directory.
 
 An instrument measures and a gate asserts. `e2e/` blocks a pull request on what
 the site does; `scripts/` prints numbers about what it draws, and the hit-area

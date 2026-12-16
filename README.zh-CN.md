@@ -8,9 +8,9 @@
 [toolbox-woad.vercel.app](https://toolbox-woad.vercel.app)。不需要账号，每个 Tool 都在页面里干活，交给它的文件留在你的设备上。唯一的例外是富文本编辑器：你插入的图片会上传到本站自己的存储，导出的文件因此在别处也能显示（[决定记录](docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md)）。站点对外叫「马库斯的大书箱」；仓库与它的 packages 是
 `toolbox` 与 `@toolbox/*`。
 
-![首页：站点名、每个 Tool 一张卡片，以及页脚的「本地运行」标记](docs/assets/homepage.png)
+![落地分类页：分类侧栏、两张 Tool 卡片，以及侧栏底部的「本地运行」注记，没有页脚](docs/assets/homepage.png)
 
-_首页。_
+_落地分类页。_
 
 ## 状态
 
@@ -102,7 +102,7 @@ CONTEXT.md         词表：Tool、Package、App、Tool Registry
 `apps/web` 是唯一的可部署物，从 `packages/*`
 导入；没有 Package 反过来导入 App。Tool 不是 Package：它的代码在
 `src/tools/<slug>/`，只有出现第二个工作区包需要它时，代码才移到
-`packages/*`。首页网格、导航与 sitemap 都读
+`packages/*`。分类页、分类导航与 sitemap 都读分类定义和
 `src/tools/registry.ts`，所以加一个 Tool 就是在这里加一行 import、再加它的目录。
 
 量具只测量，门禁才断言。`e2e/` 拿站点「做什么」挡住 PR；`scripts/`

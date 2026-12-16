@@ -302,8 +302,8 @@ machine here re-runs it.
       rows (#252). The gate presses at the row's measured box after the page has
       scrolled; the row's exact position, the unchanged measure and the caret's
       line are the instrument's `pinned-toolbar-row`.
-- [ ] **▣** The homepage card links to `/tools/rich-text-editor`, and the
-      sitemap lists the route.
+- [ ] **▣** The Tool Card on the 办公工具 Category page links to
+      `/tools/rich-text-editor`, and the sitemap lists the route.
 - [ ] **▣** The page makes only same-origin requests — the upload's POST to
       `/api/images` and the read route included — while typing, formatting,
       saving, exporting both formats, importing a file and inserting a picture,
@@ -442,12 +442,12 @@ machine here re-runs it.
 - [ ] Tab reaches the editing surface, the canvas's hairline becomes ink while
       it holds the focus (not the browser's blue ring), the caret is visible,
       and the line is back to the hairline after the focus leaves.
-- [ ] At 360, 375, 390, 768 and 1024 px the canvas keeps its reading measure;
-      the instrument prints the row's fit (the page's horizontal overflow, the
-      row's centring over the canvas and its cap at the column, and the two
-      wider states' fit inside the card), the slash menu's fifteen rows, the
-      file menu's rows and every control's hit area, and a person reads those
-      numbers.
+- [ ] At 360, 375, 390, 768, 1024 and 1280 px the canvas keeps its reading
+      measure; the instrument prints the row's fit (the page's horizontal
+      overflow, the row's centring over the canvas and its cap at the column,
+      and the two wider states' fit inside the card), the slash menu's fifteen
+      rows, the file menu's rows and every control's hit area, and a person
+      reads those numbers.
 - [ ] At 390px the failure sentence and 重试 together still leave the file menu
       on screen and the page without horizontal overflow: that is the widest the
       right end ever gets. The row is capped by the column there, the middle
@@ -461,7 +461,7 @@ machine here re-runs it.
 - [ ] At 360 and 375px the selection row scrolls sideways inside its own box:
       six marks and the link are reachable by a swipe, none is cut below 44px,
       and the box stays inside the viewport. The instrument prints the row's box
-      at all five widths; the swipe itself is a person's, and a real phone's
+      at all six widths; the swipe itself is a person's, and a real phone's
       touch arbitration is not something the gate can simulate.
 - [ ] At 360 / 375 / 390px, 转换为 is the row's leading control and the menu it
       opens stays inside the viewport: the twelve rows scroll inside the menu

@@ -51,8 +51,8 @@
   `text-muted-foreground` 正是 `tokens.test.ts` 按 AA 守着的 `dimmed` on
   `surface` 那一对；角标本身是 `aria-hidden`
   的，读屏不从它取信息。这也是 #306 唯一一处有意改画面的地方。
-- 返回首页、标题与 `metadata` 是站点级 `ToolPage`
-  外壳的（`src/components/tool-page/`），不在本文件职权内。
+- 标题、`metadata` 与分类页上的 Tool Card 是站点级 `ToolPage`
+  外壳与分类页的（`src/components/tool-page/`），不在本文件职权内。
 - **构图是定尺的盒子，脱离布局流**：预览框里那层 1280×720 的构图绝对定位于框内，框自己的高度只由
   `aspect-ratio`
   决定。所以定尺的子元素永远不会把列撑宽——2026-09-30 之前它会，断点一错画布列就变成 1280px、预览按 1:1 画（#80）。

@@ -1,3 +1,5 @@
+import type { CategorySlug } from "./categories";
+
 /**
  * A Tool is a user-facing capability: one entry in the registry, one route.
  *
@@ -9,8 +11,10 @@ export type ToolMeta = {
   /** URL segment: the tool lives at `/tools/<slug>`. */
   slug: string;
   title: string;
-  /** One line, shown in the homepage grid. */
+  /** One line, shown on the Tool Card. */
   description: string;
+  /** The one Category this Tool is listed under; its Category page reads it. */
+  category: CategorySlug;
   /**
    * The Tool's cover image, as a path served from `public/` — a same-origin URL,
    * because the site loads no third-party assets (see ADR-0005).

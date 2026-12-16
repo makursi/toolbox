@@ -350,6 +350,42 @@ input[type="range"].touch-target::after {
 }
 
 /*
+ * Only the wide sidebar's stylesheet reads the pre-paint `data-sidebar` attribute; the
+ * narrow bar keeps the icon and name (`apps/web/docs/design/layout.md`).
+ */
+@media (min-width: 80rem) {
+  [data-sidebar="collapsed"] [data-slot="site-nav"] {
+    align-items: center;
+    padding-inline: 0;
+    width: 64px;
+  }
+
+  [data-sidebar="collapsed"] [data-slot="site-nav-link"] {
+    justify-content: center;
+    padding-inline: 0;
+    width: 44px;
+  }
+
+  [data-sidebar="collapsed"] .site-nav-label {
+    display: none;
+  }
+
+  [data-sidebar="collapsed"] .shell-note-label {
+    display: none;
+  }
+
+  [data-sidebar="collapsed"] [data-slot="shell-note"] {
+    align-self: stretch;
+    padding-inline: 0;
+    text-align: center;
+  }
+
+  [data-sidebar="collapsed"] [data-slot="shell-note"] .icon {
+    margin-inline-end: 0;
+  }
+}
+
+/*
  * The one thing an icon class cannot say for itself: an inline-block sits with its bottom
  * edge on the baseline while the icon is centred in its box, so it is nudged down an
  * eighth of its own size (`docs/adr/0009-phosphor-icons-through-iconify.md`).

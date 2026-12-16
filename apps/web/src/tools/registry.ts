@@ -7,9 +7,9 @@ import type { ToolMeta } from "./types";
 /**
  * The single source of truth for which Tools exist — the Tool Registry.
  *
- * The homepage grid, navigation and sitemap all read this list, so adding a
- * Tool means adding one import here plus its implementation directory. Each
- * Tool keeps its own `meta.ts` so its metadata lives beside its implementation.
+ * The Category pages, the landing Category and the sitemap all read this list, so
+ * adding a Tool means adding one import here plus its implementation directory.
+ * Each Tool keeps its own `meta.ts` so its metadata lives beside its implementation.
  */
 export const tools: ToolMeta[] = [imageConverter, coverGenerator, imageToPdf, richTextEditor];
 

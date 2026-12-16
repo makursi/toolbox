@@ -20,9 +20,12 @@ const CASES = [
   { height: 900, width: 390 },
   { height: 900, width: 768 },
   { height: 900, width: 1024 },
+  { height: 900, width: 1280 },
 ];
 
 const NARROW_BELOW = 768;
+
+const SIDEBAR_FROM = 1280;
 
 const POINTERS = [
   { label: "", touch: false },
@@ -48,16 +51,60 @@ const CONVERT_MENU_NATURAL = CONVERT_MENU_ROWS * CONVERT_MENU_ROW_HEIGHT;
 
 const FORMAT_CARD_COUNT = 5;
 
+const SITE_NAME = "马库斯的大书箱";
+
+const CATEGORY_NAMES = ["开发工具", "转换工具", "媒体工具", "生活工具", "办公工具", "实用工具"];
+
+const SHELL_CONTROLS = ["切换到", SITE_NAME, ...CATEGORY_NAMES];
+
+const SIDEBAR_TOGGLE = "切换分类侧栏";
+
 const PAGES = [
   {
-    controls: ["切换到"],
-    name: "home",
-
+    controls: [...SHELL_CONTROLS],
+    wideControls: [SIDEBAR_TOGGLE],
+    name: "category-dev",
     outgoing: ["body"],
-    path: "/",
+    path: "/categories/dev",
   },
   {
-    controls: ["切换到", "回到首页"],
+    controls: [...SHELL_CONTROLS],
+    wideControls: [SIDEBAR_TOGGLE],
+    name: "category-convert",
+    outgoing: ["body"],
+    path: "/categories/convert",
+  },
+  {
+    controls: [...SHELL_CONTROLS],
+    wideControls: [SIDEBAR_TOGGLE],
+    name: "category-media",
+    outgoing: ["body"],
+    path: "/categories/media",
+  },
+  {
+    controls: [...SHELL_CONTROLS],
+    wideControls: [SIDEBAR_TOGGLE],
+    name: "category-life",
+    outgoing: ["body"],
+    path: "/categories/life",
+  },
+  {
+    controls: [...SHELL_CONTROLS],
+    wideControls: [SIDEBAR_TOGGLE],
+    name: "category-office",
+    outgoing: ["body"],
+    path: "/categories/office",
+  },
+  {
+    controls: [...SHELL_CONTROLS],
+    wideControls: [SIDEBAR_TOGGLE],
+    name: "category-utility",
+    outgoing: ["body"],
+    path: "/categories/utility",
+  },
+  {
+    controls: [...SHELL_CONTROLS, "回到首页"],
+    wideControls: [SIDEBAR_TOGGLE],
     name: "not-found",
 
     outgoing: ["body"],
@@ -65,8 +112,7 @@ const PAGES = [
   },
   {
     controls: [
-      "切换到",
-      "返回首页",
+      ...SHELL_CONTROLS,
       "选择文件",
       "PNG (.png)",
       "JPEG (.jpg)",
@@ -78,6 +124,7 @@ const PAGES = [
       "移除",
       "打包成 ZIP 下载",
     ],
+    wideControls: [SIDEBAR_TOGGLE],
 
     carriers: ["a[download]"],
     convert: true,
@@ -90,8 +137,7 @@ const PAGES = [
   },
   {
     controls: [
-      "切换到",
-      "返回首页",
+      ...SHELL_CONTROLS,
       "选择图片",
       "转换",
       "清空",
@@ -101,6 +147,7 @@ const PAGES = [
       "Letter",
       "原始尺寸",
     ],
+    wideControls: [SIDEBAR_TOGGLE],
     carriers: ["a[download]"],
     convert: true,
     fileCount: 8,
@@ -111,7 +158,8 @@ const PAGES = [
     pinned: true,
   },
   {
-    controls: ["切换到", "返回首页", "内容", "样式", "导出"],
+    controls: [...SHELL_CONTROLS, "内容", "样式", "导出"],
+    wideControls: [SIDEBAR_TOGGLE],
 
     fileInput: ".cover-background-input",
     layout: true,
@@ -152,9 +200,7 @@ const PAGES = [
   },
   {
     controls: [
-      "切换到",
-      "返回首页",
-
+      ...SHELL_CONTROLS,
       "撤销",
       "重做",
       "插入图片",
@@ -163,6 +209,7 @@ const PAGES = [
       "在上方插入",
       "块手柄",
     ],
+    wideControls: [SIDEBAR_TOGGLE],
     name: "rich-text-editor",
     outgoing: ["body"],
     path: "/tools/rich-text-editor",
@@ -288,6 +335,8 @@ const WALK = `
       control: el.tagName.toLowerCase() + (name ? ' "' + name.slice(0, 24) + '"' : ''),
       disabled,
       label: name,
+      nav: el.closest('[data-slot="site-nav"]') !== null,
+      shell: el.closest('[data-slot="site-header"], [data-slot="site-nav"]') !== null,
       drawn: ${WHOLE_PIXEL}(rect.width) + 'x' + ${WHOLE_PIXEL}(rect.height),
       declared: after.width + ' x ' + after.height,
       x: disabled ? 0 : span(el, cx, cy, 'x'),
@@ -1335,6 +1384,36 @@ async function clickOnce(client, selector) {
   })()`);
 }
 
+async function reachSidebarState(client, state) {
+  const current = await client.evaluate("document.documentElement.dataset.sidebar");
+  if (current === state) return true;
+
+  if ((await clickOnce(client, '[data-slot="site-nav"] button')) !== true) return false;
+
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const next = await client.evaluate("document.documentElement.dataset.sidebar");
+    if (next === state) return true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return false;
+}
+
+async function measureCollapsedRail(client) {
+  if (!(await reachSidebarState(client, "collapsed"))) {
+    return { missing: SIDEBAR_TOGGLE };
+  }
+  await client.settle();
+
+  const measured = JSON.parse(await client.evaluate(MEASURE));
+
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand again` };
+  }
+  await client.settle();
+
+  return { controls: measured.controls.filter((control) => control.shell === true) };
+}
+
 async function caretInFirstBlock(client, block) {
   const placed = await client.evaluate(`(() => {
     const canvas = document.querySelector(${JSON.stringify(block.canvas)});
@@ -2137,7 +2216,7 @@ function hitAreaLine(control) {
   const ok = control.x >= SPAN_RESOLUTION && control.y >= SPAN_RESOLUTION;
   return {
     ok,
-    line: `  ${ok ? "PASS" : "FAIL"}  ${control.control} — drawn ${control.drawn}, declared ::after ${control.declared}, hit-testable ${control.x}x${control.y}`,
+    line: `  ${ok ? "PASS" : "FAIL"}  ${control.control}${control.state === undefined ? "" : ` (${control.state})`} — drawn ${control.drawn}, declared ::after ${control.declared}, hit-testable ${control.x}x${control.y}`,
   };
 }
 
@@ -2308,11 +2387,16 @@ function judgeRowBox(box) {
 
 function context({ client, page, pointer, scheme, section, shape }) {
   const readings = new Map();
+  const wide = shape.width >= SIDEBAR_FROM;
   return {
     carriers: [...(page.carriers ?? []), ...(section?.carriers ?? [])],
     client,
     narrow: shape.width < NARROW_BELOW,
-    names: [...page.controls, ...(section?.controls ?? [])],
+    names: [
+      ...page.controls,
+      ...(wide ? (page.wideControls ?? []) : []),
+      ...(section?.controls ?? []),
+    ],
 
     outgoing: page.outgoing ?? ["body"],
     page,
@@ -2326,6 +2410,7 @@ function context({ client, page, pointer, scheme, section, shape }) {
     scheme,
     section,
     shape,
+    wide,
   };
 }
 
@@ -2382,9 +2467,13 @@ async function openPage(client, baseUrl, page) {
   if (page.convert === true) await convertOnce(client);
 }
 
-async function openSection(client, page, section) {
+async function openSection(client, page, section, shape) {
   if (section.tab !== null) await selectTab(client, section.tab);
-  await waitForControls(client, [...page.controls, ...section.controls]);
+  await waitForControls(client, [
+    ...page.controls,
+    ...(shape.width >= SIDEBAR_FROM ? (page.wideControls ?? []) : []),
+    ...section.controls,
+  ]);
 }
 
 async function sweep(baseUrl) {
@@ -2406,7 +2495,7 @@ async function sweep(baseUrl) {
             const sections = page.sections ?? [{ controls: [], tab: null }];
 
             for (const [index, section] of sections.entries()) {
-              await openSection(client, page, section);
+              await openSection(client, page, section, shape);
 
               if (index === 0) {
                 report(`\n${shape.width}×${shape.height} ${scheme}${pointer.label} — ${page.path}`);
@@ -2505,7 +2594,7 @@ async function falsify(baseUrl) {
       await applyCase(client, entry.case, pointer, scheme);
       await openPage(client, baseUrl, page);
       const section = page.sections?.[0] ?? { controls: [], tab: null };
-      await openSection(client, page, section);
+      await openSection(client, page, section, entry.case);
       const ctx = context({ client, page, pointer, scheme, section, shape: entry.case });
 
       const measure = async () => {
@@ -2580,6 +2669,7 @@ export {
   LAYOUT,
   MEASURE,
   measureBlockMenus,
+  measureCollapsedRail,
   measureConvertMenu,
   measureFileMenu,
   measureRowFit,

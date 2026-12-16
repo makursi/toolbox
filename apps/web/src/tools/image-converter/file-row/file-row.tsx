@@ -26,8 +26,8 @@ import { useFileThumbnail } from "../hooks/use-file-thumbnail/use-file-thumbnail
  * scheme, against this site's `rgb(165, 161, 154)`).
  *
  * `data-slot="file-row"` is an anchor, not a style: it is a repeated region, like
- * the homepage's cards, and it is what lets the fingerprint read the row's own box
- * and computed styles before and after a change to it.
+ * the Category page's Tool Cards, and it is what lets the fingerprint read the row's
+ * own box and computed styles before and after a change to it.
  */
 export function FileRow({
   disabled,

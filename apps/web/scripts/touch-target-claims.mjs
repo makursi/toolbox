@@ -16,6 +16,7 @@ import {
   LAYOUT,
   MEASURE,
   measureBlockMenus,
+  measureCollapsedRail,
   measureConvertMenu,
   measureFileMenu,
   measureRowFit,
@@ -56,7 +57,14 @@ export const CLAIMS = [
     read: (ctx) => ctx.read("measure", MEASURE),
     judge: (measured, ctx) =>
       ctx.names.map((name) => {
-        const found = measured.controls.some((control) => control.label.includes(name));
+        const shellName = measured.controls.some(
+          (control) => control.nav === true && control.label === name,
+        );
+        const found = measured.controls.some((control) =>
+          shellName
+            ? control.nav === true && control.label === name
+            : control.nav !== true && control.label.includes(name),
+        );
         return { ok: found, line: `  ${found ? "PASS" : "FAIL"}  ${name}` };
       }),
   },
@@ -342,11 +350,32 @@ export const CLAIMS = [
       if (ctx.page.upload !== undefined) {
         extra.upload = await measureUploadBlock(ctx.client, ctx.page);
       }
+      if (ctx.wide) {
+        extra.collapsed = await measureCollapsedRail(ctx.client);
+      }
 
       return Object.keys(extra).length === 0 ? measured : { ...measured, ...extra };
     },
     judge: (measured, ctx) => {
-      const lines = measured.controls.map(hitAreaLine);
+      const wideOnly = new Set(ctx.wide ? [] : (ctx.page.wideControls ?? []));
+      const lines = measured.controls
+        .filter((control) => !wideOnly.has(control.label))
+        .map(hitAreaLine);
+
+      if (measured.collapsed !== undefined) {
+        if (measured.collapsed.missing !== undefined) {
+          lines.push({
+            ok: false,
+            line: `  FAIL  the collapsed rail's controls could not be read — ${measured.collapsed.missing}`,
+          });
+        } else {
+          lines.push(
+            ...measured.collapsed.controls.map((control) =>
+              hitAreaLine({ ...control, state: "collapsed" }),
+            ),
+          );
+        }
+      }
 
       if (measured.fileMenu !== undefined) {
         const menu = measured.fileMenu;
@@ -454,7 +483,7 @@ export const CLAIMS = [
       ctx.reset();
       const section = ctx.page.sections?.find((one) => one.tab === "内容");
       if (section === undefined) return;
-      await openSection(ctx.client, ctx.page, section);
+      await openSection(ctx.client, ctx.page, section, ctx.shape);
     },
     read: (ctx) => ctx.read("dropzone", DROPZONE),
     judge: (drop) => {
@@ -1426,6 +1455,14 @@ export const FALSIFY = [
     property: "grid-template-columns",
     selector: '[data-slot="converter-formats"] > div',
     value: "1fr",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "hit-areas",
+    note: 'the collapsed rail\'s icon-only links (#355): the 1280×900 case presses the sidebar toggle before its second reading, so an unlayered display: none on the links scoped to data-sidebar="collapsed" leaves the expanded reading green and turns the collapsed lines red — a rail the reading never reached would stay green under it',
+    property: "display",
+    selector: '[data-sidebar="collapsed"] [data-slot="site-nav-link"]',
+    value: "none",
   },
 ];
 

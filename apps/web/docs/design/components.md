@@ -44,11 +44,12 @@
   `docs/adr/0009-phosphor-icons-through-iconify.md`。
 - **折叠控件（disclosure）**：目前没有在用。要不要折叠是每个工具自己的决定，按工具级规则进工具自己的文档（`docs/adr/0014-tool-scoped-rules-live-with-the-tool.md`）；image-converter 的「高级选项」2026-09-18 已删，见它的
   `rules.md`。
-- **Tool 页的返回入口**：标题上方一行（图标 + 返回首页，`size="sm"`、dimmed，hover 提亮到正文色，用
-  `.quiet-link`），箭头是
-  `ph--arrow-left-bold`。页头的 wordmark 也回首页，两者是有意的：一个是上下文、一个是全局。404 页不加（它已经有一个主按钮）。
+- **Tool 页没有返回入口**：旧的「返回首页」一行（图标 + 文字）已随 #354 删掉，`ToolPage`
+  从标题开始，导航由分类外壳承担；页头的 wordmark 仍指向 `/`（`/`
+  现在是到落地分类的重定向，见
+  `apps/web/docs/design/layout.md`）。404 页也不加这一行（它已经有一个主按钮）。
 - **配色开关**：页头右侧，带
-  `.touch-target`（页头里最小的靶子也是 44×44）。**只有图标，没有可见文字**：浅色下是月亮、深色下是太阳，写的都是**将要切到的模式**。名字给读屏（「切换到深色」/「切换到浅色」），用
+  `.touch-target`（页头的两个控件都靠它撑到 44×44）。**只有图标，没有可见文字**：浅色下是月亮、深色下是太阳，写的都是**将要切到的模式**。名字给读屏（「切换到深色」/「切换到浅色」），用
   `sr-only` 文字写在图标旁边，两套都在 DOM 里、由样式表切换（见
   `apps/web/docs/design/colour.md`）。**按钮本身自 #163 起是新层的 Primitive，配色仍然归旧层**：这一轮搬的是画出来的东西，provider、主题对象与配色脚本是**所有权**，它们随依赖一起走（#168）。它的框是量出来的，不是从变体里挑的——**32×26、1px 发丝边框、表面色填充、4px 圆角、8px 横向内边距、14px 字在 14px 行上**（旧层的
   `compact-sm`）：注册表最小的档是 24、`sm`
@@ -89,9 +90,7 @@
   `<label>` 撑满整行——2026-10-06（#164）之后那个 `<label>` 自己就带着
   `.touch-target` 和 `min-h-11`，因为它正是那个 `<label for>`（注册表的
   `Checkbox` 是一个 `<button role="checkbox">`，而实测 `<label for>`
-  指向按钮时点击会转发）；移除文件、配色开关、清空各自就是自己处理点击的元素，返回首页挂在
-  `<a>` 上而不是它里面的那个
-  `<p>`（伪元素的点击属于生成它的元素，「拥有者」才是规则要的东西）。主要动作按钮是
+  指向按钮时点击会转发）；移除文件、配色开关、清空各自就是自己处理点击的元素（伪元素的点击属于生成它的元素，「拥有者」才是规则要的东西）。主要动作按钮是
   **42px** 高：注册表的档位里没有这一档（`default` 是 36、`lg`
   是 40，在触屏上偏小），所以写成 `h-[42px]`——旧层的写法是
   `size="md"`，那个 prop 随库一起没有了，数值没变。**但 42 ≠
@@ -111,8 +110,9 @@
   `disabled`，所以「保留裁切的状态」正是「不能被点的状态」。它死在自己的主语上：最后一个挂
   `.touch-target` 的 Mantine `Button`
   是第二个 Tool 的「清空」，#166 把它搬走了，于是**全站再没有一条写在旧库类名上的样式规则**。`CloseButton`
-  不裁，从来不用管它。重量的结果（360 / 390 / 768 /
-  1024 四个宽度，加 375×667 一档，× 两套配色，`pnpm --filter @toolbox/web touch-targets`）全部达标；image-converter 那几个控件的逐个数在它的
+  不裁，从来不用管它。重量的结果（当时的量具是 360 / 390 / 768 /
+  1024 四个宽度，加 375×667 一档，× 两套配色，`pnpm --filter @toolbox/web touch-targets`）全部达标；#353 起量具多出 1280×900 一档，当前档位见
+  `apps/web/docs/design/instruments.md`。image-converter 那几个控件的逐个数在它的
   `rules.md`
   与 README。探针按像素中心向外走，正好 44 的量出来就是 43；它要求两侧都答得上，所以靶子长大盖住邻居也会读成不达标。**2026-09-30 复核**：上面那句「全部达标」此前对封面生成器那一页是假的——它从 #54 起就在这个脚本里红着（406 处失败），因为那时量具不进 CI、也没人跑；第十三轮修好后同一脚本 0 失败，逐条证据在
   `apps/web/docs/design/log.md`。**两种指针各量一遍（#84）**：窄屏与触屏是两件事，所以 360
@@ -263,7 +263,7 @@
   可访问名，这一处是**写明的偏差**：那个名字既不是本站的语言，也不是状态句实际说的事，而一个在旁边那句 live 状态句前自报名字的 spinner 会把同一件事读两遍；每个调用点都把字形标成装饰、让句子去说，所以内建的名字在任何调用点都是死标记。`data-slot="spinner"`
   要一起保住：它是每个 Primitive 都带的锚点，重新生成后组件靠它保持自己的名字。
 - **生成了却没人用的 Primitive 不留**：`card.tsx`
-  生成后没有被采用（格式卡与首页卡片都是同一套本站工具类，注册表的 `Card`
+  生成后没有被采用（格式卡与 Tool Card 都是同一套本站工具类，注册表的 `Card`
   自带静止阴影、24px 块内距与表面色填充，四项都要覆盖），所以它和 #128 的
   `slider` 一样被删掉了，而不是留在 `apps/web/src/components/ui/`
   里等一个也许不会来的用处。
@@ -276,25 +276,65 @@
   挂在它身上（它就是处理点击的元素），而它本身只有 28×20——**在门槛之下，全靠那个遮罩撑到 43×43**。所以它是
   `carriers`
   里按选择器声明的那一类：文件名是运行期从来源名推出来的，量具写不下这个名字，而一个丢了类的链接会在一个像素都不动的情况下从报告里消失。
-- **页头**（`src/components/site-header/site-header.tsx`）：一行——同一个回首页的链接里放着 28px 的标记（见
-  `apps/web/docs/design/assets.md`）与 16px/1.55 的字重 600 的站点名，两者相距 8px；右侧是配色开关。**标记是装饰性的**（`alt=""`）：旁边的站点名已经说了它是什么，读屏把两个都念出来就是把站名说两遍。**高度 61px，上限 80px**，不吸顶：内容这么少，一条粘住的横条只会收走注意力而付不出回报。上下各 16px、内容列 960px、下面一条发丝线——**三个数字都是量出来的**（旧层的
+- **页头**（`src/components/site-header/site-header.tsx`）：一行——同一个指向 `/`
+  的链接里放着 28px 的标记（见
+  `apps/web/docs/design/assets.md`）与 16px/1.55 的字重 600 的站点名，两者相距 8px；右侧是配色开关。**标记是装饰性的**（`alt=""`）：旁边的站点名已经说了它是什么，读屏把两个都念出来就是把站名说两遍。**高度 61px，上限 80px**，不吸顶：内容这么少，一条粘住的横条只会收走注意力而付不出回报。上下各 16px、下面一条发丝线；内层（`site-header-inner`）在 1280px 以下仍是 960px 内容列，1280px 起跟着外壳行加宽到 1212px，品牌在左、配色开关在右——高度与内距是量出来的（旧层的
   `py="md"`、`Container size="md"`、`--mantine-color-default-border`，后者解析出来正是
-  `--site-hairline`，所以发丝线是搬家而不是重新挑色）。**这条「不吸顶」是站点外壳的规则，不是「任何行都不许吸顶」**：一条每次击键都要用的工具行可以把自己钉在视口顶端（rich-text-editor 的画布上方那一行，#252），只要它不盖住正在写的字——那是三个固定浮层把行的下沿当作视口上沿、光标由
+  `--site-hairline`，所以发丝线是搬家而不是重新挑色；1280px 起的加宽见
+  `apps/web/docs/design/layout.md`）。**这条「不吸顶」是站点外壳的规则，不是「任何行都不许吸顶」**：一条每次击键都要用的工具行可以把自己钉在视口顶端（rich-text-editor 的画布上方那一行，#252），只要它不盖住正在写的字——那是三个固定浮层把行的下沿当作视口上沿、光标由
   `scroll-padding-top` 留在行下面换来的；页头没有这个需要，工具行有。
-- **页脚**（`src/components/site-footer/site-footer.tsx`）：发丝上边框加一行小字——**12px、1.4 行高、dimmed**，内容列同上，上下各 20px，与正文之间 32px。路由用
-  `usePathname`
-  在组件里读：布局拿不到 pathname，而它在路由的静态渲染时已经解析，所以第一次绘制就是正确的那一句。**它只说它所在那一页的真话**：默认是站点级的「本地运行」标记——bold 的
+  **wordmark 链接自己带
+  `.touch-target`**：可访问名就是站点名「马库斯的大书箱」，命中区量具在每条路由上按这个名字点它（`apps/web/docs/design/instruments.md`）。
+- **分类导航**（`src/components/site-nav/site-nav.tsx`）：每条路由一个侧栏区域，在页头下方、`<main>`
+  之前，带 `data-slot="site-nav"`；里面是
+  `<nav aria-label="分类">`，六条链接各带 `data-slot="site-nav-link"`。六条就是
+  `src/tools/categories.ts` 的定义顺序：Phosphor
+  bold 的字面量图标（`aria-hidden`）加分类名。**不列 Tool 名、不显示计数、没有可见的「分类」标题**。每个链接自己带
+  `.touch-target`，高 44px，就是处理点击的元素；展开时显示图标与名字。链接始终以分类名为可访问名（`aria-label`）。活动项带
+  `aria-current="page"`：分类页是页面自己的分类，Tool 页是 Tool 的
+  `meta.category`，404 没有；宽侧栏、窄横栏与收起的图标栏是同一个标记。**选中态不用颜色**：透明边框换成墨色发丝边框、字重加到
+  `font-semibold`、底色换成次表面色，和纸宽那一行的选中态同一套；颜色仍然只表达错误。宽度与两套形态见
+  `apps/web/docs/design/layout.md`。1280px 起侧栏区域是 220px 的粘性侧栏（`sticky`、`top-0`、`h-dvh`、不裁剪溢出），里面的
+  `<nav>` 是
+  `flex-1`、`min-h-0`、`overflow-y-auto`，分类多到放不下时只有它自己滚动；外壳注记用
+  `sticky bottom-0`
+  钉在视口底部。1280px 以下侧栏区域是内容上方的横条，`static`、放不下时换行、不吸顶，没有注记。**1280px 起侧栏顶部还有一枚单独的折叠开关**（`button`、`.touch-target`、44×44、`sidebar-simple`
+  图标）：可访问名永远是「切换分类侧栏」，状态只由 `aria-expanded` 表达（展开是
+  `true`）；窄屏没有它。收起后侧栏变成 64px 的图标栏，链接只剩图标：可见文字隐藏，`aria-label`
+  仍把分类名交给读屏，并补上同样内容的 `title`；活动项照旧带
+  `aria-current`，点击直接去那个分类页。**折叠状态归侧栏**：`apps/web/src/lib/sidebar-state.ts`
+  用 `toolbox-sidebar` 这个键存 `expanded` / `collapsed`，根布局 `<head>`
+  里的脚本在首屏前把它写到 `<html>` 的 `data-sidebar` 上（首访是
+  `expanded`；`<html>` 的 `suppressHydrationWarning`
+  因此也覆盖它）；样式只在 1280px 起读这个属性，所以窄屏既不会闪、也没有图标栏。属性写在文档上，侧栏之外的部分只读它，不读组件的 state。
+- **外壳注记**（`src/components/shell-note/shell-note.tsx`）：原页脚的那一行，挪到宽侧栏底部；1280px 以下不显示（`hidden xl:block`）。它是一枚
+  `<p data-slot="shell-note" role="note">`，**不是 `<footer>`、也没有
+  `contentinfo` landmark**；`role="note"`
+  不是 landmark，而段落本身带不了可访问名，这个角色让整句能成为注记的可访问名。默认句是站点级的「本地运行」标记——bold 的
   `shield-check`
-  字形（`icon-[ph--shield-check-bold]`，14px，与文字相距 6px，装饰性、`aria-hidden`）在前，后面是「本地运行」，没有边框、药丸或底色，页脚的边框、内距与对齐不变；富文本编辑器那一页只写它的例外（文档在本机，插入的图片上传到本站。）。例外只写在那一条路由上，不写进全站，理由见
-  `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`。**不复述导航**（页头已经有一份），不放第二组链接，不放版权年份。它存在的理由是让每个页面都有结尾；它就只该做这一件事。
+  字形（`icon-[ph--shield-check-bold]`，14px，与文字相距 6px，装饰性、`aria-hidden`）在前，后面是「本地运行」；富文本编辑器那一页在同一个位置换成它的例外（文档在本机，插入的图片上传到本站。）与另一枚 bold 的
+  `cloud-arrow-up` 字形（`icon-[ph--cloud-arrow-up-bold]`）。路由用
+  `usePathname`
+  在客户端组件里读：布局拿不到 pathname，而它在路由的静态渲染时已经解析，所以第一次绘制就是正确的那一句。**排版**：**12px、1.4 行高、dimmed**，发丝上边框，`bg-background`，`px-3 py-4`，没有药丸；侧栏整屏高、注记
+  `shrink-0` 在最后并用 `sticky bottom-0`
+  钉在视口底部，不随分类区域滚动，不透明底色盖住滚到它下面的分类内容；侧栏本身不能裁剪溢出，否则注记只会相对侧栏自身定位、首屏落在视口下方。展开时显示图标与整句，可见的句子与图标都
+  `aria-hidden`，整句由注记的 `aria-label`
+  给出；收起时可见文字隐藏（`display:none`），只剩居中的图标，可访问名仍是整句，`title`
+  也写成整句，展开时去掉 `title`。例外只写在那一条路由上，不写进全站，理由见
+  `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md` 与
+  `docs/adr/0025-a-global-sidebar-and-category-pages.md`。**不复述导航**（页头与分类导航已经各有一份），不放第二组链接，不放版权年份。
 - **锚点：`data-slot`**（`apps/web/src`
   里的自有组件，2026-10-05，#114）：凡是指纹要量的区域，都在自有组件上盖一个
   `data-slot="<名字>"`——页面外壳与 `<main>`（`page-shell` /
-  `site-main`）、页头页脚、工具卡片及其封面框 / 标题 / 描述、工具页外壳（`tool-page`）、image-converter 的格式卡与三个区（`converter-add`
+  `site-main`）、页头与它的内层（`site-header` /
+  `site-header-inner`）、侧栏区域与六条分类链接（`site-nav` /
+  `site-nav-link`）、外壳注记（`shell-note`）、工具卡片及其封面框 / 标题 / 描述、工具页外壳（`tool-page`）、image-converter 的格式卡与三个区（`converter-add`
   / `converter-formats` /
   `converter-files`，2026-10-06 的 #164 与 #165）、它的一行文件与一行输出（`file-row`
+  / `output-row`，可重复，与分类页的 Tool
+  Card 同形）、封面生成器的两列 / 预览框 / 标签行 / 三个标签 / 三个面板、404 页自己的容器（`not-found`，#161）、分类页自己的容器与空态行（`category-page`
   /
-  `output-row`，可重复，与首页卡片同形）、封面生成器的两列 / 预览框 / 标签行 / 三个标签 / 三个面板、404 页自己的容器（`not-found`，#161）。它是一个**锚点，不是样式、也不是行为**：加不加它，画出来的东西一个像素都不变（#114 前后、指纹未改动的 123 项读数全等）。词汇取的是新组件层自己的约定（它给每个组件盖
+  `category-empty`，#352）。它是一个**锚点，不是样式、也不是行为**：加不加它，画出来的东西一个像素都不变（#114 前后、指纹未改动的 123 项读数全等）。词汇取的是新组件层自己的约定（它给每个组件盖
   `data-slot`），所以迁移时两边说的是同一种话、不需要翻译表。名字要在
   `apps/web/scripts/ui-fingerprint.mjs` 的 `PAGES`
   里**按页声明**：命中 0 个就是失败，因为一个什么都没命中的选择器守不住任何东西，而「什么都没动」和「什么都没量」否则印出来是同一句话。没被声明的
@@ -337,5 +377,5 @@
   `@layer` 里的 `mantine` 一起走了，配色的属性名换成本站自己的
   `data-color-scheme`（`src/lib/color-scheme.ts`）。而 `touch-targets.mjs` 的
   `no-outgoing-layer`
-  五页都扫整份文档——命中数必须是 0，所以「这一层搬完了」是被读出来的，不是被推出来的；**在库已经不在依赖里之后，这条声明仍然是那条纪律的守卫**：它读的是渲染结果，而不是
+  所有页面都扫整份文档——命中数必须是 0，所以「这一层搬完了」是被读出来的，不是被推出来的；**在库已经不在依赖里之后，这条声明仍然是那条纪律的守卫**：它读的是渲染结果，而不是
   `package.json`。

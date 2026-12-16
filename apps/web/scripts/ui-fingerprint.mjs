@@ -5,19 +5,67 @@ import { fileURLToPath } from "node:url";
 
 import { openTab } from "./cdp.mjs";
 
-const SHELL_ANCHORS = ["page-shell", "site-main", "site-header", "site-footer"];
+const SHELL_ANCHORS = [
+  "page-shell",
+  "site-main",
+  "site-header",
+  "site-header-inner",
+  "site-nav",
+  "site-nav-link",
+  "shell-note",
+];
 
 const PAGES = [
   {
+    anchors: [...SHELL_ANCHORS, "category-page", "category-empty"],
+    name: "category-dev",
+    path: "/categories/dev",
+  },
+  {
     anchors: [
       ...SHELL_ANCHORS,
+      "category-page",
       "tool-card",
       "tool-card-cover",
       "tool-card-title",
       "tool-card-description",
     ],
-    name: "home",
-    path: "/",
+    name: "category-convert",
+    path: "/categories/convert",
+  },
+  {
+    anchors: [
+      ...SHELL_ANCHORS,
+      "category-page",
+      "tool-card",
+      "tool-card-cover",
+      "tool-card-title",
+      "tool-card-description",
+    ],
+    name: "category-media",
+    path: "/categories/media",
+  },
+  {
+    anchors: [...SHELL_ANCHORS, "category-page", "category-empty"],
+    name: "category-life",
+    path: "/categories/life",
+  },
+  {
+    anchors: [
+      ...SHELL_ANCHORS,
+      "category-page",
+      "tool-card",
+      "tool-card-cover",
+      "tool-card-title",
+      "tool-card-description",
+    ],
+    name: "category-office",
+    path: "/categories/office",
+  },
+  {
+    anchors: [...SHELL_ANCHORS, "category-page", "category-empty"],
+    name: "category-utility",
+    path: "/categories/utility",
   },
   {
     anchors: [
@@ -143,7 +191,7 @@ const OUTLINE = `(() => {
         .map((n) => n.textContent.trim())
         .join(' ')
         .trim();
-      const attrs = ['href', 'download', 'type', 'value', 'aria-checked', 'aria-disabled', 'data-checked']
+      const attrs = ['href', 'download', 'type', 'value', 'aria-checked', 'aria-current', 'aria-disabled', 'data-checked']
         .filter((a) => el.hasAttribute(a))
         .map((a) => a + '=' + el.getAttribute(a))
         .join(',');

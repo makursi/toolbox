@@ -12,6 +12,7 @@ import type { ToolMeta } from "@/tools/types";
 export const meta: ToolMeta = {
   slug: "image-to-pdf",
   title: "图片转 PDF",
+  category: "convert",
   cover: "/tools/image-to-pdf/cover.jpg",
   description: "把图片按顺序合成一个 PDF，每页一张。",
 };

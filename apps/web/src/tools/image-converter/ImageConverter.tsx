@@ -273,7 +273,7 @@ export function ImageConverter() {
 
               return (
                 /*
-                 * A card, and the same card the homepage's Tool card is: the site's
+                 * A card, and the same card the Tool Card is: the site's
                  * own utilities rather than a generated `Card`, whose resting shadow,
                  * 24px block padding and surface fill would each need an override
                  * (`apps/web/docs/design/components.md`).

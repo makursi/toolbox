@@ -18,9 +18,14 @@
   插入内容」。有动作写「关闭「背景透明」后调整。」，没有动作写「已经在最下方。」。
 - **同一个承诺在一页里只说一次。**
   工具页曾经同时用两句小字（标题下的“全部在浏览器本地完成”与拖拽区下的“文件不会上传”）说同一件事，格式清单也列了两遍。现在的分工：`meta.ts`
-  的 description 只讲**能力**，出现在首页卡片、页面 metadata 与分享卡片上，工具页自己不再渲染它；首页不再显示
-  `siteDescription`（`apps/web/src/lib/site.ts`，只留给默认 metadata 与分享卡片）；页脚是站点级的「本地运行」标记，只有富文本编辑器那一页写着它的例外（文档在本机，插入的图片上传到本站。），不写进全站（`apps/web/docs/design/components.md`
-  的页脚一条与
-  `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`）。站点界面不再说「不上传」「不需要账号」，完整声明在 README。
+  的 description 只讲**能力**，出现在 Tool
+  Card（分类页）、页面 metadata 与分享卡片上，工具页自己不再渲染它；`siteDescription`（`apps/web/src/lib/site.ts`）只留给默认 metadata、分类页的 metadata 与分享卡片，页面不显示它；外壳注记（宽侧栏底部，`apps/web/docs/design/components.md`
+  的注记一条）是站点级的「本地运行」标记，只有富文本编辑器那一页写着它的例外（文档在本机，插入的图片上传到本站。），不写进全站，1280px 以下不显示（`docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`）。站点界面不再说「不上传」「不需要账号」，完整声明在 README。
+- **分类页只写分类名和空态**：页面标题是分类名套站点的标题模板（`%s | 马库斯的大书箱`），description 与分享元数据用站点的
+  `siteDescription`，不发明分类描述、计数或别的文案；空分类只有一句“这个分类还没有工具。”。分类名本身是 h1（`apps/web/docs/design/layout.md`）。
+- **根路径没有自己的文案，也没有站点名 hero**：`/`
+  只重定向到落地分类，旧的「还没有工具。」随旧首页一起删掉；站点名只出现在页头 wordmark，落到分类页上的文案就是分类名、Tool
+  Card 与空分类那一句（`apps/web/docs/design/layout.md`）。
+- **分类导航只点名分类**：可访问名是「分类」，每个链接的名字是分类名，图标是装饰性的；没有可见标题、Tool 名或计数（`apps/web/docs/design/components.md`）。
 - 不用 emoji、不用编号式眉标（`01 / Index`）、目前也不用任何眉标。
 - 不用装饰性状态圆点、不用中点 `·` 堆元数据、不加滚动提示、不加版本号标签。

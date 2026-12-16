@@ -14,17 +14,24 @@ prose and routes are in `touch-target-claims.md`.
 
 ## Cases and thresholds
 
-- **`CASES`** — five width × height cases: 360×900, 375×667, 390×900, 768×900,
-  1024×900. 900 used to be the only height because only width was measured; the
-  short screen's defect (the cover preview eating half the viewport) is
-  invisible at 900. 375×667 is the owner's own iPhone SE, a width and a height
-  that were never in the table before.
+- **`CASES`** — six width × height cases: 360×900, 375×667, 390×900, 768×900,
+  1024×900, 1280×900. 900 used to be the only height because only width was
+  measured; the short screen's defect (the cover preview eating half the
+  viewport) is invisible at 900. 375×667 is the owner's own iPhone SE, a width
+  and a height that were never in the table before. 1280×900 is #353's: the wide
+  Category sidebar is drawn only from 1280px up, so this is the first case that
+  sees it.
 - **`NARROW_BELOW`** — 768, the site's own `sm` (Mantine's `sm` is 48em,
   Tailwind's `md` is 48rem — the same 768). Below it a Tool page keeps its
   one-column layout; at or above it the cover generator's editor and canvas sit
   side by side. The layout Claim expects this number rather than reading the
   page's `flex-direction`, which would let the check ratify any band, including
   the wrong one.
+- **`SIDEBAR_FROM`** — 1280, the width at which the wide sidebar's collapse
+  toggle is drawn. From it the page's `wideControls` join its declared names and
+  the `hit-areas` reading reaches the collapsed rail; below it the toggle is
+  `display:none`, so its declaration is not required and the reading does not
+  count the hidden button.
 - **`POINTERS`** — the two pointers the site keeps apart ("narrow and touch are
   two things", `apps/web/docs/design/layout.md`). Every width runs the desktop
   pass first because it is the strict case for the 44px rule: the touch branch
@@ -76,17 +83,23 @@ prose and routes are in `touch-target-claims.md`.
 
 ## Page hooks
 
-`PAGES` is the six pages and what each must carry. A page whose controls exist
-only after a file is dropped names its input in `fileInput`; a Claim that needs
-the page list to scroll also names `fileCount` (#200). `layout` asks for the
-cover generator's two-column check; `pinned` marks the Image to PDF result row;
-`selection`, `image`, `table`, `slash`, `upload`, `files` and `convertMenu`
-declare the states a Claim has to be read in. `sections` says the page is an
-editor that shows one panel at a time, so each section names its own controls
-and is visited (#91). A section declares `carriers` (selectors whose matches
-must carry the hit-area class) and `presence` (`.show` — the panel that must be
-showing — and `.hidden` — the ones that must not). The page-level names still
-have to be there for every section: the shell and the tab row itself.
+`PAGES` is the eleven pages and what each must carry. Every page's `controls`
+also carries the shell's shared controls — `切换到`, the wordmark
+`马库斯的大书箱` and the six `CATEGORY_NAMES`, the shell's Category links being
+`.touch-target` controls on every route since #353. Each page's `wideControls`
+names the control drawn only from 1280px up — the `切换分类侧栏` toggle (#355);
+those names join the wait and `named-controls` only in the wide cases. A page
+whose controls exist only after a file is dropped names its input in
+`fileInput`; a Claim that needs the page list to scroll also names `fileCount`
+(#200). `layout` asks for the cover generator's two-column check; `pinned` marks
+the Image to PDF result row; `selection`, `image`, `table`, `slash`, `upload`,
+`files` and `convertMenu` declare the states a Claim has to be read in.
+`sections` says the page is an editor that shows one panel at a time, so each
+section names its own controls and is visited (#91). A section declares
+`carriers` (selectors whose matches must carry the hit-area class) and
+`presence` (`.show` — the panel that must be showing — and `.hidden` — the ones
+that must not). The page-level names still have to be there for every section:
+the shell and the tab row itself.
 
 `carriers` is for a control no name identifies. The class is the only thing that
 makes a control visible to the instrument, so losing it is a failure rather than
@@ -100,13 +113,21 @@ anchors on a page whose body has not moved, gains a region in the ticket that
 moves that region, and reaches `body` in the ticket that makes the whole page
 true.
 
-### home and not-found
+### not-found
 
-- **home** — `切换到`; whole document since #167 (the frame moved in #163, the
-  cards with it, and this ticket moved the hero).
-- **not-found** — `切换到`, `回到首页`; whole document, because the whole
-  document is the frame on this page. Path `/no-such-page`; Next renders this
-  route for any miss.
+- **not-found** — `切换到`, the wordmark, the six Category links and `回到首页`;
+  whole document, because the whole document is the frame on this page. Path
+  `/no-such-page`; Next renders this route for any miss.
+
+### categories
+
+The six Category pages, `category-dev` through `category-utility`, one per
+definition in `src/tools/categories.ts`. Each declares the shell's `切换到`, the
+wordmark and the six Category links: the Tool Cards are whole-card links with no
+`.touch-target` control to name, and an empty Category renders the same page
+with only the empty-state line. All six are in `PAGES` so the shell's controls
+are measured at every Category address, empty or not (#352). `category-convert`
+is also the landing Category page `/` resolves to (#354).
 
 ### tool (Image Converter)
 
@@ -258,8 +279,12 @@ sniffer reads.
 How a control is named, in one place because two expressions need the exact same
 rule: `aria-label` first (an icon-only control has no text), the visible text
 otherwise. `named-controls` matches a name as a **substring**, which lets one
-expected name cover the colour switch's two labels (切换到深色 / 浅色);
-`section-isolation` compares a declared name with a control's **whole** label.
+expected name cover the colour switch's two labels (切换到深色 / 浅色); a name
+that is exactly one of the shell's six Category link labels is matched only
+against those links as a **whole** label, and every other name only against
+controls outside the navigation, so a Category link cannot stand in for a Tool
+control (#353); `section-isolation` compares a declared name with a control's
+**whole** label.
 
 ### `CONVERT_BUTTON`
 
@@ -298,12 +323,14 @@ the file exists to prevent.
 
 The page's own sweep: every `.touch-target`, landed on whole pixels and read
 with `WALK`, plus the label, its own box, the page's overflow and the overlay.
-The walk is built from `LABEL` and `WALK`; the landing is where a row's
-fractional top would otherwise make the same 44px control measure differently
-from one visit to the next (the cover tab row read 43 one pass and 41 the next
-with only the scroll position different, #91). The page is landed by
-scrolling/positioning the control so its box starts on an integer; the walk then
-answers in whole pixels.
+Each control also carries whether it sits in the site navigation (`nav`, the
+`named-controls` shell rule) and inside the header or navigation (`shell`, the
+collapsed rail's subject). The walk is built from `LABEL` and `WALK`; the
+landing is where a row's fractional top would otherwise make the same 44px
+control measure differently from one visit to the next (the cover tab row read
+43 one pass and 41 the next with only the scroll position different, #91). The
+page is landed by scrolling/positioning the control so its box starts on an
+integer; the walk then answers in whole pixels.
 
 ### `FILE_MENU`
 
@@ -750,6 +777,22 @@ word and return before the write landed. Pressing a control in the pinned row
 can have scrolled the page; the scroll is put back the way the file-menu and
 slash hooks do, so the next Claim reads the page it expected.
 
+### `reachSidebarState(client, state)` and `measureCollapsedRail(client)`
+
+The 1280×900 `hit-areas` reading measures the wide shell in both sidebar states.
+`reachSidebarState` checks `<html data-sidebar>`, presses the toggle once when
+it is not the wanted state, and waits for the attribute to name that state.
+`measureCollapsedRail` reaches `collapsed`, settles, reads `MEASURE` again, puts
+the sidebar back to `expanded`, and settles once more. The reading returns only
+the controls `read` marked `shell` — those inside the site header or the site
+navigation, the header wordmark, the header switch, the six icon-only links and
+the toggle itself — because those are the wide shell's controls whose 44px must
+survive the rail; the page's other controls were already read in the expanded
+state. A toggle that cannot be pressed, a state that never arrives, or a restore
+that fails is a `missing` answer. The FALSIFY entry scoped to
+`[data-sidebar="collapsed"]` `[data-slot="site-nav-link"]` proves the collapsed
+lines can go red.
+
 ### `waitForElement` / `waitForGone` / `clickOnce`
 
 `waitForElement` and `waitForGone` wait on a selector without deciding what the
@@ -1141,6 +1184,10 @@ object rather than six positional arguments: `client`, `pointer`, `scheme` and
 declares nothing is held to the whole document, the strictest reading, because
 "I did not say" is not "I claim less".
 
+`wide` is `shape.width >= SIDEBAR_FROM`; `names` adds the page's `wideControls`
+only then, and the `hit-areas` judge skips a `wideControls` label at the
+narrower cases where the same button is `display:none`.
+
 ### `runClaims(scope, ctx)` and `runClaim(claim, ctx)`
 
 `runClaims` walks the registry for one context: every Claim of the scope,
@@ -1191,10 +1238,11 @@ One file unless the page says its list has to scroll: `fileCount` is the same
 fixture repeated, handed over in one change, so every pass measures the same
 page (#200).
 
-### `openSection(client, page, section)`
+### `openSection(client, page, section, shape)`
 
 Open one of a page's sections, and wait until every control the page and that
-section name is on the page — the state every Claim is measured in.
+section name is on the page — the state every Claim is measured in. From
+`SIDEBAR_FROM` up the wait also includes the page's `wideControls`.
 
 ### `sweep(baseUrl)`
 

@@ -9,24 +9,37 @@ the rules; this file carries the reasons beside the functions.
 
 ### `SHELL_ANCHORS`
 
-The four names every page carries whatever it shows: `page-shell`, `site-main`,
-`site-header`, `site-footer`. They are the shell the layout draws around a page.
+The seven names every page carries whatever it shows: `page-shell`, `site-main`,
+`site-header`, `site-header-inner`, `site-nav`, `site-nav-link`, `shell-note`.
+They are the shell the layout draws around a page. `site-header-inner` is the
+header's inner column, which follows the shell width; `site-nav` is the one
+sidebar the layout draws, read as the wide sidebar at 1280 and as the bar at
+1024; `site-nav-link` is each of its six Category entries, anchored so the
+active entry's `aria-current` and computed selected treatment enter the reading;
+and `shell-note` is the shell note paragraph inside that sidebar (#356), hidden
+below 1280 but still matched in every view state.
 
 ### `PAGES`
 
 The pages the fingerprint covers, and the anchors each one must carry. A third
 Tool is one more entry. The declaration is per page because a page is what can
-be missing an anchor: an anchor that belongs to the homepage's card is not a gap
-on the cover generator's page, and one global list would either be too short to
-notice a gap or wrong on every page that does not render the thing.
+be missing an anchor: an anchor that belongs to a Category page's card is not a
+gap on the cover generator's page, and one global list would either be too short
+to notice a gap or wrong on every page that does not render the thing.
 
 Each name is a `data-slot` value in `apps/web/src`; `anchorSelector` is the one
 place a name becomes a selector.
 
 The entries, and what each declaration is for:
 
-- **home** — the shell plus the four card regions (`tool-card`,
-  `tool-card-cover`, `tool-card-title`, `tool-card-description`).
+- **category-dev / category-life / category-utility** — the empty Category
+  pages: the shell, the Category page's own container `category-page` and the
+  empty-state line `category-empty`. They declare no Tool Card anchor because
+  there is no card to measure (#352).
+- **category-convert / category-media / category-office** — the Category pages
+  that hold Tools: the shell, `category-page` and the four Tool Card anchors.
+  The cards are the same Tool Card, so the anchors are the same names (#352).
+  `category-convert` is the landing Category page `/` resolves to (#354).
 - **tool** (Image Converter) — `tool-page` and `format-card`; `converter-add`
   and `converter-formats` were the two regions #164 moved, anchored so their
   geometry and computed styles are read before and after the move rather than
@@ -62,8 +75,8 @@ The entries, and what each declaration is for:
   the gate's.
 - **not-found** — the 404 page is the frame's own, with the shell and
   `not-found`. Its path is a URL nothing serves on purpose, because any unrouted
-  path renders that page. The way home is a control, not a region, and belongs
-  to `touch-targets`.
+  path renders that page. The exit button is a control, not a region, and
+  belongs to `touch-targets`.
 
 ### `anchorSelector(name)`
 
@@ -94,9 +107,10 @@ only elements with a `data-slot`; it reads the element's **own text nodes**, not
 `innerText`, because the outgoing library inlined `<style>` elements and a
 document-level read would treat its CSS as copy. Each line carries the slot, a
 few behaviour-deciding attributes (`href`, `download`, `type`, `value`,
-`aria-checked`, `aria-disabled`, `data-checked`), the rounded box and the first
-40 characters of its own text. A slot that no declaration names still appears in
-the outline, so an extra one is a difference rather than silence.
+`aria-checked`, `aria-current`, `aria-disabled`, `data-checked`), the rounded
+box and the first 40 characters of its own text. A slot that no declaration
+names still appears in the outline, so an extra one is a difference rather than
+silence.
 
 ### `COMPARED_PROPERTIES`
 
