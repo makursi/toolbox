@@ -16,8 +16,8 @@
 
 - **三个步骤保持可见**：`1. 添加图片 / 2. 转换为 / 3. 下载`；页面限高内不折叠。2026-09-18 起页面上没有任何东西折叠——格式卡只剩一个勾选框（历史：质量滑杆、无损开关、高级面板随输出设置一起删掉，见
   `docs/adr/0010-no-output-settings.md` 的更新段）。
-- 返回首页、标题与 `metadata` 是站点级 `ToolPage`
-  外壳的（`src/components/tool-page/`），不在本文件职权内。
+- 标题、`metadata` 与分类页上的 Tool Card 是站点级 `ToolPage`
+  外壳与分类页的（`src/components/tool-page/`），不在本文件职权内。
 
 ## 输出面
 

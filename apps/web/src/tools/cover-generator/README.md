@@ -50,19 +50,20 @@ one.
 The instruments already cover this page: `ui-fingerprint` and `touch-targets`
 gained the `/tools/cover-generator` route in `PAGES`. A new fingerprint baseline
 is captured with `pnpm --filter @toolbox/web fingerprint capture` when the page
-changes, and `touch-targets` measures the page's hit areas at four widths in
-both schemes.
+changes, and `touch-targets` measures the page's hit areas at six widths in both
+schemes.
 
 ## Manual QA checklist
 
 - [ ] The route renders the ToolPage shell with the Tool's own heading and a
       16:9 canvas frame with the ratio badge.
-- [ ] The homepage shows the Tool as the second entry, in the grid (two columns
-      from `sm` up; one cell is one Tool).
+- [ ] The 媒体工具 Category page shows the Tool as its only Tool Card, in the
+      grid (two columns from `sm` up; one cell is one Tool).
 - [ ] The page makes no outbound request and prints nothing to the console (the
       gate's converter spec stays green).
-- [ ] `touch-targets` measures 返回首页 and the header's colour-scheme switch at
-      ≥44px at four widths in both schemes.
+- [ ] `touch-targets` measures the shell's controls — the wordmark, the
+      colour-scheme switch, the six Categories and, at 1280px, the sidebar
+      toggle — at ≥44px at six widths in both schemes.
 
 ### Compose and export (#52, the composition tracer)
 
@@ -75,8 +76,8 @@ both schemes.
       image viewer.
 - [ ] The preview and the export show the same composition (the export captures
       the same DOM at full size, off screen).
-- [ ] The preview scales down without horizontal overflow at 360 / 390 / 768
-      / 1024.
+- [ ] The preview scales down without horizontal overflow at 360 / 375 / 390 /
+      768 / 1024 / 1280.
 - [ ] The flow leaves the page reachable by keyboard: the text inputs and the
       ratio control are focusable, and the download button is a real button.
 
@@ -91,8 +92,8 @@ both schemes.
       a long panel can be scrolled without losing the row.
 - [ ] The three sections are a tab row with the same behaviour at every width,
       and only the picked one is in the DOM.
-- [ ] The download button, 返回首页, the section tabs and the header's
-      colour-scheme switch all keep ≥44px hit areas.
+- [ ] The download button, the shell controls and the section tabs all keep
+      ≥44px hit areas.
 - [ ] Tab and Enter reach the text inputs, the section tabs, the ratio control
       and the download button.
 

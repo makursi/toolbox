@@ -49,7 +49,7 @@
   现在是到落地分类的重定向，见
   `apps/web/docs/design/layout.md`）。404 页也不加这一行（它已经有一个主按钮）。
 - **配色开关**：页头右侧，带
-  `.touch-target`（页头里最小的靶子也是 44×44）。**只有图标，没有可见文字**：浅色下是月亮、深色下是太阳，写的都是**将要切到的模式**。名字给读屏（「切换到深色」/「切换到浅色」），用
+  `.touch-target`（页头的两个控件都靠它撑到 44×44）。**只有图标，没有可见文字**：浅色下是月亮、深色下是太阳，写的都是**将要切到的模式**。名字给读屏（「切换到深色」/「切换到浅色」），用
   `sr-only` 文字写在图标旁边，两套都在 DOM 里、由样式表切换（见
   `apps/web/docs/design/colour.md`）。**按钮本身自 #163 起是新层的 Primitive，配色仍然归旧层**：这一轮搬的是画出来的东西，provider、主题对象与配色脚本是**所有权**，它们随依赖一起走（#168）。它的框是量出来的，不是从变体里挑的——**32×26、1px 发丝边框、表面色填充、4px 圆角、8px 横向内边距、14px 字在 14px 行上**（旧层的
   `compact-sm`）：注册表最小的档是 24、`sm`
@@ -110,8 +110,9 @@
   `disabled`，所以「保留裁切的状态」正是「不能被点的状态」。它死在自己的主语上：最后一个挂
   `.touch-target` 的 Mantine `Button`
   是第二个 Tool 的「清空」，#166 把它搬走了，于是**全站再没有一条写在旧库类名上的样式规则**。`CloseButton`
-  不裁，从来不用管它。重量的结果（360 / 390 / 768 /
-  1024 四个宽度，加 375×667 一档，× 两套配色，`pnpm --filter @toolbox/web touch-targets`）全部达标；image-converter 那几个控件的逐个数在它的
+  不裁，从来不用管它。重量的结果（当时的量具是 360 / 390 / 768 /
+  1024 四个宽度，加 375×667 一档，× 两套配色，`pnpm --filter @toolbox/web touch-targets`）全部达标；#353 起量具多出 1280×900 一档，当前档位见
+  `apps/web/docs/design/instruments.md`。image-converter 那几个控件的逐个数在它的
   `rules.md`
   与 README。探针按像素中心向外走，正好 44 的量出来就是 43；它要求两侧都答得上，所以靶子长大盖住邻居也会读成不达标。**2026-09-30 复核**：上面那句「全部达标」此前对封面生成器那一页是假的——它从 #54 起就在这个脚本里红着（406 处失败），因为那时量具不进 CI、也没人跑；第十三轮修好后同一脚本 0 失败，逐条证据在
   `apps/web/docs/design/log.md`。**两种指针各量一遍（#84）**：窄屏与触屏是两件事，所以 360
@@ -282,6 +283,8 @@
   `--site-hairline`，所以发丝线是搬家而不是重新挑色；1280px 起的加宽见
   `apps/web/docs/design/layout.md`）。**这条「不吸顶」是站点外壳的规则，不是「任何行都不许吸顶」**：一条每次击键都要用的工具行可以把自己钉在视口顶端（rich-text-editor 的画布上方那一行，#252），只要它不盖住正在写的字——那是三个固定浮层把行的下沿当作视口上沿、光标由
   `scroll-padding-top` 留在行下面换来的；页头没有这个需要，工具行有。
+  **wordmark 链接自己带
+  `.touch-target`**：可访问名就是站点名「马库斯的大书箱」，命中区量具在每条路由上按这个名字点它（`apps/web/docs/design/instruments.md`）。
 - **分类导航**（`src/components/site-nav/site-nav.tsx`）：每条路由一个侧栏区域，在页头下方、`<main>`
   之前，带 `data-slot="site-nav"`；里面是
   `<nav aria-label="分类">`，六条链接各带 `data-slot="site-nav-link"`。六条就是
@@ -299,7 +302,7 @@
   图标）：可访问名永远是「切换分类侧栏」，状态只由 `aria-expanded` 表达（展开是
   `true`）；窄屏没有它。收起后侧栏变成 64px 的图标栏，链接只剩图标：可见文字隐藏，`aria-label`
   仍把分类名交给读屏，并补上同样内容的 `title`；活动项照旧带
-  `aria-current`，点击直接去那个分类页。**折叠状态归侧栏**：`src/components/site-nav/sidebar-state.ts`
+  `aria-current`，点击直接去那个分类页。**折叠状态归侧栏**：`apps/web/src/lib/sidebar-state.ts`
   用 `toolbox-sidebar` 这个键存 `expanded` / `collapsed`，根布局 `<head>`
   里的脚本在首屏前把它写到 `<html>` 的 `data-sidebar` 上（首访是
   `expanded`；`<html>` 的 `suppressHydrationWarning`

@@ -196,9 +196,11 @@ rather than a format toolbar. The ValueMenu trigger half, the alignment control,
 the toolbar's toggle set and its block-type state were deleted with their last
 consumers; the list half of the value menu and its keyboard walk remain, drawn
 by 转换为 and 对齐. The hit-area Instrument's declared list shrank to the
-shell's two, the row's four and the rail's two, and its `slash` hook now types
-`/`, opens the menu, measures all fifteen rows at the 44px floor (scrolling each
-into view first, because the menu is 726px tall) and takes the trigger back out.
+shell's two as the shell then stood, the row's four and the rail's two (the
+shell's declarations have since grown with the sidebar; see
+`apps/web/docs/design/instruments.md`), and its `slash` hook now types `/`,
+opens the menu, measures all fifteen rows at the 44px floor (scrolling each into
+view first, because the menu is 726px tall) and takes the trigger back out.
 
 This slice (#252) pins that row to the viewport's top. It is still the card it
 was, inside an opaque wrapper painted in the page background (so nothing shows
@@ -420,7 +422,7 @@ which the Tool already loads. The gate proves each rule and each of its
 near-misses, because a rule nobody exercised is a rule nobody has.
 
 What is deliberately **not here yet**, and lands in its own ticket: nothing in
-this slice. The Tool's cover landed in #212 and is the homepage card's
+this slice. The Tool's cover landed in #212 and is the Category page Tool Card's
 illustration; it does not change this page. The page is known to both
 instruments and to the browser gate, so none of this is unmeasured.
 
@@ -530,18 +532,20 @@ The spec's `test.describe` names are its sections, and a dispatch names one of
 them rather than a line.
 
 The page entry the instruments carry is not a file: one line in
-`apps/web/scripts/touch-targets.mjs` names this page — its eight resting
-controls (the shell's two, the row's four and the rail's two), the row's own
-card as the band the clearance claims and the pinning claim read — and the five
-states its claims reach (a selected run of text, an image selected with the
-panel drawn, the caret inside a table so 表格 exists, the slash menu open with
-its rows read, and a long document with the caret on its first line and the page
-at the end); one line in `apps/web/scripts/ui-fingerprint.mjs` declares its
-anchors, including `rich-text-save-status`. The pinning claim
-(`pinned-toolbar-row`) is the first one that types and scrolls the page to the
-state it measures, which the ticket allows: no other gesture puts the caret's
-line back under the row without the browser's own scroll. The fingerprint's
-baseline is a local file, not a repository one.
+`apps/web/scripts/touch-targets.mjs` names this page — its fourteen resting
+controls (the shell's eight: `切换到`, the wordmark `马库斯的大书箱` and the six
+Category links; the row's four and the rail's two), plus `切换分类侧栏` in
+`wideControls` at 1280px, the row's own card as the band the clearance claims
+and the pinning claim read — and the five states its claims reach (a selected
+run of text, an image selected with the panel drawn, the caret inside a table
+so 表格 exists, the slash menu open with its rows read, and a long document with
+the caret on its first line and the page at the end); one line in
+`apps/web/scripts/ui-fingerprint.mjs` declares its anchors, including
+`rich-text-save-status`. The pinning claim (`pinned-toolbar-row`) is the first
+one that types and scrolls the page to the state it measures, which the ticket
+allows: no other gesture puts the caret's line back under the row without the
+browser's own scroll. The fingerprint's baseline is a local file, not a
+repository one.
 
 ## How a run works
 
@@ -954,8 +958,8 @@ real browser and covers the items marked **▣**:
 - ▣ Pasted HTML is sanitised by the editor's own paste path: a pasted `<script>`
   does not run and does not reach the document, while the pasted words and their
   marks do.
-- ▣ The Tool has a homepage card linking to its route and an entry in
-  `/sitemap.xml`.
+- ▣ The Tool has a Tool Card on the 办公工具 Category page linking to its route
+  and an entry in `/sitemap.xml`.
 - ▣ Typing, formatting, saving, exporting both formats and importing a file
   reaches nothing off this origin, prints no console error or warning, and
   raises no uncaught error (`apps/web/e2e/no-outbound-requests.spec.ts`).

@@ -2759,10 +2759,10 @@ None.
 ## The question
 
 The owner asked for the homepage to be redesigned: add a collapsible left
-sidebar listing the Tool types as Categories, and show one Category's Tools at a
-time instead of stacking every Tool on one homepage. The explicit demand was
-extensibility and maintainability, so adding or changing parts later stays
-cheap. The tree settled over five rounds on the same day; the spec is #351.
+sidebar listing the Categories, and show one Category's Tools at a time instead
+of stacking every Tool on one homepage. The explicit demand was extensibility
+and maintainability, so adding or changing parts later stays cheap. The tree
+settled over five rounds on the same day; the spec is #351.
 
 ## Settled branches
 

@@ -1,17 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { CATEGORIES, main, SITE_DESCRIPTION, SITE_NAME, TOOLS } from "./site-fixtures";
 import { open } from "./tool-page";
 
 /**
  * The site shell: where the root lands, what the shell note and every Tool page
  * say, and the Category navigation every route carries.
- *
- * The strings are spelled out here rather than imported from the components or the
- * Registry, because the gate is the other side of the assertion.
  */
 
-const SITE_NAME = "马库斯的大书箱";
-const SITE_DESCRIPTION = "一批单一用途的浏览器小工具。打开就能用。";
 const SITE_PROMISE = "文件只在这台设备上处理，不上传，也不需要账号。";
 const SITE_MARK = "本地运行";
 const EDITOR_EXCEPTION = "文档在本机，插入的图片上传到本站。";
@@ -19,42 +15,6 @@ const EDITOR_OLD_EXCEPTION =
   "文档留在这台设备上；插入的图片会上传到本站的存储，导出的文件靠它把图片带走。不需要账号。";
 const SHIELD_CHECK = '[class*="icon-[ph--shield-check-bold]"]';
 const UPLOAD_ICON = '[class*="icon-[ph--cloud-arrow-up-bold]"]';
-
-const TOOLS = [
-  {
-    path: "/tools/image-converter",
-    category: "convert",
-    title: "图片格式转换",
-    description: "在 PNG、JPEG、WebP、AVIF 与 BMP 之间批量互转。",
-  },
-  {
-    path: "/tools/cover-generator",
-    category: "media",
-    title: "封面生成器",
-    description: "自由组合文字、图标与背景，导出 1:1、4:3、16:9、21:9 封面。",
-  },
-  {
-    path: "/tools/image-to-pdf",
-    category: "convert",
-    title: "图片转 PDF",
-    description: "把图片按顺序合成一个 PDF，每页一张。",
-  },
-  {
-    path: "/tools/rich-text-editor",
-    category: "office",
-    title: "富文本编辑器",
-    description: "写一份带标题与段落的文档，排版后导出带走。",
-  },
-] as const;
-
-const CATEGORIES = [
-  { slug: "dev", title: "开发工具" },
-  { slug: "convert", title: "转换工具" },
-  { slug: "media", title: "媒体工具" },
-  { slug: "life", title: "生活工具" },
-  { slug: "office", title: "办公工具" },
-  { slug: "utility", title: "实用工具" },
-] as const;
 
 const LANDING_PATH = "/categories/convert";
 const LANDING_TITLE = "转换工具";
@@ -71,10 +31,6 @@ const ALL_PATHS = [
 const SIDEBAR_STATE_ATTRIBUTE = "data-sidebar";
 const SIDEBAR_STORAGE_KEY = "toolbox-sidebar";
 const SIDEBAR_TOGGLE = "切换分类侧栏";
-
-function main(page: Page) {
-  return page.locator('[data-slot="site-main"]');
-}
 
 function shellNote(page: Page) {
   return page.locator('[data-slot="site-nav"] [data-slot="shell-note"]');

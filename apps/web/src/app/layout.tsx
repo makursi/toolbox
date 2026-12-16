@@ -3,9 +3,9 @@ import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { SiteHeader } from "@/components/site-header/site-header";
-import { sidebarStateScript } from "@/components/site-nav/sidebar-state";
 import { SiteNav } from "@/components/site-nav/site-nav";
 import { colorSchemeScript } from "@/lib/color-scheme";
+import { sidebarStateScript } from "@/lib/sidebar-state";
 import { siteDescription, siteName, siteUrl, shareMetadata } from "@/lib/site";
 import { tokensCss } from "@/lib/tokens";
 

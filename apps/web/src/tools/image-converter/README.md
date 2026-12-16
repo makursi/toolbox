@@ -81,14 +81,14 @@ is invisible in a build.
 
 The instruments are in the repo and stay there:
 `pnpm --filter @toolbox/web fingerprint capture|compare` snapshots every page of
-the site — this one, the homepage, the cover generator and the 404 — at five
-widths in both colour schemes and diffs two snapshots; run it before and after a
-change that is supposed to be structural only, because it is what turns “nothing
-looks different” into evidence. It drops a file on this page before it reads it
-(`fileInput` in the script's `PAGES`), because the file list and the outputs
-only exist after something has been dropped.
+the site — the six Category pages, this one, the other three Tools and the 404 —
+at five widths in both colour schemes and diffs two snapshots; run it before and
+after a change that is supposed to be structural only, because it is what turns
+“nothing looks different” into evidence. It drops a file on this page before it
+reads it (`fileInput` in the script's `PAGES`), because the file list and the
+outputs only exist after something has been dropped.
 `pnpm --filter @toolbox/web touch-targets` measures the hit area of every
-`.touch-target` control at four widths in both schemes, and it drops the same
+`.touch-target` control at six widths in both schemes, and it drops the same
 file for the same reason.
 
 ## Manual QA checklist
@@ -153,7 +153,7 @@ One conversion each way, using a photo with transparency and a photo without:
       that looks like it came from another product. There is no library left to
       compare against since #168 — `apps/web/docs/design/checklist.md` carries
       the mechanical version of what used to be checked here (the `@layer` order
-      in the built CSS, and the five pages' `no-outgoing-layer` claim in the
+      in the built CSS, and every page's `no-outgoing-layer` claim in the
       hit-area Instrument).
 - [ ] **▣** With DevTools open, a full Batch produces **no outbound requests**
       after the page has loaded.
@@ -173,7 +173,10 @@ GB 内存），下面这条同理。
 → PNG + JPEG，两份都是 64×48（不再有缩放），PNG 保留
 `0,0,0,0`，JPEG 的透明半边是纯白、不透光的那半仍是
 `255,0,0`；零外发请求、零 console 报错，360 / 390 / 768 /
-1024 四个宽度无横向溢出。证据同样在 `apps/web/docs/design/log.md`。
+1024 四个宽度（历史读数：当时量具只有这四档，外壳还有旧的
+`返回首页`；当前档位与外壳控件见
+`apps/web/docs/design/instruments.md`）无横向溢出。证据同样在
+`apps/web/docs/design/log.md`。
 
 **缩略图与共享清空这一次**（2026-09-18）：33 项断言全部通过，方法仍是上一段那个：无头 Chrome 加 CDP 对着生产构建，`DOM.setFileInputFiles`
 送文件进文件选择器，`Input.dispatchMouseEvent`
@@ -200,7 +203,9 @@ GB 内存），下面这条同理。
 `globals.css` 里一条带 `:not([data-loading])` 守卫的 `overflow: visible`
 覆盖解决（放在 `components`
 层里，靠层序赢过旧库），#166 把「清空」搬到新层之后那条规则失去了主语，于是删掉了——理由写在
-`apps/web/docs/design/components.md`。四个宽度 × 两套配色重量的结果：清空 45×45、移除叉 43×45、配色开关 43×43、返回首页 73×45，四处绘制尺寸一个都没变；`pnpm --filter @toolbox/web touch-targets`
+`apps/web/docs/design/components.md`。四个宽度 × 两套配色重量的结果（历史读数：当时的量具只有这四档，外壳还有
+`返回首页`；当前量具的六档宽度与外壳控件见
+`apps/web/docs/design/instruments.md`）：清空 45×45、移除叉 43×45、配色开关 43×43、返回首页 73×45，四处绘制尺寸一个都没变；`pnpm --filter @toolbox/web touch-targets`
 可以重跑。
 
 **格式行只剩勾选框这一次**（2026-09-18）：上面清单里关于质量滑杆、无损开关与高级面板的三条随控件一起删掉了——它们已经没有可跑的控件——其余条目对着

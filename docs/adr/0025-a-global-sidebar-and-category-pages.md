@@ -14,11 +14,11 @@
 Today the homepage is one grid of every Tool. A visitor who wants another Tool
 goes back to that grid — by the wordmark or by the Tool page's `返回首页` row —
 and opens the next one. The owner asked for a shell built around a collapsible
-left sidebar that lists the Tool types as Categories, a Category page when one
-is chosen, and the Tools no longer stacked on one page. The stated requirement
-was extensibility and maintainability: adding or changing parts later should
-stay cheap. The settled tree is the `Global sidebar` section of
-`docs/agents/design-notes.md` (2026-12-16).
+left sidebar that lists the Categories, a Category page when one is chosen, and
+the Tools no longer stacked on one page. The stated requirement was
+extensibility and maintainability: adding or changing parts later should stay
+cheap. The settled tree is the `Global sidebar` section of
+`docs/agents/design-notes.md` (2026-12-16); the spec is #351.
 
 The site's constraints decided most of the shape. Every page is statically
 rendered; the content column is 960px; the Instruments and the gate read the

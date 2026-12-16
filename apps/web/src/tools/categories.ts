@@ -30,6 +30,11 @@ export function toolsInCategory(slug: CategorySlug): ToolMeta[] {
   return tools.filter((tool) => tool.category === slug);
 }
 
+/** The Category of the Tool with this slug, or undefined when the Registry has none. */
+export function categoryOfTool(slug: string): CategorySlug | undefined {
+  return tools.find((tool) => tool.slug === slug)?.category;
+}
+
 /**
  * The Category `/` redirects to: the first listed Category that holds a Tool, or the first
  * Category when every Category is empty (`apps/web/docs/design/layout.md`).

@@ -17,7 +17,10 @@ export function SiteHeader() {
         data-slot="site-header-inner"
       >
         <div className="flex items-center justify-between gap-4">
-          <Link className="flex items-center gap-2 text-foreground no-underline" href="/">
+          <Link
+            className="touch-target flex items-center gap-2 text-foreground no-underline"
+            href="/"
+          >
             <Image alt="" height={28} src="/brand/makursi.png" width={28} />
             <span className="text-base leading-[1.55] font-semibold">{siteName}</span>
           </Link>

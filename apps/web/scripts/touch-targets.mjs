@@ -51,55 +51,59 @@ const CONVERT_MENU_NATURAL = CONVERT_MENU_ROWS * CONVERT_MENU_ROW_HEIGHT;
 
 const FORMAT_CARD_COUNT = 5;
 
+const SITE_NAME = "马库斯的大书箱";
+
 const CATEGORY_NAMES = ["开发工具", "转换工具", "媒体工具", "生活工具", "办公工具", "实用工具"];
+
+const SHELL_CONTROLS = ["切换到", SITE_NAME, ...CATEGORY_NAMES];
 
 const SIDEBAR_TOGGLE = "切换分类侧栏";
 
 const PAGES = [
   {
-    controls: ["切换到", ...CATEGORY_NAMES],
+    controls: [...SHELL_CONTROLS],
     wideControls: [SIDEBAR_TOGGLE],
     name: "category-dev",
     outgoing: ["body"],
     path: "/categories/dev",
   },
   {
-    controls: ["切换到", ...CATEGORY_NAMES],
+    controls: [...SHELL_CONTROLS],
     wideControls: [SIDEBAR_TOGGLE],
     name: "category-convert",
     outgoing: ["body"],
     path: "/categories/convert",
   },
   {
-    controls: ["切换到", ...CATEGORY_NAMES],
+    controls: [...SHELL_CONTROLS],
     wideControls: [SIDEBAR_TOGGLE],
     name: "category-media",
     outgoing: ["body"],
     path: "/categories/media",
   },
   {
-    controls: ["切换到", ...CATEGORY_NAMES],
+    controls: [...SHELL_CONTROLS],
     wideControls: [SIDEBAR_TOGGLE],
     name: "category-life",
     outgoing: ["body"],
     path: "/categories/life",
   },
   {
-    controls: ["切换到", ...CATEGORY_NAMES],
+    controls: [...SHELL_CONTROLS],
     wideControls: [SIDEBAR_TOGGLE],
     name: "category-office",
     outgoing: ["body"],
     path: "/categories/office",
   },
   {
-    controls: ["切换到", ...CATEGORY_NAMES],
+    controls: [...SHELL_CONTROLS],
     wideControls: [SIDEBAR_TOGGLE],
     name: "category-utility",
     outgoing: ["body"],
     path: "/categories/utility",
   },
   {
-    controls: ["切换到", ...CATEGORY_NAMES, "回到首页"],
+    controls: [...SHELL_CONTROLS, "回到首页"],
     wideControls: [SIDEBAR_TOGGLE],
     name: "not-found",
 
@@ -108,8 +112,7 @@ const PAGES = [
   },
   {
     controls: [
-      "切换到",
-      ...CATEGORY_NAMES,
+      ...SHELL_CONTROLS,
       "选择文件",
       "PNG (.png)",
       "JPEG (.jpg)",
@@ -134,8 +137,7 @@ const PAGES = [
   },
   {
     controls: [
-      "切换到",
-      ...CATEGORY_NAMES,
+      ...SHELL_CONTROLS,
       "选择图片",
       "转换",
       "清空",
@@ -156,7 +158,7 @@ const PAGES = [
     pinned: true,
   },
   {
-    controls: ["切换到", ...CATEGORY_NAMES, "内容", "样式", "导出"],
+    controls: [...SHELL_CONTROLS, "内容", "样式", "导出"],
     wideControls: [SIDEBAR_TOGGLE],
 
     fileInput: ".cover-background-input",
@@ -198,8 +200,7 @@ const PAGES = [
   },
   {
     controls: [
-      "切换到",
-      ...CATEGORY_NAMES,
+      ...SHELL_CONTROLS,
       "撤销",
       "重做",
       "插入图片",

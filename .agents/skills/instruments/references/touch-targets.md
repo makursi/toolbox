@@ -84,7 +84,8 @@ prose and routes are in `touch-target-claims.md`.
 ## Page hooks
 
 `PAGES` is the eleven pages and what each must carry. Every page's `controls`
-also carries the six `CATEGORY_NAMES` — the shell's Category links are
+also carries the shell's shared controls — `切换到`, the wordmark
+`马库斯的大书箱` and the six `CATEGORY_NAMES`, the shell's Category links being
 `.touch-target` controls on every route since #353. Each page's `wideControls`
 names the control drawn only from 1280px up — the `切换分类侧栏` toggle (#355);
 those names join the wait and `named-controls` only in the wide cases. A page
@@ -114,15 +115,15 @@ true.
 
 ### not-found
 
-- **not-found** — `切换到`, the six Category links and `回到首页`; whole
-  document, because the whole document is the frame on this page. Path
+- **not-found** — `切换到`, the wordmark, the six Category links and `回到首页`;
+  whole document, because the whole document is the frame on this page. Path
   `/no-such-page`; Next renders this route for any miss.
 
 ### categories
 
 The six Category pages, `category-dev` through `category-utility`, one per
-definition in `src/tools/categories.ts`. Each declares the shell's `切换到` and
-the six Category links: the Tool Cards are whole-card links with no
+definition in `src/tools/categories.ts`. Each declares the shell's `切换到`, the
+wordmark and the six Category links: the Tool Cards are whole-card links with no
 `.touch-target` control to name, and an empty Category renders the same page
 with only the empty-state line. All six are in `PAGES` so the shell's controls
 are measured at every Category address, empty or not (#352). `category-convert`
@@ -281,7 +282,7 @@ otherwise. `named-controls` matches a name as a **substring**, which lets one
 expected name cover the colour switch's two labels (切换到深色 / 浅色); a name
 that is exactly one of the shell's six Category link labels is matched only
 against those links as a **whole** label, and every other name only against
-controls outside the shell, so a Category link cannot stand in for a Tool
+controls outside the navigation, so a Category link cannot stand in for a Tool
 control (#353); `section-isolation` compares a declared name with a control's
 **whole** label.
 
@@ -784,12 +785,13 @@ it is not the wanted state, and waits for the attribute to name that state.
 `measureCollapsedRail` reaches `collapsed`, settles, reads `MEASURE` again, puts
 the sidebar back to `expanded`, and settles once more. The reading returns only
 the controls `read` marked `shell` — those inside the site header or the site
-navigation, the header switch, the six icon-only links and the toggle itself —
-because those are the wide shell's controls whose 44px must survive the rail;
-the page's other controls were already read in the expanded state. A toggle that
-cannot be pressed, a state that never arrives, or a restore that fails is a
-`missing` answer. The FALSIFY entry scoped to `[data-sidebar="collapsed"]`
-`[data-slot="site-nav-link"]` proves the collapsed lines can go red.
+navigation, the header wordmark, the header switch, the six icon-only links and
+the toggle itself — because those are the wide shell's controls whose 44px must
+survive the rail; the page's other controls were already read in the expanded
+state. A toggle that cannot be pressed, a state that never arrives, or a restore
+that fails is a `missing` answer. The FALSIFY entry scoped to
+`[data-sidebar="collapsed"]` `[data-slot="site-nav-link"]` proves the collapsed
+lines can go red.
 
 ### `waitForElement` / `waitForGone` / `clickOnce`
 

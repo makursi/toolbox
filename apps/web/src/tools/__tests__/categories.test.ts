@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   categories,
   categoryBySlug,
+  categoryOfTool,
   categoryPath,
   landingCategory,
   toolsInCategory,
@@ -76,6 +77,16 @@ describe("Categories", () => {
 
   it("builds the Category route from the slug", () => {
     expect(categoryPath("convert")).toBe("/categories/convert");
+  });
+
+  it("finds a Tool's Category by slug and nothing for an unknown Tool", () => {
+    expect(tools.map((tool) => [tool.slug, categoryOfTool(tool.slug)])).toEqual([
+      ["image-converter", "convert"],
+      ["cover-generator", "media"],
+      ["image-to-pdf", "convert"],
+      ["rich-text-editor", "office"],
+    ]);
+    expect(categoryOfTool("no-such-tool")).toBeUndefined();
   });
 
   it("lands on the first listed Category that holds a Tool, whatever the Tool order", () => {

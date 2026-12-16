@@ -12,7 +12,7 @@ the decision itself.
 ## Decision
 
 1. **The design doc set holds site-level rules only.** A rule binds a Tool
-   because it is about the site itself: the shell (header, footer, cards,
+   because it is about the site itself: the shell (header, sidebar, cards,
    registry, routes), the design language, the CSP, the gate and instrument
    tiers, the Tool contract, the copy discipline.
 2. **A Tool's product decisions live with the Tool.** The first tool-scoped rule

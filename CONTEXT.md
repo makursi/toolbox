@@ -122,7 +122,7 @@ the **modules**, one per area, each owning its rules and their reasoning.
 _Avoid_: style guide, design guidelines, design system
 
 **Site-level rule**: A rule that binds every Tool because it is about the site
-itself: the shell (header, footer, cards, registry, routes), the design
+itself: the shell (header, sidebar, cards, registry, routes), the design
 language, the CSP, the gate and instrument tiers, the Tool contract, the copy
 discipline. It lives in the design doc set or a repo-level ADR, and a Tool that
 breaks it reopens that decision. _Avoid_: common rule, shared rule, public rule

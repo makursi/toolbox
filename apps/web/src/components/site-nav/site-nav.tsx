@@ -5,14 +5,9 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
 import { ShellNote } from "@/components/shell-note/shell-note";
-import {
-  applySidebarState,
-  currentSidebarState,
-  subscribeSidebarState,
-} from "@/components/site-nav/sidebar-state";
 import { Button } from "@/components/ui/button";
-import { categories, categoryPath } from "@/tools/categories";
-import { tools } from "@/tools/registry";
+import { applySidebarState, currentSidebarState, subscribeSidebarState } from "@/lib/sidebar-state";
+import { categories, categoryOfTool, categoryPath } from "@/tools/categories";
 
 /**
  * The `分类` landmark on every route: the six Category definitions in site order, the
@@ -25,7 +20,7 @@ const CATEGORY_LINK =
 
 const SIDEBAR_TOGGLE_LABEL = "切换分类侧栏";
 
-const sidebarExpandedOnServer = () => false;
+const sidebarCollapsedOnServer = () => false;
 const sidebarCollapsed = () => currentSidebarState() === "collapsed";
 
 function toggleCollapsed() {
@@ -40,7 +35,7 @@ function activeCategory(pathname: string): string | null {
     return categories.some((category) => category.slug === slug) ? slug : null;
   }
   if (section === "tools") {
-    return tools.find((tool) => tool.slug === slug)?.category ?? null;
+    return categoryOfTool(slug) ?? null;
   }
   return null;
 }
@@ -51,7 +46,7 @@ export function SiteNav() {
   const collapsed = useSyncExternalStore(
     subscribeSidebarState,
     sidebarCollapsed,
-    sidebarExpandedOnServer,
+    sidebarCollapsedOnServer,
   );
 
   return (
