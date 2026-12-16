@@ -14,13 +14,14 @@ prose and routes are in `touch-target-claims.md`.
 
 ## Cases and thresholds
 
-- **`CASES`** — six width × height cases: 360×900, 375×667, 390×900, 768×900,
-  1024×900, 1280×900. 900 used to be the only height because only width was
-  measured; the short screen's defect (the cover preview eating half the
-  viewport) is invisible at 900. 375×667 is the owner's own iPhone SE, a width
-  and a height that were never in the table before. 1280×900 is #353's: the wide
-  Category sidebar is drawn only from 1280px up, so this is the first case that
-  sees it.
+- **`CASES`** — seven width × height cases: 360×900, 375×667, 390×900, 768×900,
+  1024×900, 1280×900, 1440×900. 900 used to be the only height because only
+  width was measured; the short screen's defect (the cover preview eating half
+  the viewport) is invisible at 900. 375×667 is the owner's own iPhone SE, a
+  width and a height that were never in the table before. 1280×900 is #353's:
+  the wide Category sidebar is drawn only from 1280px up, so this is the first
+  case that sees it. 1440×900 is #359's: the second wide case, so the
+  full-viewport desktop shell is read at both wide widths.
 - **`NARROW_BELOW`** — 768, the site's own `sm` (Mantine's `sm` is 48em,
   Tailwind's `md` is 48rem — the same 768). Below it a Tool page keeps its
   one-column layout; at or above it the cover generator's editor and canvas sit
@@ -32,6 +33,12 @@ prose and routes are in `touch-target-claims.md`.
   the `hit-areas` reading reaches the collapsed rail; below it the toggle is
   `display:none`, so its declaration is not required and the reading does not
   count the hidden button.
+- **`SHELL_SIDEBAR_WIDTH`** — 250, the expanded wide sidebar's width from 1280px
+  up (#359). The `desktop-shell` Claim compares the rendered `site-nav` box
+  against it; the same number is the `xl:w-[250px]` class's value, written here
+  rather than read back from the page.
+- **`SHELL_RAIL_WIDTH`** — 64, the collapsed rail's width; `desktop-shell`
+  checks it and the 186px widening of the main area.
 - **`POINTERS`** — the two pointers the site keeps apart ("narrow and touch are
   two things", `apps/web/docs/design/layout.md`). Every width runs the desktop
   pass first because it is the strict case for the 44px rule: the touch branch
@@ -656,6 +663,28 @@ finds. It returns each card's top, left and label, the button's bottom and
 `window.innerHeight`. The design module's `touch-targets` bullet for
 `format-row` (`apps/web/docs/design/instruments.md`) owns the rule.
 
+### `DESKTOP_SHELL`
+
+The wide shell's rendered geometry (#359), read at 1280×900 and 1440×900 by
+`desktop-shell`. The expression scrolls the page to the top first — earlier
+Claims leave it at `MEASURE`'s last control — then reads boxes for the site
+header, the header inner row, the wordmark link (`a[href="/"]` inside the inner
+row), the colour-scheme switch (the inner row's `button`),
+`[data-slot="site-nav"]`, `[data-slot="site-main"]` and the shell note. Each box
+carries its rounded edges plus its content edges on the header inner row
+(padding and border taken off), and `viewport` is
+`document.documentElement.clientWidth` by `window.innerHeight` — the client
+width excludes a vertical scrollbar, which is the layout width the shell
+actually fills. It also reads `getComputedStyle(...).position` for the header,
+sidebar and shell note, the Category list's (`nav[aria-label="分类"]`) computed
+`overflow-y`, and the toggle's box. A missing header, inner row, wordmark,
+switch, sidebar or main returns `{ missing }` so the Claim prints a FAIL rather
+than silence. The arithmetic is the design module's `desktop-shell` bullet: full
+viewport edges, the wordmark and switch at the inner row's content edges, the
+250px sidebar at the left edge under the header, main from the sidebar's right
+edge to the viewport's right edge, sticky viewport-tall sidebar/list/note, and
+the 64px rail with the 186px wider main area.
+
 ## Hooks and helpers
 
 ### `convertOnce(client)`
@@ -779,19 +808,32 @@ slash hooks do, so the next Claim reads the page it expected.
 
 ### `reachSidebarState(client, state)` and `measureCollapsedRail(client)`
 
-The 1280×900 `hit-areas` reading measures the wide shell in both sidebar states.
-`reachSidebarState` checks `<html data-sidebar>`, presses the toggle once when
-it is not the wanted state, and waits for the attribute to name that state.
-`measureCollapsedRail` reaches `collapsed`, settles, reads `MEASURE` again, puts
-the sidebar back to `expanded`, and settles once more. The reading returns only
-the controls `read` marked `shell` — those inside the site header or the site
-navigation, the header wordmark, the header switch, the six icon-only links and
-the toggle itself — because those are the wide shell's controls whose 44px must
-survive the rail; the page's other controls were already read in the expanded
-state. A toggle that cannot be pressed, a state that never arrives, or a restore
-that fails is a `missing` answer. The FALSIFY entry scoped to
-`[data-sidebar="collapsed"]` `[data-slot="site-nav-link"]` proves the collapsed
-lines can go red.
+The 1280×900 and 1440×900 `hit-areas` readings measure the wide shell in both
+sidebar states. `reachSidebarState` checks `<html data-sidebar>`, presses the
+toggle once when it is not the wanted state, and waits for the attribute to name
+that state. `measureCollapsedRail` reaches `collapsed`, settles, reads `MEASURE`
+again, puts the sidebar back to `expanded`, and settles once more. The reading
+returns only the controls `read` marked `shell` — those inside the site header
+or the site navigation, the header wordmark, the header switch, the six
+icon-only links and the toggle itself — because those are the wide shell's
+controls whose 44px must survive the rail; the page's other controls were
+already read in the expanded state. A toggle that cannot be pressed, a state
+that never arrives, or a restore that fails is a `missing` answer. The FALSIFY
+entry scoped to `[data-sidebar="collapsed"]` `[data-slot="site-nav-link"]`
+proves the collapsed lines can go red.
+
+### `measureDesktopShell(client)`
+
+The `desktop-shell` reading in both sidebar states (#359). It ensures the
+sidebar is expanded through `reachSidebarState`, settles, and evaluates
+`DESKTOP_SHELL`; then toggles it to `collapsed` through the same function,
+settles and evaluates `DESKTOP_SHELL` again, and restores `expanded` and settles
+once more. It returns `{ expanded, collapsed }`, or a `{ missing }` when either
+state cannot be read, or naming the toggle when a state cannot be reached. The
+`desktop-shell` Claim's three 1440×900 FALSIFY entries rely on this order: the
+two shell-row injections change the expanded reading (and the collapsed one),
+while the `[data-sidebar="collapsed"]` width injection leaves the expanded
+reading green and changes only the collapsed one.
 
 ### `waitForElement` / `waitForGone` / `clickOnce`
 

@@ -18,6 +18,7 @@ import {
   measureBlockMenus,
   measureCollapsedRail,
   measureConvertMenu,
+  measureDesktopShell,
   measureFileMenu,
   measureRowFit,
   measureSlashMenu,
@@ -38,6 +39,8 @@ import {
   selectRatio,
   selectTab,
   selectTextOnce,
+  SHELL_RAIL_WIDTH,
+  SHELL_SIDEBAR_WIDTH,
   SLASH_MENU_CAP,
   SLASH_MENU_VIEWPORT_GUARD,
   SPAN_RESOLUTION,
@@ -1212,6 +1215,164 @@ export const CLAIMS = [
       ];
     },
   },
+  {
+    name: "desktop-shell",
+    about:
+      "from 1280px the header spans the viewport, the 250px sidebar is flush left with no gap and the main area fills the rest, and the 64px collapsed rail widens that main area",
+    falsification: { injection: true },
+    per: "page",
+
+    only: (ctx) => ctx.wide,
+    read: (ctx) => measureDesktopShell(ctx.client),
+    judge: (reading) => {
+      if (reading.missing !== undefined) {
+        return [
+          {
+            ok: false,
+            line: `  FAIL  the wide shell's geometry could not be read — ${reading.missing} did not arrive`,
+          },
+        ];
+      }
+
+      const { collapsed, expanded } = reading;
+      const lines = [];
+
+      const headerProblems = [];
+      if (
+        Math.abs(expanded.header.left) > 1 ||
+        Math.abs(expanded.header.right - expanded.viewport.width) > 1
+      ) {
+        headerProblems.push(
+          `the header is ${boxText(expanded.header)} against the ${expanded.viewport.width}px viewport`,
+        );
+      }
+      if (
+        Math.abs(expanded.inner.left) > 1 ||
+        Math.abs(expanded.inner.right - expanded.viewport.width) > 1
+      ) {
+        headerProblems.push(
+          `the header inner row is ${boxText(expanded.inner)} instead of spanning the viewport`,
+        );
+      }
+      if (expanded.header.position !== "static") {
+        headerProblems.push(`the header is ${expanded.header.position} instead of static`);
+      }
+      if (Math.abs(expanded.brand.left - expanded.inner.contentLeft) > 1) {
+        headerProblems.push(
+          `the wordmark starts at ${Math.round(expanded.brand.left)}, not the header's left content edge at ${Math.round(expanded.inner.contentLeft)}`,
+        );
+      }
+      if (Math.abs(expanded.toggle.right - expanded.inner.contentRight) > 1) {
+        headerProblems.push(
+          `the colour-scheme switch ends at ${Math.round(expanded.toggle.right)}, not the header's right content edge at ${Math.round(expanded.inner.contentRight)}`,
+        );
+      }
+      const headerOk = headerProblems.length === 0;
+      lines.push({
+        ok: headerOk,
+        line: `  ${headerOk ? "PASS" : "FAIL"}  the header spans the viewport with the wordmark at its left content edge and the colour-scheme switch at its right — header ${boxText(expanded.header)}, inner ${boxText(expanded.inner)}, wordmark at ${Math.round(expanded.brand.left)}, switch ends at ${Math.round(expanded.toggle.right)}, position ${expanded.header.position}${headerOk ? "" : ` — ${headerProblems.join("; ")}`}`,
+      });
+
+      const sidebarProblems = [];
+      if (Math.abs(expanded.nav.left) > 1) {
+        sidebarProblems.push(
+          `the sidebar starts at ${Math.round(expanded.nav.left)} instead of the viewport's left edge`,
+        );
+      }
+      if (Math.abs(expanded.nav.width - SHELL_SIDEBAR_WIDTH) > 1) {
+        sidebarProblems.push(
+          `the sidebar is ${Math.round(expanded.nav.width)}px wide instead of ${SHELL_SIDEBAR_WIDTH}px`,
+        );
+      }
+      if (Math.abs(expanded.nav.top - expanded.header.bottom) > 1) {
+        sidebarProblems.push(
+          `the sidebar starts at ${Math.round(expanded.nav.top)} instead of below the header at ${Math.round(expanded.header.bottom)}`,
+        );
+      }
+      if (Math.abs(expanded.main.left - expanded.nav.right) > 1) {
+        sidebarProblems.push(
+          `the main area starts at ${Math.round(expanded.main.left)}, leaving a gap of ${Math.round(expanded.main.left - expanded.nav.right)}px after the sidebar at ${Math.round(expanded.nav.right)}`,
+        );
+      }
+      if (Math.abs(expanded.main.right - expanded.viewport.width) > 1) {
+        sidebarProblems.push(
+          `the main area ends at ${Math.round(expanded.main.right)} instead of the viewport's ${expanded.viewport.width}px right edge`,
+        );
+      }
+      const sidebarOk = sidebarProblems.length === 0;
+      lines.push({
+        ok: sidebarOk,
+        line: `  ${sidebarOk ? "PASS" : "FAIL"}  the sidebar starts at the viewport's left edge below the header, is ${SHELL_SIDEBAR_WIDTH}px wide, and the main area starts at its right edge and fills the viewport — sidebar ${boxText(expanded.nav)} from top ${Math.round(expanded.nav.top)} under the header's bottom at ${Math.round(expanded.header.bottom)}, main ${boxText(expanded.main)}${sidebarOk ? "" : ` — ${sidebarProblems.join("; ")}`}`,
+      });
+
+      const stickyProblems = [];
+      if (expanded.nav.position !== "sticky") {
+        stickyProblems.push(`the sidebar is ${expanded.nav.position} instead of sticky`);
+      }
+      if (Math.abs(expanded.nav.height - expanded.viewport.height) > 1) {
+        stickyProblems.push(
+          `the sidebar is ${Math.round(expanded.nav.height)}px tall instead of the ${expanded.viewport.height}px viewport`,
+        );
+      }
+      if (expanded.nav.listOverflowY !== "auto") {
+        stickyProblems.push(
+          `the Category list's overflow-y is ${expanded.nav.listOverflowY} instead of auto`,
+        );
+      }
+      if (expanded.note === null) {
+        stickyProblems.push("the shell note is not on the page");
+      } else {
+        if (expanded.note.position !== "sticky") {
+          stickyProblems.push(`the shell note is ${expanded.note.position} instead of sticky`);
+        }
+        if (Math.abs(expanded.note.bottom - expanded.viewport.height) > 1) {
+          stickyProblems.push(
+            `the shell note ends at ${Math.round(expanded.note.bottom)} instead of the viewport's ${expanded.viewport.height}px bottom`,
+          );
+        }
+      }
+      const stickyOk = stickyProblems.length === 0;
+      lines.push({
+        ok: stickyOk,
+        line: `  ${stickyOk ? "PASS" : "FAIL"}  the sidebar is sticky and viewport-tall, only its Category list scrolls, and the shell note is pinned to the viewport bottom — sidebar position ${expanded.nav.position}, height ${Math.round(expanded.nav.height)}, list overflow-y ${expanded.nav.listOverflowY}, note ${expanded.note === null ? "absent" : `ends at ${Math.round(expanded.note.bottom)} as ${expanded.note.position}`}${stickyOk ? "" : ` — ${stickyProblems.join("; ")}`}`,
+      });
+
+      const railProblems = [];
+      if (Math.abs(collapsed.nav.left) > 1) {
+        railProblems.push(
+          `the collapsed rail starts at ${Math.round(collapsed.nav.left)} instead of the viewport's left edge`,
+        );
+      }
+      if (Math.abs(collapsed.nav.width - SHELL_RAIL_WIDTH) > 1) {
+        railProblems.push(
+          `the collapsed rail is ${Math.round(collapsed.nav.width)}px wide instead of ${SHELL_RAIL_WIDTH}px`,
+        );
+      }
+      if (Math.abs(collapsed.main.left - collapsed.nav.right) > 1) {
+        railProblems.push(
+          `the collapsed main area starts at ${Math.round(collapsed.main.left)}, leaving a gap of ${Math.round(collapsed.main.left - collapsed.nav.right)}px after the rail at ${Math.round(collapsed.nav.right)}`,
+        );
+      }
+      if (Math.abs(collapsed.main.right - collapsed.viewport.width) > 1) {
+        railProblems.push(
+          `the collapsed main area ends at ${Math.round(collapsed.main.right)} instead of the viewport's ${collapsed.viewport.width}px right edge`,
+        );
+      }
+      const widened = collapsed.main.width - expanded.main.width;
+      if (Math.abs(widened - (SHELL_SIDEBAR_WIDTH - SHELL_RAIL_WIDTH)) > 1) {
+        railProblems.push(
+          `collapsing widened the main area by ${Math.round(widened)}px instead of ${SHELL_SIDEBAR_WIDTH - SHELL_RAIL_WIDTH}px`,
+        );
+      }
+      const railOk = railProblems.length === 0;
+      lines.push({
+        ok: railOk,
+        line: `  ${railOk ? "PASS" : "FAIL"}  collapsing to the ${SHELL_RAIL_WIDTH}px rail widens the main area into the freed width — rail ${boxText(collapsed.nav)}, main ${boxText(collapsed.main)} against ${boxText(expanded.main)} expanded (${Math.round(widened)}px wider)${railOk ? "" : ` — ${railProblems.join("; ")}`}`,
+      });
+
+      return lines;
+    },
+  },
 ];
 
 export const FALSIFY = [
@@ -1464,9 +1625,37 @@ export const FALSIFY = [
     selector: '[data-sidebar="collapsed"] [data-slot="site-nav-link"]',
     value: "none",
   },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the centred shell: an unlayered max-width on the shell row restores a 1212px centred box at 1440 (1425px of layout width), so the sidebar starts 107px in, the main area stops 107px short of the right edge, and the collapsed reading moves with it — the header line stays green because the header itself still spans the viewport",
+    property: "max-width",
+    selector: 'div:has(> [data-slot="site-nav"])',
+    value: "1212px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the gap after the sidebar: a column-gap of 32px on the shell row is the old 32px between sidebar and content; the main area starts 32px past the sidebar's right edge in both the expanded and collapsed states while the header line stays green",
+    property: "column-gap",
+    selector: 'div:has(> [data-slot="site-nav"])',
+    value: "32px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: 'the collapsed rail\'s width: the injected rule is scoped to data-sidebar="collapsed", so the expanded reading stays green while the rail reads 120px instead of 64 and the main area starts 56px further right — the collapsed line goes red on its own',
+    property: "width",
+    selector: '[data-sidebar="collapsed"] [data-slot="site-nav"]',
+    value: "120px",
+  },
 ];
 
 export const FALSIFY_PAGE = "cover";
+
+function boxText(box) {
+  return `${Math.round(box.left)}..${Math.round(box.right)} (${Math.round(box.width)}px)`;
+}
 
 export const routeOf = (claim) => {
   const route = claim.falsification;

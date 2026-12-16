@@ -51,7 +51,7 @@ export function SiteNav() {
 
   return (
     <div
-      className="border-b border-b-border px-4 py-2 xl:sticky xl:top-0 xl:flex xl:h-dvh xl:w-[220px] xl:shrink-0 xl:flex-col xl:flex-nowrap xl:border-r xl:border-b-0 xl:border-r-border xl:px-0 xl:py-0"
+      className="border-b border-b-border px-4 py-2 xl:sticky xl:top-0 xl:flex xl:h-dvh xl:w-[250px] xl:shrink-0 xl:flex-col xl:flex-nowrap xl:border-r xl:border-b-0 xl:border-r-border xl:px-0 xl:py-0"
       data-slot="site-nav"
     >
       <nav

@@ -21,6 +21,7 @@ const CASES = [
   { height: 900, width: 768 },
   { height: 900, width: 1024 },
   { height: 900, width: 1280 },
+  { height: 900, width: 1440 },
 ];
 
 const NARROW_BELOW = 768;
@@ -58,6 +59,10 @@ const CATEGORY_NAMES = ["开发工具", "转换工具", "媒体工具", "生活�
 const SHELL_CONTROLS = ["切换到", SITE_NAME, ...CATEGORY_NAMES];
 
 const SIDEBAR_TOGGLE = "切换分类侧栏";
+
+const SHELL_SIDEBAR_WIDTH = 250;
+
+const SHELL_RAIL_WIDTH = 64;
 
 const PAGES = [
   {
@@ -1069,6 +1074,57 @@ const FORMAT_ROW = `(() => {
   });
 })()`;
 
+const DESKTOP_SHELL = `(() => {
+  window.scrollTo(0, 0);
+  const round = (value) => Math.round(value * 100) / 100;
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const insetLeft = parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
+    const insetRight = parseFloat(style.paddingRight) + parseFloat(style.borderRightWidth);
+    return {
+      bottom: round(rect.bottom),
+      contentLeft: round(rect.left + insetLeft),
+      contentRight: round(rect.right - insetRight),
+      height: round(rect.height),
+      left: round(rect.left),
+      right: round(rect.right),
+      top: round(rect.top),
+      width: round(rect.width),
+    };
+  };
+  const header = document.querySelector('[data-slot="site-header"]');
+  if (header === null) return JSON.stringify({ missing: "the site header" });
+  const inner = document.querySelector('[data-slot="site-header-inner"]');
+  if (inner === null) return JSON.stringify({ missing: "the header inner row" });
+  const brand = inner.querySelector('a[href="/"]');
+  if (brand === null) return JSON.stringify({ missing: "the wordmark link" });
+  const toggle = inner.querySelector('button');
+  if (toggle === null) return JSON.stringify({ missing: "the colour-scheme switch" });
+  const nav = document.querySelector('[data-slot="site-nav"]');
+  if (nav === null) return JSON.stringify({ missing: "the site navigation" });
+  const main = document.querySelector('[data-slot="site-main"]');
+  if (main === null) return JSON.stringify({ missing: "the main area" });
+  const list = nav.querySelector('nav[aria-label="分类"]');
+  const note = document.querySelector('[data-slot="shell-note"]');
+  return JSON.stringify({
+    brand: box(brand),
+    header: { ...box(header), position: getComputedStyle(header).position },
+    inner: box(inner),
+    main: box(main),
+    nav: {
+      ...box(nav),
+      listOverflowY: list === null ? null : getComputedStyle(list).overflowY,
+      position: getComputedStyle(nav).position,
+    },
+    note: note === null ? null : { ...box(note), position: getComputedStyle(note).position },
+    toggle: box(toggle),
+    viewport: { height: window.innerHeight, width: document.documentElement.clientWidth },
+  });
+})()`;
+
+assertNoDanglingInterpolation("DESKTOP_SHELL", DESKTOP_SHELL);
+
 function report(line) {
   console.log(line);
 }
@@ -1412,6 +1468,28 @@ async function measureCollapsedRail(client) {
   await client.settle();
 
   return { controls: measured.controls.filter((control) => control.shell === true) };
+}
+
+async function measureDesktopShell(client) {
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand` };
+  }
+  await client.settle();
+  const expanded = JSON.parse(await client.evaluate(DESKTOP_SHELL));
+  if (expanded.missing !== undefined) return expanded;
+
+  if (!(await reachSidebarState(client, "collapsed"))) {
+    return { missing: SIDEBAR_TOGGLE };
+  }
+  await client.settle();
+  const collapsed = JSON.parse(await client.evaluate(DESKTOP_SHELL));
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand again` };
+  }
+  await client.settle();
+  if (collapsed.missing !== undefined) return collapsed;
+
+  return { collapsed, expanded };
 }
 
 async function caretInFirstBlock(client, block) {
@@ -2671,6 +2749,7 @@ export {
   measureBlockMenus,
   measureCollapsedRail,
   measureConvertMenu,
+  measureDesktopShell,
   measureFileMenu,
   measureRowFit,
   measureSlashMenu,
@@ -2691,6 +2770,8 @@ export {
   selectRatio,
   selectTab,
   selectTextOnce,
+  SHELL_RAIL_WIDTH,
+  SHELL_SIDEBAR_WIDTH,
   SLASH_MENU_CAP,
   SLASH_MENU_VIEWPORT_GUARD,
   SPAN_RESOLUTION,

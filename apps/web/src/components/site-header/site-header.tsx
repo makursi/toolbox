@@ -13,7 +13,7 @@ export function SiteHeader() {
   return (
     <header className="border-b border-b-border" data-slot="site-header">
       <div
-        className="mx-auto w-full max-w-[960px] px-4 py-4 xl:max-w-[1212px]"
+        className="mx-auto w-full max-w-[960px] px-4 py-4 xl:max-w-none"
         data-slot="site-header-inner"
       >
         <div className="flex items-center justify-between gap-4">
