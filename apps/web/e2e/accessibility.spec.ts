@@ -41,6 +41,7 @@ const ROUTES = [
   "/tools/cover-generator",
   "/tools/image-to-pdf",
   "/tools/rich-text-editor",
+  "/no-such-page",
 ] as const;
 
 /** WCAG 2.2 AA, the whole set and nothing else. */

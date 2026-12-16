@@ -20,6 +20,7 @@ const CASES = [
   { height: 900, width: 390 },
   { height: 900, width: 768 },
   { height: 900, width: 1024 },
+  { height: 900, width: 1280 },
 ];
 
 const NARROW_BELOW = 768;
@@ -48,52 +49,54 @@ const CONVERT_MENU_NATURAL = CONVERT_MENU_ROWS * CONVERT_MENU_ROW_HEIGHT;
 
 const FORMAT_CARD_COUNT = 5;
 
+const CATEGORY_NAMES = ["开发工具", "转换工具", "媒体工具", "生活工具", "办公工具", "实用工具"];
+
 const PAGES = [
   {
-    controls: ["切换到"],
+    controls: ["切换到", ...CATEGORY_NAMES],
     name: "home",
 
     outgoing: ["body"],
     path: "/",
   },
   {
-    controls: ["切换到"],
+    controls: ["切换到", ...CATEGORY_NAMES],
     name: "category-dev",
     outgoing: ["body"],
     path: "/categories/dev",
   },
   {
-    controls: ["切换到"],
+    controls: ["切换到", ...CATEGORY_NAMES],
     name: "category-convert",
     outgoing: ["body"],
     path: "/categories/convert",
   },
   {
-    controls: ["切换到"],
+    controls: ["切换到", ...CATEGORY_NAMES],
     name: "category-media",
     outgoing: ["body"],
     path: "/categories/media",
   },
   {
-    controls: ["切换到"],
+    controls: ["切换到", ...CATEGORY_NAMES],
     name: "category-life",
     outgoing: ["body"],
     path: "/categories/life",
   },
   {
-    controls: ["切换到"],
+    controls: ["切换到", ...CATEGORY_NAMES],
     name: "category-office",
     outgoing: ["body"],
     path: "/categories/office",
   },
   {
-    controls: ["切换到"],
+    controls: ["切换到", ...CATEGORY_NAMES],
     name: "category-utility",
     outgoing: ["body"],
     path: "/categories/utility",
   },
   {
-    controls: ["切换到", "回到首页"],
+    controls: ["切换到", ...CATEGORY_NAMES, "回到首页"],
     name: "not-found",
 
     outgoing: ["body"],
@@ -102,6 +105,7 @@ const PAGES = [
   {
     controls: [
       "切换到",
+      ...CATEGORY_NAMES,
       "返回首页",
       "选择文件",
       "PNG (.png)",
@@ -127,6 +131,7 @@ const PAGES = [
   {
     controls: [
       "切换到",
+      ...CATEGORY_NAMES,
       "返回首页",
       "选择图片",
       "转换",
@@ -147,7 +152,7 @@ const PAGES = [
     pinned: true,
   },
   {
-    controls: ["切换到", "返回首页", "内容", "样式", "导出"],
+    controls: ["切换到", ...CATEGORY_NAMES, "返回首页", "内容", "样式", "导出"],
 
     fileInput: ".cover-background-input",
     layout: true,
@@ -189,6 +194,7 @@ const PAGES = [
   {
     controls: [
       "切换到",
+      ...CATEGORY_NAMES,
       "返回首页",
 
       "撤销",
@@ -324,6 +330,7 @@ const WALK = `
       control: el.tagName.toLowerCase() + (name ? ' "' + name.slice(0, 24) + '"' : ''),
       disabled,
       label: name,
+      nav: el.closest('[data-slot="site-nav"]') !== null,
       drawn: ${WHOLE_PIXEL}(rect.width) + 'x' + ${WHOLE_PIXEL}(rect.height),
       declared: after.width + ' x ' + after.height,
       x: disabled ? 0 : span(el, cx, cy, 'x'),

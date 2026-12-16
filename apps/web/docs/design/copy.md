@@ -24,5 +24,6 @@
   `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`）。站点界面不再说「不上传」「不需要账号」，完整声明在 README。
 - **分类页只写分类名和空态**：页面标题是分类名套站点的标题模板（`%s | 马库斯的大书箱`），description 与分享元数据用站点的
   `siteDescription`，不发明分类描述、计数或别的文案；空分类只有一句“这个分类还没有工具。”。分类名本身是 h1（`apps/web/docs/design/layout.md`）。
+- **分类导航只点名分类**：可访问名是「分类」，每个链接的名字是分类名，图标是装饰性的；没有可见标题、Tool 名或计数（`apps/web/docs/design/components.md`）。
 - 不用 emoji、不用编号式眉标（`01 / Index`）、目前也不用任何眉标。
 - 不用装饰性状态圆点、不用中点 `·` 堆元数据、不加滚动提示、不加版本号标签。

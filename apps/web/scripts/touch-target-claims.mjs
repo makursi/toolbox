@@ -56,7 +56,14 @@ export const CLAIMS = [
     read: (ctx) => ctx.read("measure", MEASURE),
     judge: (measured, ctx) =>
       ctx.names.map((name) => {
-        const found = measured.controls.some((control) => control.label.includes(name));
+        const shellName = measured.controls.some(
+          (control) => control.nav === true && control.label === name,
+        );
+        const found = measured.controls.some((control) =>
+          shellName
+            ? control.nav === true && control.label === name
+            : control.nav !== true && control.label.includes(name),
+        );
         return { ok: found, line: `  ${found ? "PASS" : "FAIL"}  ${name}` };
       }),
   },

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer/site-footer";
 import { SiteHeader } from "@/components/site-header/site-header";
+import { SiteNav } from "@/components/site-nav/site-nav";
 import { colorSchemeScript } from "@/lib/color-scheme";
 import { siteDescription, siteName, siteUrl, shareMetadata } from "@/lib/site";
 import { tokensCss } from "@/lib/tokens";
@@ -66,9 +67,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
          */}
         <div className="flex min-h-[100dvh] flex-col" data-slot="page-shell">
           <SiteHeader />
-          <main className="flex-1" data-slot="site-main">
-            {children}
-          </main>
+          <div className="mx-auto flex w-full max-w-[960px] flex-1 flex-col xl:max-w-[1212px] xl:flex-row xl:gap-8">
+            <SiteNav />
+            <main className="min-w-0 flex-1" data-slot="site-main">
+              {children}
+            </main>
+          </div>
           <SiteFooter />
         </div>
       </body>

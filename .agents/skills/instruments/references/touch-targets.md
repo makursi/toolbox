@@ -14,11 +14,13 @@ prose and routes are in `touch-target-claims.md`.
 
 ## Cases and thresholds
 
-- **`CASES`** — five width × height cases: 360×900, 375×667, 390×900, 768×900,
-  1024×900. 900 used to be the only height because only width was measured; the
-  short screen's defect (the cover preview eating half the viewport) is
-  invisible at 900. 375×667 is the owner's own iPhone SE, a width and a height
-  that were never in the table before.
+- **`CASES`** — six width × height cases: 360×900, 375×667, 390×900, 768×900,
+  1024×900, 1280×900. 900 used to be the only height because only width was
+  measured; the short screen's defect (the cover preview eating half the
+  viewport) is invisible at 900. 375×667 is the owner's own iPhone SE, a width
+  and a height that were never in the table before. 1280×900 is #353's: the wide
+  Category sidebar is drawn only from 1280px up, so this is the first case that
+  sees it.
 - **`NARROW_BELOW`** — 768, the site's own `sm` (Mantine's `sm` is 48em,
   Tailwind's `md` is 48rem — the same 768). Below it a Tool page keeps its
   one-column layout; at or above it the cover generator's editor and canvas sit
@@ -76,11 +78,13 @@ prose and routes are in `touch-target-claims.md`.
 
 ## Page hooks
 
-`PAGES` is the twelve pages and what each must carry. A page whose controls
-exist only after a file is dropped names its input in `fileInput`; a Claim that
-needs the page list to scroll also names `fileCount` (#200). `layout` asks for
-the cover generator's two-column check; `pinned` marks the Image to PDF result
-row; `selection`, `image`, `table`, `slash`, `upload`, `files` and `convertMenu`
+`PAGES` is the twelve pages and what each must carry. Every page's `controls`
+also carries the six `CATEGORY_NAMES` — the shell's Category links are
+`.touch-target` controls on every route since #353. A page whose controls exist
+only after a file is dropped names its input in `fileInput`; a Claim that needs
+the page list to scroll also names `fileCount` (#200). `layout` asks for the
+cover generator's two-column check; `pinned` marks the Image to PDF result row;
+`selection`, `image`, `table`, `slash`, `upload`, `files` and `convertMenu`
 declare the states a Claim has to be read in. `sections` says the page is an
 editor that shows one panel at a time, so each section names its own controls
 and is visited (#91). A section declares `carriers` (selectors whose matches
@@ -102,20 +106,20 @@ true.
 
 ### home and not-found
 
-- **home** — `切换到`; whole document since #167 (the frame moved in #163, the
-  cards with it, and this ticket moved the hero).
-- **not-found** — `切换到`, `回到首页`; whole document, because the whole
-  document is the frame on this page. Path `/no-such-page`; Next renders this
-  route for any miss.
+- **home** — `切换到` and the six Category links; whole document since #167 (the
+  frame moved in #163, the cards with it, and this ticket moved the hero).
+- **not-found** — `切换到`, the six Category links and `回到首页`; whole
+  document, because the whole document is the frame on this page. Path
+  `/no-such-page`; Next renders this route for any miss.
 
 ### categories
 
 The six Category pages, `category-dev` through `category-utility`, one per
-definition in `src/tools/categories.ts`. Each declares only the shell's
-`切换到`: the Tool Cards are whole-card links with no `.touch-target` control to
-name, and an empty Category renders the same page with only the empty-state
-line. All six are in `PAGES` so the shell's control is measured at every
-Category address, empty or not (#352).
+definition in `src/tools/categories.ts`. Each declares the shell's `切换到` and
+the six Category links: the Tool Cards are whole-card links with no
+`.touch-target` control to name, and an empty Category renders the same page
+with only the empty-state line. All six are in `PAGES` so the shell's controls
+are measured at every Category address, empty or not (#352).
 
 ### tool (Image Converter)
 
@@ -267,8 +271,12 @@ sniffer reads.
 How a control is named, in one place because two expressions need the exact same
 rule: `aria-label` first (an icon-only control has no text), the visible text
 otherwise. `named-controls` matches a name as a **substring**, which lets one
-expected name cover the colour switch's two labels (切换到深色 / 浅色);
-`section-isolation` compares a declared name with a control's **whole** label.
+expected name cover the colour switch's two labels (切换到深色 / 浅色); a name
+that is exactly one of the shell's six Category link labels is matched only
+against those links as a **whole** label, and every other name only against
+controls outside the shell, so a Category link cannot stand in for a Tool
+control (#353); `section-isolation` compares a declared name with a control's
+**whole** label.
 
 ### `CONVERT_BUTTON`
 

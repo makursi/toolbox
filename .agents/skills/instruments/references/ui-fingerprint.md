@@ -9,8 +9,14 @@ the rules; this file carries the reasons beside the functions.
 
 ### `SHELL_ANCHORS`
 
-The four names every page carries whatever it shows: `page-shell`, `site-main`,
-`site-header`, `site-footer`. They are the shell the layout draws around a page.
+The seven names every page carries whatever it shows: `page-shell`, `site-main`,
+`site-header`, `site-header-inner`, `site-nav`, `site-nav-link`, `site-footer`.
+They are the shell the layout draws around a page. `site-header-inner` is the
+header's inner column, which follows the shell width; `site-nav` is the one
+Category navigation the layout draws, read as the wide sidebar at 1280 and as
+the bar at 1024; `site-nav-link` is each of its six entries, anchored so the
+active entry's `aria-current` and computed selected treatment enter the reading;
+and `site-footer` is the footer #353 leaves in place.
 
 ### `PAGES`
 
@@ -102,9 +108,10 @@ only elements with a `data-slot`; it reads the element's **own text nodes**, not
 `innerText`, because the outgoing library inlined `<style>` elements and a
 document-level read would treat its CSS as copy. Each line carries the slot, a
 few behaviour-deciding attributes (`href`, `download`, `type`, `value`,
-`aria-checked`, `aria-disabled`, `data-checked`), the rounded box and the first
-40 characters of its own text. A slot that no declaration names still appears in
-the outline, so an extra one is a difference rather than silence.
+`aria-checked`, `aria-current`, `aria-disabled`, `data-checked`), the rounded
+box and the first 40 characters of its own text. A slot that no declaration
+names still appears in the outline, so an extra one is a difference rather than
+silence.
 
 ### `COMPARED_PROPERTIES`
 

@@ -277,20 +277,33 @@
   `carriers`
   里按选择器声明的那一类：文件名是运行期从来源名推出来的，量具写不下这个名字，而一个丢了类的链接会在一个像素都不动的情况下从报告里消失。
 - **页头**（`src/components/site-header/site-header.tsx`）：一行——同一个回首页的链接里放着 28px 的标记（见
-  `apps/web/docs/design/assets.md`）与 16px/1.55 的字重 600 的站点名，两者相距 8px；右侧是配色开关。**标记是装饰性的**（`alt=""`）：旁边的站点名已经说了它是什么，读屏把两个都念出来就是把站名说两遍。**高度 61px，上限 80px**，不吸顶：内容这么少，一条粘住的横条只会收走注意力而付不出回报。上下各 16px、内容列 960px、下面一条发丝线——**三个数字都是量出来的**（旧层的
+  `apps/web/docs/design/assets.md`）与 16px/1.55 的字重 600 的站点名，两者相距 8px；右侧是配色开关。**标记是装饰性的**（`alt=""`）：旁边的站点名已经说了它是什么，读屏把两个都念出来就是把站名说两遍。**高度 61px，上限 80px**，不吸顶：内容这么少，一条粘住的横条只会收走注意力而付不出回报。上下各 16px、下面一条发丝线；内层（`site-header-inner`）在 1280px 以下仍是 960px 内容列，1280px 起跟着外壳行加宽到 1212px，品牌在左、配色开关在右——高度与内距是量出来的（旧层的
   `py="md"`、`Container size="md"`、`--mantine-color-default-border`，后者解析出来正是
-  `--site-hairline`，所以发丝线是搬家而不是重新挑色）。**这条「不吸顶」是站点外壳的规则，不是「任何行都不许吸顶」**：一条每次击键都要用的工具行可以把自己钉在视口顶端（rich-text-editor 的画布上方那一行，#252），只要它不盖住正在写的字——那是三个固定浮层把行的下沿当作视口上沿、光标由
+  `--site-hairline`，所以发丝线是搬家而不是重新挑色；1280px 起的加宽见
+  `apps/web/docs/design/layout.md`）。**这条「不吸顶」是站点外壳的规则，不是「任何行都不许吸顶」**：一条每次击键都要用的工具行可以把自己钉在视口顶端（rich-text-editor 的画布上方那一行，#252），只要它不盖住正在写的字——那是三个固定浮层把行的下沿当作视口上沿、光标由
   `scroll-padding-top` 留在行下面换来的；页头没有这个需要，工具行有。
+- **分类导航**（`src/components/site-nav/site-nav.tsx`）：每条路由一个
+  `<nav aria-label="分类">`，在页头下方、`<main>` 之前，带
+  `data-slot="site-nav"`；里面六条链接各带 `data-slot="site-nav-link"`。六条就是
+  `src/tools/categories.ts` 的定义顺序：Phosphor
+  bold 的字面量图标（`aria-hidden`）加分类名，链接的可访问名就是分类名。**不列 Tool 名、不显示计数、没有可见的「分类」标题，也没有折叠开关**。每个链接自己带
+  `.touch-target`，高 44px，就是处理点击的元素。活动项带
+  `aria-current="page"`：分类页是页面自己的分类，Tool 页是 Tool 的
+  `meta.category`，旧首页与 404 没有；宽侧栏与窄横栏是同一个标记。**选中态不用颜色**：透明边框换成墨色发丝边框、字重加到
+  `font-semibold`、底色换成次表面色，和纸宽那一行的选中态同一套；颜色仍然只表达错误。1280px 起这条导航是 220px 的粘性侧栏（`sticky`、`top-0`、`h-dvh`、`overflow-y-auto`），分类多到放不下时自己滚动；1280px 以下它是内容上方的横条，`static`、放不下时换行、不吸顶。宽度与两套形态见
+  `apps/web/docs/design/layout.md`。
 - **页脚**（`src/components/site-footer/site-footer.tsx`）：发丝上边框加一行小字——**12px、1.4 行高、dimmed**，内容列同上，上下各 20px，与正文之间 32px。路由用
   `usePathname`
   在组件里读：布局拿不到 pathname，而它在路由的静态渲染时已经解析，所以第一次绘制就是正确的那一句。**它只说它所在那一页的真话**：默认是站点级的「本地运行」标记——bold 的
   `shield-check`
   字形（`icon-[ph--shield-check-bold]`，14px，与文字相距 6px，装饰性、`aria-hidden`）在前，后面是「本地运行」，没有边框、药丸或底色，页脚的边框、内距与对齐不变；富文本编辑器那一页只写它的例外（文档在本机，插入的图片上传到本站。）。例外只写在那一条路由上，不写进全站，理由见
-  `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`。**不复述导航**（页头已经有一份），不放第二组链接，不放版权年份。它存在的理由是让每个页面都有结尾；它就只该做这一件事。
+  `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`。**不复述导航**（页头与分类导航已经各有一份），不放第二组链接，不放版权年份。它存在的理由是让每个页面都有结尾；它就只该做这一件事。
 - **锚点：`data-slot`**（`apps/web/src`
   里的自有组件，2026-10-05，#114）：凡是指纹要量的区域，都在自有组件上盖一个
   `data-slot="<名字>"`——页面外壳与 `<main>`（`page-shell` /
-  `site-main`）、页头页脚、工具卡片及其封面框 / 标题 / 描述、工具页外壳（`tool-page`）、image-converter 的格式卡与三个区（`converter-add`
+  `site-main`）、页头与它的内层（`site-header` /
+  `site-header-inner`）、分类导航与六条分类链接（`site-nav` /
+  `site-nav-link`）、页脚（`site-footer`）、工具卡片及其封面框 / 标题 / 描述、工具页外壳（`tool-page`）、image-converter 的格式卡与三个区（`converter-add`
   / `converter-formats` /
   `converter-files`，2026-10-06 的 #164 与 #165）、它的一行文件与一行输出（`file-row`
   /
