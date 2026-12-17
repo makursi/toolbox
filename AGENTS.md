@@ -292,6 +292,11 @@ Traps that cost an hour to find the first time and that no check can see.
   `node process exited before we could connect`, exit code `0xc0000142` — is a
   Turbopack flake on this machine. Retry once before treating it as a
   regression.
+- **Oxfmt runs on two threads.** Its default 24 hit `Zone Allocation failed` /
+  `Worker exited unexpectedly` in `fmt:check` on a loaded machine; `--threads=2`
+  passed the same files, and `RAYON_NUM_THREADS` did not bind. Keep the flag in
+  the root `fmt` and `fmt:check` scripts — the format step is the gate's first
+  step.
 - **The gate's `webServer` builds the tree when it starts, so an edit made while
   that build runs reddens it.** The failure names the build and does not
   reproduce: `[WebServer] Failed to type check.` then
