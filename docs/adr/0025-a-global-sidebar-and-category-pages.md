@@ -42,6 +42,21 @@
 > moved to 768px. The Category model and routes, sidebar contents, shell note
 > copy, footer removal and all other decisions above stand.
 
+> **Amendment (2026-12-17, #366):** the sentence in the 2026-12-17 amendment
+> above that keeps the old horizontal Category bar below 768px is replaced by
+> the official Sidebar's mobile Sheet: below 768px the header trigger opens the
+> Sheet, the six Categories keep their order, icons, names and
+> `aria-current="page"` marker, selecting one closes the Sheet before
+> navigation, and its close control, Escape and the overlay dismiss it. The
+> Sheet carries the localized accessible
+> title「分类侧栏」、description「选择要浏览的分类。」and close
+> control「关闭分类侧栏」; the shell note sits in its `SidebarFooter`. Its open
+> state is transient: it does not change the desktop `toolbox-sidebar` state or
+> `<html data-sidebar>`, and no `sidebar_state` cookie or `Ctrl/Cmd+B` is added.
+> The horizontal `SiteNav` bar is removed; the Category model, routes, desktop
+> 16rem/3rem geometry, shell note copy and all other decisions above stand
+> (`apps/web/docs/design/layout.md`, `apps/web/docs/design/components.md`).
+
 Today the homepage is one grid of every Tool. A visitor who wants another Tool
 goes back to that grid — by the wordmark or by the Tool page's `返回首页` row —
 and opens the next one. The owner asked for a shell built around a collapsible

@@ -308,8 +308,15 @@
   **#365 在同一个文件上只动了两处站点偏差**：`SidebarProvider` 不再写
   `sidebar_state` cookie、也不再注册 `Ctrl/Cmd+B` 监听（状态归
   `apps/web/src/lib/sidebar-state.ts` 的 `toolbox-sidebar`）；`Sidebar` 多一个
-  `mobile?: boolean`（默认 `true`），`SiteSidebar` 传
-  `mobile={false}`，因为移动 Sheet 是 #366。站点触发不用生成的
+  `mobile?: boolean`（默认
+  `true`）。**#366 接上移动 Sheet 并删掉生成件里的英文占位与隐藏关闭钮**：移动分支的
+  `SheetTitle` / `SheetDescription` 改读 `mobileTitle` / `mobileDescription`
+  （默认中文「分类侧栏」「选择要浏览的分类。」，`SiteSidebar` 显式传入
+  `mobileTitle` / `mobileDescription` / `mobileCloseLabel`），`SheetContent` 传
+  `showCloseButton={false}` 且去掉 `[&>button]:hidden`，改由组件自己渲染一枚带
+  `aria-label`、`.touch-target` 的
+  `SheetClose`「关闭分类侧栏」——它在 Sheet 顶部独占一行（行高 44px），排在六条分类之前；官方生成的那句
+  `Close` 与标题、说明的英文都不再进入DOM。站点触发不用生成的
   `SidebarTrigger`（它的英文名与 lucide 图标不是本站的语言），而用本站 Button 调官方
   `useSidebar()` 的 `toggleSidebar`。菜单行在调用点带 `.touch-target` 与
   `min-h-11`，收起态加
@@ -355,8 +362,10 @@
   里按选择器声明的那一类：文件名是运行期从来源名推出来的，量具写不下这个名字，而一个丢了类的链接会在一个像素都不动的情况下从报告里消失。
 - **页头**（`src/components/site-header/site-header.tsx`）：在 `<main>`
   的第一行（#365），一行——最左是站点 Button 的侧栏触发（`data-slot="site-sidebar-trigger"`、`.touch-target`、`size-7`、可访问名「切换分类侧栏」、`aria-expanded`
-  跟 `useSidebar()` 的 `open`、Phosphor `sidebar-simple`
-  图标；768px 以上才渲染），然后是同一个指向 `/` 的链接里放着 28px 的标记（见
+  在桌面跟 `useSidebar()` 的 `open`、在窄屏跟
+  `openMobile`（Sheet 的开关）、Phosphor `sidebar-simple`
+  图标；每个宽度都渲染，#366 起窄屏也有它），然后是同一个指向 `/`
+  的链接里放着 28px 的标记（见
   `apps/web/docs/design/assets.md`）与 16px/1.55 的字重 600 的站点名，两者相距 8px；右侧是配色开关（`data-slot="theme-toggle"`）。**标记是装饰性的**（`alt=""`）：旁边的站点名已经说了它是什么，读屏把两个都念出来就是把站名说两遍。**高度 61px，上限 80px**，不吸顶：内容这么少，一条粘住的横条只会收走注意力而付不出回报。上下各 16px、下面一条发丝线；内层（`site-header-inner`）在 768px 以下仍是 960px 内容列，768px 起随
   `<main>`
   铺满（`md:max-w-none`），触发在内容盒左缘、wordmark 随之，配色开关在右缘（#365）——高度与内距是量出来的（旧层的
@@ -367,12 +376,12 @@
   `scroll-padding-top` 留在行下面换来的；页头没有这个需要，工具行有。
   **wordmark 链接自己带
   `.touch-target`**：可访问名就是站点名「马库斯的大书箱」，命中区量具在每条路由上按这个名字点它（`apps/web/docs/design/instruments.md`）。
-- **分类导航**：768px 以上是 `SiteSidebar`
-  （`src/components/site-sidebar/site-sidebar.tsx`）——官方 Radix Sidebar 的
-  `Sidebar`（`collapsible="icon"`、`mobile={false}`）加 `SidebarContent` /
+- **分类导航**：`SiteSidebar`
+  （`src/components/site-sidebar/site-sidebar.tsx`）是官方 Radix Sidebar 的
+  `Sidebar`（`collapsible="icon"`，移动分支就是官方 Sheet）加 `SidebarContent` /
   `SidebarGroup` / `SidebarMenu` / `SidebarMenuItem` / `SidebarMenuButton`
   （`asChild`，链接用 `next/link`）/
-  `SidebarFooter`；侧栏固定在视口左缘、占满视口高，展开 16rem、收起 3rem（#365，`apps/web/docs/design/layout.md`）。外层挂
+  `SidebarFooter`。768px 以上侧栏固定在视口左缘、占满视口高，展开 16rem、收起 3rem（#365，`apps/web/docs/design/layout.md`）。外层挂
   `data-slot="site-nav"`，`<nav aria-label="分类">` 里六条链接各带
   `data-slot="site-nav-link"` 与 `data-sidebar="menu-button"`；六条就是
   `src/tools/categories.ts` 的定义顺序：Phosphor
@@ -394,14 +403,24 @@
   `display:none`，`aria-label` 与 `title` 仍是分类名）， `aria-current`
   照旧，点击直接去分类页；官方菜单行的 `overflow-hidden` 在收起态被
   `group-data-[collapsible=icon]:overflow-visible` 覆盖，让 `.touch-target`
-  的 44px 遮罩不被裁（实测过 31×43）。768px 以下仍是 `SiteNav`
-  （`src/components/site-nav/site-nav.tsx`）的横向栏：在 `<main>` 里内容上方、
-  `static`、放不下时换行、不吸顶，没有折叠开关与可见注记，但有同一组
-  `data-slot="site-nav"` / `data-slot="site-nav-link"` 锚点与
-  `aria-current="page"`，横条仍是图标加名字。
+  的 44px 遮罩不被裁（实测过 31×43）。**768px 以下**官方 Sidebar 渲染成页头触发的移动 Sheet：链接的
+  `onClick` 在窄屏先 `setOpenMobile(false)` 再把导航交给
+  `next/link`，所以选中分类先收起 Sheet 再进入目标页；Sheet 的
+  `data-mobile="true"` 容器带本地化的
+  `SheetTitle`「分类侧栏」、`SheetDescription`
+  「选择要浏览的分类。」和顶部那枚 44px 的
+  `SheetClose`「关闭分类侧栏」，六条链接、图标、名字、`aria-current`
+  与 44px 行和桌面共用同一份内容。**桌面记住的 `collapsed`
+  不影响窄屏**：`SiteSidebar` 的
+  `collapsed = state === "collapsed" && !isMobile`，Sheet 里的分类名、`aria-label`、注记整句都照常可读，也没有
+  `title`；`state` 与 `openMobile` 是 `SidebarProvider`
+  的两个状态，移动 Sheet 的开关不落盘、不碰 `<html data-sidebar>`、不写
+  `sidebar_state` cookie。旧的横向 `SiteNav`
+  （`src/components/site-nav/site-nav.tsx`）随横栏一起删掉（#366）。
 - **外壳注记**（`src/components/shell-note/shell-note.tsx`）：原页脚的那一行，在官方
-  `SidebarFooter` 里贴侧栏底部（#365）；768px 以下不显示，`SiteNav` 里留一份不带
-  `.touch-target` 的 hidden 副本，让 `shell-note` 锚点在每个宽度都命中。它是一枚
+  `SidebarFooter` 里贴侧栏底部（#365），768px 以下就在移动 Sheet 的同一个
+  `SidebarFooter` 底部（#366）；旧 `SiteNav` 里那份不带 `.touch-target`
+  的 hidden 副本随横栏删掉，默认（Sheet 关闭）的窄屏视图里没有它，指纹的重抓归 #367。它是一枚
   `<p data-slot="shell-note" role="note">`，**不是 `<footer>`、也没有
   `contentinfo` landmark**；`role="note"`
   不是 landmark，而段落本身带不了可访问名，这个角色让整句能成为注记的可访问名。默认句是站点级的「本地运行」标记——bold 的
@@ -416,7 +435,9 @@
   `aria-hidden`，整句由注记的 `aria-label`
   给出；收起时可见文字隐藏（`display:none`），只剩居中的图标，可访问名仍是整句，`title`
   也写成整句，展开时去掉 `title`；首屏前的 `[data-sidebar="collapsed"]`
-  样式也隐藏标签与内边距。例外只写在那一条路由上，不写进全站，理由见
+  样式也隐藏标签与内边距。窄屏移动 Sheet 里 `collapsed` 同样被 `!isMobile`
+  关掉，所以不管桌面存储是什么，注记都显示整句、没有
+  `title`。例外只写在那一条路由上，不写进全站，理由见
   `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md` 与
   `docs/adr/0025-a-global-sidebar-and-category-pages.md`。**不复述导航**（页头与分类导航已经各有一份），不放第二组链接，不放版权年份。
 - **锚点：`data-slot`**（`apps/web/src`

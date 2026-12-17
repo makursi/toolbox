@@ -56,13 +56,29 @@ const SITE_NAME = "马库斯的大书箱";
 
 const CATEGORY_NAMES = ["开发工具", "转换工具", "媒体工具", "生活工具", "办公工具", "实用工具"];
 
-const SHELL_CONTROLS = ["切换到", SITE_NAME, ...CATEGORY_NAMES];
+const CATEGORY_SLUGS = ["dev", "convert", "media", "life", "office", "utility"];
 
 const SIDEBAR_TOGGLE = "切换分类侧栏";
+
+const SHELL_CONTROLS = ["切换到", SITE_NAME, SIDEBAR_TOGGLE, ...CATEGORY_NAMES];
 
 const SHELL_SIDEBAR_WIDTH = 256;
 
 const SHELL_RAIL_WIDTH = 48;
+
+const SHELL_SHEET_WIDTH = 288;
+
+const SHELL_SHEET_TITLE = "分类侧栏";
+
+const SHELL_SHEET_DESCRIPTION = "选择要浏览的分类。";
+
+const SHELL_SHEET_CLOSE = "关闭分类侧栏";
+
+const SHELL_NOTE_MARK = "本地运行";
+
+const SHELL_NOTE_EDITOR = "文档在本机，插入的图片上传到本站。";
+
+const SHELL_NOTE_EDITOR_PATH = "/tools/rich-text-editor";
 
 const SHELL_CONTENT_PADDING = 16;
 
@@ -79,49 +95,42 @@ const CATEGORY_CARD_GAP = 16;
 const PAGES = [
   {
     controls: [...SHELL_CONTROLS],
-    wideControls: [SIDEBAR_TOGGLE],
     name: "category-dev",
     outgoing: ["body"],
     path: "/categories/dev",
   },
   {
     controls: [...SHELL_CONTROLS],
-    wideControls: [SIDEBAR_TOGGLE],
     name: "category-convert",
     outgoing: ["body"],
     path: "/categories/convert",
   },
   {
     controls: [...SHELL_CONTROLS],
-    wideControls: [SIDEBAR_TOGGLE],
     name: "category-media",
     outgoing: ["body"],
     path: "/categories/media",
   },
   {
     controls: [...SHELL_CONTROLS],
-    wideControls: [SIDEBAR_TOGGLE],
     name: "category-life",
     outgoing: ["body"],
     path: "/categories/life",
   },
   {
     controls: [...SHELL_CONTROLS],
-    wideControls: [SIDEBAR_TOGGLE],
     name: "category-office",
     outgoing: ["body"],
     path: "/categories/office",
   },
   {
     controls: [...SHELL_CONTROLS],
-    wideControls: [SIDEBAR_TOGGLE],
     name: "category-utility",
     outgoing: ["body"],
     path: "/categories/utility",
   },
   {
     controls: [...SHELL_CONTROLS, "回到首页"],
-    wideControls: [SIDEBAR_TOGGLE],
     name: "not-found",
 
     outgoing: ["body"],
@@ -141,7 +150,6 @@ const PAGES = [
       "移除",
       "打包成 ZIP 下载",
     ],
-    wideControls: [SIDEBAR_TOGGLE],
 
     carriers: ["a[download]"],
     convert: true,
@@ -164,7 +172,6 @@ const PAGES = [
       "Letter",
       "原始尺寸",
     ],
-    wideControls: [SIDEBAR_TOGGLE],
     carriers: ["a[download]"],
     convert: true,
     fileCount: 8,
@@ -176,7 +183,6 @@ const PAGES = [
   },
   {
     controls: [...SHELL_CONTROLS, "内容", "样式", "导出"],
-    wideControls: [SIDEBAR_TOGGLE],
 
     fileInput: ".cover-background-input",
     layout: true,
@@ -226,7 +232,6 @@ const PAGES = [
       "在上方插入",
       "块手柄",
     ],
-    wideControls: [SIDEBAR_TOGGLE],
     name: "rich-text-editor",
     outgoing: ["body"],
     path: "/tools/rich-text-editor",
@@ -352,7 +357,7 @@ const WALK = `
       control: el.tagName.toLowerCase() + (name ? ' "' + name.slice(0, 24) + '"' : ''),
       disabled,
       label: name,
-      nav: el.closest('[data-slot="site-nav"]') !== null,
+      nav: el.closest('[data-slot="site-nav"], nav[aria-label="分类"]') !== null,
       shell: el.closest('[data-slot="site-header"], [data-slot="site-nav"]') !== null,
       drawn: ${WHOLE_PIXEL}(rect.width) + 'x' + ${WHOLE_PIXEL}(rect.height),
       declared: after.width + ' x ' + after.height,
@@ -1182,6 +1187,95 @@ const DESKTOP_SHELL = `(() => {
 
 assertNoDanglingInterpolation("DESKTOP_SHELL", DESKTOP_SHELL);
 
+const MOBILE_SHEET = `(() => {
+  const round = (value) => Math.round(value * 100) / 100;
+  const shown = (el) => {
+    const style = getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+  };
+  const labelShown = (el) =>
+    el !== null &&
+    shown(el) &&
+    getComputedStyle(el).display !== 'none' &&
+    el.getBoundingClientRect().width > 0;
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      bottom: round(rect.bottom),
+      height: round(rect.height),
+      left: round(rect.left),
+      right: round(rect.right),
+      top: round(rect.top),
+      width: round(rect.width),
+    };
+  };
+  const sheet = document.querySelector('[data-mobile="true"]');
+  if (sheet === null) return JSON.stringify({ missing: "the mobile sidebar Sheet" });
+  const trigger = document.querySelector('[data-slot="site-sidebar-trigger"]');
+  if (trigger === null) return JSON.stringify({ missing: "the sidebar trigger" });
+  const overlay = document.querySelector('[data-slot="sheet-overlay"]');
+  if (overlay === null) return JSON.stringify({ missing: "the Sheet overlay" });
+  const close = sheet.querySelector('[data-slot="sheet-close"]');
+  if (close === null) return JSON.stringify({ missing: "the Sheet close control" });
+  const footer = sheet.querySelector('[data-slot="sidebar-footer"]');
+  if (footer === null) return JSON.stringify({ missing: "the Sheet footer" });
+  const note = footer.querySelector('[data-slot="shell-note"]');
+  if (note === null) return JSON.stringify({ missing: "the shell note" });
+  const content = sheet.querySelector('[data-slot="sidebar-content"]');
+  if (content === null) return JSON.stringify({ missing: "the Sheet content" });
+  const labelledBy = sheet.getAttribute('aria-labelledby');
+  const describedBy = sheet.getAttribute('aria-describedby');
+  const titleNode = labelledBy === null ? null : document.getElementById(labelledBy);
+  const descriptionNode = describedBy === null ? null : document.getElementById(describedBy);
+  const links = [...sheet.querySelectorAll('[data-slot="site-nav-link"]')];
+  const noteLabel = note.querySelector('.shell-note-label');
+  return JSON.stringify({
+    close: { ...box(close), label: close.getAttribute('aria-label'), visible: shown(close) },
+    contentOverflowY: getComputedStyle(content).overflowY,
+    description: descriptionNode === null ? null : (descriptionNode.textContent || '').trim(),
+    descriptionShown: descriptionNode !== null && shown(descriptionNode),
+    footer: box(footer),
+    links: links.map((link) => {
+      const label = link.querySelector('.site-nav-label');
+      return {
+        ...box(link),
+        current: link.getAttribute('aria-current'),
+        href: link.getAttribute('href'),
+        icon: link.querySelector('[aria-hidden="true"]') !== null,
+        label: link.getAttribute('aria-label'),
+        labelShown: labelShown(label),
+      };
+    }),
+    note: {
+      ...box(note),
+      label: note.getAttribute('aria-label'),
+      labelShown: labelShown(noteLabel),
+      visible: shown(note),
+    },
+    overlay: { ...box(overlay), position: getComputedStyle(overlay).position },
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    role: sheet.getAttribute('role'),
+    sheet: { ...box(sheet), position: getComputedStyle(sheet).position },
+    title: titleNode === null ? null : (titleNode.textContent || '').trim(),
+    titleShown: titleNode !== null && shown(titleNode),
+    triggerExpanded: trigger.getAttribute('aria-expanded'),
+    viewport: { height: window.innerHeight, width: document.documentElement.clientWidth },
+  });
+})()`;
+
+const MEASURE_MOBILE_SHEET = `(() => {
+  const label = ${LABEL};
+${WALK}
+  const sheet = document.querySelector('[data-mobile="true"]');
+  if (sheet === null) return JSON.stringify({ missing: "the mobile sidebar Sheet" });
+  return JSON.stringify({
+    controls: [...sheet.querySelectorAll('.touch-target')].map(read),
+  });
+})()`;
+
+assertNoDanglingInterpolation("MOBILE_SHEET", MOBILE_SHEET);
+assertNoDanglingInterpolation("MEASURE_MOBILE_SHEET", MEASURE_MOBILE_SHEET);
+
 function report(line) {
   console.log(line);
 }
@@ -1547,6 +1641,52 @@ async function measureDesktopShell(client) {
   if (collapsed.missing !== undefined) return collapsed;
 
   return { collapsed, expanded };
+}
+
+async function measureMobileSheet(client) {
+  const scrollY = Math.round(await client.evaluate("window.scrollY"));
+
+  if ((await clickOnce(client, '[data-slot="site-sidebar-trigger"]')) !== true) {
+    return { missing: SIDEBAR_TOGGLE };
+  }
+
+  let opened = false;
+  for (let attempt = 0; attempt < 80; attempt++) {
+    opened = await client.evaluate(`(() => {
+      const trigger = document.querySelector('[data-slot="site-sidebar-trigger"]');
+      return trigger !== null &&
+        trigger.getAttribute('aria-expanded') === 'true' &&
+        document.querySelector('[data-mobile="true"]') !== null;
+    })()`);
+    if (opened) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  if (!opened) return { missing: `${SIDEBAR_TOGGLE} could not open the mobile Sheet` };
+  await client.settle();
+
+  const reading = JSON.parse(await client.evaluate(MOBILE_SHEET));
+  const controls = JSON.parse(await client.evaluate(MEASURE_MOBILE_SHEET));
+
+  if ((await clickOnce(client, '[data-mobile="true"] [data-slot="sheet-close"]')) !== true) {
+    return { missing: "the Sheet close control" };
+  }
+
+  let closed = false;
+  for (let attempt = 0; attempt < 80; attempt++) {
+    closed = await client.evaluate(`(() => {
+      const trigger = document.querySelector('[data-slot="site-sidebar-trigger"]');
+      return trigger !== null &&
+        trigger.getAttribute('aria-expanded') === 'false' &&
+        document.querySelector('[data-mobile="true"]') === null;
+    })()`);
+    if (closed) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  if (!closed) return { missing: `${SIDEBAR_TOGGLE} could not close the mobile Sheet` };
+  await client.settle();
+  await client.evaluate(`window.scrollTo(0, ${scrollY})`);
+
+  return { ...reading, controls: controls.controls ?? [] };
 }
 
 async function caretInFirstBlock(client, block) {
@@ -2522,16 +2662,13 @@ function judgeRowBox(box) {
 
 function context({ client, page, pointer, scheme, section, shape }) {
   const readings = new Map();
+  const cache = new Map();
   const wide = shape.width >= SIDEBAR_FROM;
   return {
     carriers: [...(page.carriers ?? []), ...(section?.carriers ?? [])],
     client,
     narrow: shape.width < NARROW_BELOW,
-    names: [
-      ...page.controls,
-      ...(wide ? (page.wideControls ?? []) : []),
-      ...(section?.controls ?? []),
-    ],
+    names: [...page.controls, ...(section?.controls ?? [])],
 
     outgoing: page.outgoing ?? ["body"],
     page,
@@ -2541,7 +2678,11 @@ function context({ client, page, pointer, scheme, section, shape }) {
       if (!readings.has(key)) readings.set(key, JSON.parse(await client.evaluate(expression)));
       return readings.get(key);
     },
-    reset: () => readings.clear(),
+    reset: () => {
+      readings.clear();
+      cache.clear();
+    },
+    cache,
     scheme,
     section,
     shape,
@@ -2605,8 +2746,9 @@ async function openPage(client, baseUrl, page) {
 async function openSection(client, page, section, shape) {
   if (section.tab !== null) await selectTab(client, section.tab);
   await waitForControls(client, [
-    ...page.controls,
-    ...(shape.width >= SIDEBAR_FROM ? (page.wideControls ?? []) : []),
+    ...page.controls.filter(
+      (name) => shape.width >= SIDEBAR_FROM || !CATEGORY_NAMES.includes(name),
+    ),
     ...section.controls,
   ]);
 }
@@ -2808,6 +2950,7 @@ export {
   measureConvertMenu,
   measureDesktopShell,
   measureFileMenu,
+  measureMobileSheet,
   measureRowFit,
   measureSlashMenu,
   measureTableControl,
@@ -2829,8 +2972,17 @@ export {
   selectTextOnce,
   SHELL_RAIL_WIDTH,
   SHELL_HEADER_HEIGHT,
+  SHELL_NOTE_EDITOR,
+  SHELL_NOTE_EDITOR_PATH,
+  SHELL_NOTE_MARK,
+  SHELL_SHEET_CLOSE,
+  SHELL_SHEET_DESCRIPTION,
+  SHELL_SHEET_TITLE,
+  SHELL_SHEET_WIDTH,
   SHELL_SIDEBAR_WIDTH,
   SHELL_CONTENT_PADDING,
+  CATEGORY_NAMES,
+  CATEGORY_SLUGS,
   TOOL_COLUMN_WIDTH,
   CATEGORY_CARD_GAP,
   CATEGORY_CARD_MAX,

@@ -96,18 +96,24 @@
   生成，没有手写路由（`apps/web/docs/adding-a-tool.md`）。文案、标题与元数据归
   `apps/web/docs/design/copy.md`。
 - **外壳**：`SiteShell` 用官方 shadcn
-  Sidebar 的默认桌面布局包住每一页（#365）：根布局是
+  Sidebar 的默认响应式外壳包住每一页（#365、#366）：根布局是
   `<SidebarProvider>`，里面是一个 `collapsible="icon"` 的 `<Sidebar>`（本票的
-  `SiteSidebar`，`mobile={false}`，直到 #366 接上 Sheet）与
+  `SiteSidebar`）与
   `<SidebarInset>`。**768px（`md`，Tailwind 的 48rem）起**侧栏固定在视口左缘（`position: fixed`、`top: 0`、
   `h-svh`），占满视口高，展开 16rem（256px）、收起 3rem（48px）；它旁边的流内间隙也取同样的宽，`<main data-slot="site-main">`（`SidebarInset`）从侧栏右缘开始、到视口右缘结束。页头在
   `<main>`
   的第一行，不吸顶、61px 高、内距与发丝线不变；行首是站点 Button 的侧栏触发（可访问名「切换分类侧栏」、`aria-expanded`、
   `sidebar-simple`，调用官方 `useSidebar()` 的
   `toggleSidebar`），其后是 wordmark 链接，行尾是配色开关；页头内层在 768px 以上铺满
-  `<main>`（`md:max-w-none`），品牌组与开关各自贴内容盒两端（左右各 16px）。**768px 以下**仍是原来的 960px 纵向外壳：页头在上、横向的「分类」栏在
+  `<main>`（`md:max-w-none`），品牌组与开关各自贴内容盒两端（左右各 16px）。**768px 以下**页头仍在
   `<main>`
-  里内容之前（`SiteNav`，不带折叠开关与可见注记），没有官方侧栏也不打开 Sheet；旧的 1280px 断点、全宽页头、250px/64px 侧栏宽度与横条一并删掉（#365）。**分类页在 768px 以上用满
+  第一行，触发打开官方 Sidebar 的移动 Sheet：Sheet 从视口左缘起、18rem（288px）宽、占满视口高，带本地化的可访问标题「分类侧栏」、说明「选择要浏览的分类。」和「关闭分类侧栏」控件；六条分类仍按声明顺序带图标与名字，活动项仍带
+  `aria-current="page"`，即使桌面端记住的是 `collapsed`
+  也照常可读；选中一条先在点击处理里把 Sheet 关掉再交给链接导航，关闭控件、Escape 与遮罩都能关掉它；外壳注记在 Sheet 的
+  `SidebarFooter` 底部。Sheet 的开关状态只活在内存里（`SidebarProvider` 的
+  `openMobile`），不写 `toolbox-sidebar` 也不动 `<html data-sidebar>`，不写
+  `sidebar_state` cookie、不装
+  `Ctrl/Cmd+B`。旧的横向「分类」栏（`SiteNav`）、1280px 断点、全宽页头、250px/64px 侧栏宽度一并删掉（#365、#366）。**分类页在 768px 以上用满
   `<main>`** （`md:max-w-none`，内容从 `<main>`
   左缘加共享的 16px 内距起）；工具页与 404 保留 960px 宽的列（`md:mx-0`，主区域比 960px 窄时随主区域收窄），列从
   `<main>` 左缘起、不拉伸，h1 与内容盒从同一条左内容缘起。收起后 `<main>`
@@ -126,10 +132,13 @@
   样式接手，所以没有展开再收起的一帧；窄屏下带着这个属性也不显示图标栏。侧栏内容区
   `SidebarContent` 是官方 `overflow-auto` 的滚动区，外壳注记在官方
   `SidebarFooter`
-  里贴底（默认「本地运行」，富文本编辑器页是它的例外句；768px 以下不显示）。导航的可访问名是「分类」，活动项与样式见
+  里贴底（默认「本地运行」，富文本编辑器页是它的例外句），桌面侧栏与移动 Sheet 共用这一个
+  `SidebarFooter`。导航的可访问名是「分类」，活动项与样式见
   `apps/web/docs/design/components.md`。用 `min-h`
   而不是固定高度，因为工具页比视口长，必须照旧滚动；固定侧栏本身是
-  `h-svh`，短页也占满视口。水合前两种响应式形态都在服务端 HTML 里、由 CSS 选一种显示，水合后只留下当前形态，所以量具不会把隐藏的另一套当成控件（`SiteShell`）。
+  `h-svh`，短页也占满视口。服务端 HTML 里是官方 Sidebar 的桌面分支（768px 以下由 CSS 隐藏），水合后
+  `useIsMobile`
+  在窄屏把它换成移动 Sheet 分支（关闭时不渲染 DOM），所以量具不会把隐藏的另一套当成控件（`SiteShell`）。
 - 任何多列布局都必须在同一个组件里声明窄屏回退（新层是
   `flex-col-reverse md:flex-row`、`w-full md:w-[220px]`；旧层是
   `direction={{ base: "column", sm: "row" }}`、`w={{ base: "100%", sm: 220 }}`）。**同一个元素上互相牵制的响应式属性必须来自同一套断点**（方向、对齐、顺序、宽度算一处）：封面生成器一度用 Tailwind 的

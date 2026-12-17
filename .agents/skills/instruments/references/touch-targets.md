@@ -27,16 +27,28 @@ prose and routes are in `touch-target-claims.md`.
   side by side. The layout Claim expects this number rather than reading the
   page's `flex-direction`, which would let the check ratify any band, including
   the wrong one.
-- **`SIDEBAR_FROM`** — 768, the width at which the official Sidebar and its
-  trigger are drawn. From it the page's `wideControls` join its declared names
-  and the `hit-areas` reading reaches the collapsed rail; below it the page
-  shows the old horizontal `SiteNav` instead, with no trigger to require.
+- **`SIDEBAR_FROM`** — 768, the width at which the official Sidebar's desktop
+  geometry starts. From it the `hit-areas` reading reaches the collapsed rail;
+  below it the header trigger opens the official mobile Sheet and the same
+  reading reaches the open Sheet's controls. The trigger is a shell control at
+  every width (#366), so `SHELL_CONTROLS` names it.
 - **`SHELL_SIDEBAR_WIDTH`** — 256 (16rem), the expanded official Sidebar's width
   from 768px up (#365). The `desktop-shell` Claim compares the rendered
   `site-nav` fixed container against it, the same number as `--sidebar-width`,
   written here rather than read back from the page.
 - **`SHELL_RAIL_WIDTH`** — 48 (3rem), the collapsed rail's width;
   `desktop-shell` checks it and the 208px widening of the main area.
+- **`SHELL_SHEET_WIDTH`** — 288 (18rem), the generated Sidebar's mobile Sheet
+  width; `mobile-sheet` compares the rendered `[data-mobile="true"]` box against
+  it rather than reading `--sidebar-width` back from the page.
+- **`SHELL_SHEET_TITLE`** / **`SHELL_SHEET_DESCRIPTION`** /
+  **`SHELL_SHEET_CLOSE`** — 「分类侧栏」「选择要浏览的分类。」「关闭分类侧栏」,
+  the localized accessible strings `mobile-sheet` holds the open Sheet to.
+- **`SHELL_NOTE_MARK`** / **`SHELL_NOTE_EDITOR`** / **`SHELL_NOTE_EDITOR_PATH`**
+  — 「本地运行」, the editor
+  exception 「文档在本机，插入的图片上传到本站。」 and
+  `/tools/rich-text-editor`: `mobile-sheet` expects the footer note's
+  `aria-label` to follow the page.
 - **`SHELL_CONTENT_PADDING`** — 16, the shared horizontal padding (#360): the
   header inner row and every page content wrapper carry `px-4`; the official
   Sidebar rows use the registry's own `SidebarGroup p-2` plus menu-row `p-2`
@@ -112,19 +124,19 @@ prose and routes are in `touch-target-claims.md`.
 
 `PAGES` is the eleven pages and what each must carry. Every page's `controls`
 also carries the shell's shared controls — `切换到`, the wordmark
-`马库斯的大书箱` and the six `CATEGORY_NAMES`, the shell's Category links being
-`.touch-target` controls on every route since #353. Each page's `wideControls`
-names the control drawn only from 768px up — the `切换分类侧栏` header trigger
-(#355, moved to `md` by #365); those names join the wait and `named-controls`
-only in the wide cases, below which the old horizontal `SiteNav` is measured
-instead. A page whose controls exist only after a file is dropped names its
-input in `fileInput`; a Claim that needs the page list to scroll also names
-`fileCount` (#200). `layout` asks for the cover generator's two-column check;
-`pinned` marks the Image to PDF result row; `selection`, `image`, `table`,
-`slash`, `upload`, `files` and `convertMenu` declare the states a Claim has to
-be read in. `sections` says the page is an editor that shows one panel at a
-time, so each section names its own controls and is visited (#91). A section
-declares `carriers` (selectors whose matches must carry the hit-area class) and
+`马库斯的大书箱`, the `切换分类侧栏` header trigger and the six `CATEGORY_NAMES`
+(the shell's Category links on every route since #353, the trigger at every
+width since #366). Below 768px the six links exist only while the Sheet is open,
+so the wait in `openSection` skips them at those widths and `named-controls`
+reads them through `measureMobileSheet`'s open-Sheet reading instead. A page
+whose controls exist only after a file is dropped names its input in
+`fileInput`; a Claim that needs the page list to scroll also names `fileCount`
+(#200). `layout` asks for the cover generator's two-column check; `pinned` marks
+the Image to PDF result row; `selection`, `image`, `table`, `slash`, `upload`,
+`files` and `convertMenu` declare the states a Claim has to be read in.
+`sections` says the page is an editor that shows one panel at a time, so each
+section names its own controls and is visited (#91). A section declares
+`carriers` (selectors whose matches must carry the hit-area class) and
 `presence` (`.show` — the panel that must be showing — and `.hidden` — the ones
 that must not). The page-level names still have to be there for every section:
 the shell and the tab row itself.
@@ -352,13 +364,23 @@ the file exists to prevent.
 The page's own sweep: every `.touch-target`, landed on whole pixels and read
 with `WALK`, plus the label, its own box, the page's overflow and the overlay.
 Each control also carries whether it sits in the site navigation (`nav`, the
-`named-controls` shell rule) and inside the header or navigation (`shell`, the
-collapsed rail's subject). The walk is built from `LABEL` and `WALK`; the
-landing is where a row's fractional top would otherwise make the same 44px
-control measure differently from one visit to the next (the cover tab row read
-43 one pass and 41 the next with only the scroll position different, #91). The
-page is landed by scrolling/positioning the control so its box starts on an
-integer; the walk then answers in whole pixels.
+`named-controls` shell rule) — an ancestor `[data-slot="site-nav"]` or
+`nav[aria-label="分类"]`, so the open Sheet's links count too — and inside the
+header or navigation (`shell`, the collapsed rail's subject). The walk is built
+from `LABEL` and `WALK`; the landing is where a row's fractional top would
+otherwise make the same 44px control measure differently from one visit to the
+next (the cover tab row read 43 one pass and 41 the next with only the scroll
+position different, #91). The page is landed by scrolling/positioning the
+control so its box starts on an integer; the walk then answers in whole pixels.
+
+### `MEASURE_MOBILE_SHEET`
+
+The controls inside the open mobile Sheet, read by `read` with the same
+arithmetic. The Sheet is fixed and its close control, six 44px links and shell
+note fit every narrow viewport, so this reading neither scrolls nor lands a
+control: `read` is applied to each `.touch-target` inside `[data-mobile="true"]`
+(#366). `measureMobileSheet` returns the lines as `controls`, and `hit-areas`
+prints each with the `(open sheet)` state suffix.
 
 ### `FILE_MENU`
 
@@ -749,6 +771,31 @@ wrapper left edge equals `<main>`'s left edge, its width equals
 edge plus `SHELL_CONTENT_PADDING`, and the h1's left edge equals that content
 edge, in both the expanded and collapsed sidebar states.
 
+### `MOBILE_SHEET`
+
+The mobile Sheet's rendered geometry and accessible controls, read at 360×900,
+375×667 and 390×900 by `mobile-sheet` (#366). The expression reads the
+`[data-mobile="true"]` SheetContent and its `[data-slot="sheet-overlay"]`, the
+`[data-slot="sheet-close"]` control, `[data-slot="sidebar-footer"]` and
+`[data-slot="shell-note"]`, `.site-nav-label` visibility, the six
+`[data-slot="site-nav-link"]` boxes/labels/hrefs/current, and resolves the
+Sheet's `aria-labelledby` / `aria-describedby` to the rendered title and
+description. `viewport` is `document.documentElement.clientWidth` by
+`window.innerHeight`, `overflow` is the page's horizontal overflow while the
+Sheet is open, and the Sheet and overlay carry their computed `position`. A
+missing Sheet, overlay, close control, footer, note or content returns
+`{ missing }` so the Claim prints a FAIL rather than silence. The arithmetic is
+the design module's `mobile-sheet` bullet: the Sheet is fixed at the viewport's
+left/top edge, 288px wide and viewport-tall inside the viewport with no sideways
+overflow and the trigger's `aria-expanded=true`; the overlay is fixed over the
+whole viewport; the role is `dialog`, the title and description resolve to the
+localized strings and the close control has the localized name, a box inside the
+Sheet and ends above the first Category; the six links are in declared order
+with icons, visible names, `/categories/<slug>` hrefs and boxes inside the
+Sheet, top to bottom; the footer ends at the viewport's bottom with the note on
+that bottom edge and inside the Sheet, named per route, visible with its
+sentence shown, and `SidebarContent`'s `overflow-y` is `auto`.
+
 ## Hooks and helpers
 
 ### `convertOnce(client)`
@@ -904,6 +951,23 @@ expanded reading green and change only the collapsed one, and the other header,
 shell, Category and Tool/404 injections hit both states because they are not
 scoped to the sidebar attribute. The full list is the `FALSIFY` export; the
 module's `desktop-shell` bullet summarises the 31 entries.
+
+### `measureMobileSheet(client)`
+
+The `mobile-sheet` reading and the open-Sheet `hit-areas` lines (#366). It
+presses `[data-slot="site-sidebar-trigger"]` with `clickOnce`, polls until the
+trigger reports `aria-expanded="true"` and `[data-mobile="true"]` is in the DOM,
+settles, evaluates `MOBILE_SHEET` and `MEASURE_MOBILE_SHEET`, then presses the
+Sheet's own `[data-slot="sheet-close"]` and polls until the Sheet is gone and
+`aria-expanded` is false again, settling once more and restoring the scroll
+offset recorded before it opened. It returns the geometry/accessibility reading
+plus `controls`, or `{ missing }` naming the trigger or Sheet state that did not
+arrive. `mobile-sheet` and `hit-areas` both read through it at narrow widths;
+the claims module caches the result per context (`ctx.cache`) so
+`named-controls` and `hit-areas` share one open/close pair per section, and
+`ctx.reset()` clears it with the cached expressions. The FALSIFY entries that
+hide a link, the note or the close control inside `[data-mobile="true"]` rely on
+this hook reaching the open state before the reading is taken.
 
 ### `waitForElement` / `waitForGone` / `clickOnce`
 
@@ -1296,9 +1360,10 @@ object rather than six positional arguments: `client`, `pointer`, `scheme` and
 declares nothing is held to the whole document, the strictest reading, because
 "I did not say" is not "I claim less".
 
-`wide` is `shape.width >= SIDEBAR_FROM`; `names` adds the page's `wideControls`
-only then, and the `hit-areas` judge skips a `wideControls` label at the
-narrower cases where the same button is `display:none`.
+`wide` is `shape.width >= SIDEBAR_FROM`; `names` is the page's `controls` plus
+the section's. The trigger is in `SHELL_CONTROLS` at every width (#366); `cache`
+is a per-context Map for hook results (`mobile-sheet` uses it), cleared by
+`reset` together with the readings map.
 
 ### `runClaims(scope, ctx)` and `runClaim(claim, ctx)`
 
@@ -1353,8 +1418,10 @@ page (#200).
 ### `openSection(client, page, section, shape)`
 
 Open one of a page's sections, and wait until every control the page and that
-section name is on the page — the state every Claim is measured in. From
-`SIDEBAR_FROM` up the wait also includes the page's `wideControls`.
+section name is on the page — the state every Claim is measured in. At narrow
+widths the six Category names are skipped in this wait because their links only
+exist once `measureMobileSheet` opens the Sheet; every other shell control,
+including the trigger, is waited for at every width.
 
 ### `sweep(baseUrl)`
 

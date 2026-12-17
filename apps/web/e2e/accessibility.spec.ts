@@ -90,3 +90,29 @@ for (const scheme of SCHEMES) {
     }
   });
 }
+
+for (const scheme of SCHEMES) {
+  test.describe(`the open mobile Sheet in the ${scheme} scheme`, () => {
+    test.use({ colorScheme: scheme, viewport: { width: 390, height: 900 } });
+
+    test("axe finds no violations with the Sheet open", async ({ page }) => {
+      await open(page, "/categories/convert");
+      await expect(page.locator("html")).toHaveAttribute("data-color-scheme", scheme);
+
+      await page.getByRole("button", { name: "切换分类侧栏", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "分类侧栏", exact: true })).toBeVisible();
+      await page.waitForFunction(() =>
+        document.getAnimations().every((animation) => animation.playState !== "running"),
+      );
+
+      const results = await new AxeBuilder({ page }).withTags([...TAGS]).analyze();
+      const violations = results.violations.map(
+        (violation) =>
+          `${violation.id} (${violation.impact ?? "no impact"}): ` +
+          violation.nodes.map((node) => node.target.join(" ")).join(", "),
+      );
+
+      expect(violations, `axe violations with the mobile Sheet open in ${scheme}`).toEqual([]);
+    });
+  });
+}

@@ -1,5 +1,7 @@
 import {
   BLOCK_HANDLE,
+  CATEGORY_NAMES,
+  CATEGORY_SLUGS,
   CATEGORY_CARD_GAP,
   CATEGORY_CARD_MAX,
   CATEGORY_CARD_MIN,
@@ -23,6 +25,7 @@ import {
   measureConvertMenu,
   measureDesktopShell,
   measureFileMenu,
+  measureMobileSheet,
   measureRowFit,
   measureSlashMenu,
   measureTableControl,
@@ -43,7 +46,14 @@ import {
   selectTab,
   selectTextOnce,
   SHELL_HEADER_HEIGHT,
+  SHELL_NOTE_EDITOR,
+  SHELL_NOTE_EDITOR_PATH,
+  SHELL_NOTE_MARK,
   SHELL_RAIL_WIDTH,
+  SHELL_SHEET_CLOSE,
+  SHELL_SHEET_DESCRIPTION,
+  SHELL_SHEET_TITLE,
+  SHELL_SHEET_WIDTH,
   SHELL_SIDEBAR_WIDTH,
   SHELL_CONTENT_PADDING,
   TOOL_COLUMN_WIDTH,
@@ -55,6 +65,13 @@ import {
   waitForElement,
 } from "./touch-targets.mjs";
 
+async function mobileSheetReading(ctx) {
+  if (!ctx.cache.has("mobile-sheet")) {
+    ctx.cache.set("mobile-sheet", await measureMobileSheet(ctx.client));
+  }
+  return ctx.cache.get("mobile-sheet");
+}
+
 export const CLAIMS = [
   {
     name: "named-controls",
@@ -63,7 +80,13 @@ export const CLAIMS = [
       source: "take one declared name off its control, the way #82 took 清除's class away",
     },
     per: "section",
-    read: (ctx) => ctx.read("measure", MEASURE),
+    read: async (ctx) => {
+      const measured = await ctx.read("measure", MEASURE);
+      if (!ctx.narrow) return measured;
+      const sheet = await mobileSheetReading(ctx);
+      if (sheet.missing !== undefined) return measured;
+      return { ...measured, controls: [...measured.controls, ...sheet.controls] };
+    },
     judge: (measured, ctx) =>
       ctx.names.map((name) => {
         const shellName = measured.controls.some(
@@ -362,14 +385,15 @@ export const CLAIMS = [
       if (ctx.wide) {
         extra.collapsed = await measureCollapsedRail(ctx.client);
       }
+      if (ctx.narrow) {
+        const sheet = await mobileSheetReading(ctx);
+        extra.sheet = sheet.missing !== undefined ? sheet : { controls: sheet.controls };
+      }
 
       return Object.keys(extra).length === 0 ? measured : { ...measured, ...extra };
     },
     judge: (measured, ctx) => {
-      const wideOnly = new Set(ctx.wide ? [] : (ctx.page.wideControls ?? []));
-      const lines = measured.controls
-        .filter((control) => !wideOnly.has(control.label))
-        .map(hitAreaLine);
+      const lines = measured.controls.map(hitAreaLine);
 
       if (measured.collapsed !== undefined) {
         if (measured.collapsed.missing !== undefined) {
@@ -381,6 +405,21 @@ export const CLAIMS = [
           lines.push(
             ...measured.collapsed.controls.map((control) =>
               hitAreaLine({ ...control, state: "collapsed" }),
+            ),
+          );
+        }
+      }
+
+      if (measured.sheet !== undefined) {
+        if (measured.sheet.missing !== undefined) {
+          lines.push({
+            ok: false,
+            line: `  FAIL  the open mobile Sheet's controls could not be read — ${measured.sheet.missing}`,
+          });
+        } else {
+          lines.push(
+            ...measured.sheet.controls.map((control) =>
+              hitAreaLine({ ...control, state: "open sheet" }),
             ),
           );
         }
@@ -1603,6 +1642,262 @@ export const CLAIMS = [
       return lines;
     },
   },
+  {
+    name: "mobile-sheet",
+    about:
+      "the mobile Sheet opens from the header trigger with its localized controls inside a viewport-sized box",
+    falsification: { injection: true },
+    per: "page",
+    only: (ctx) => ctx.narrow,
+    read: (ctx) => measureMobileSheet(ctx.client),
+    judge: (reading, ctx) => {
+      if (reading.missing !== undefined) {
+        return [
+          {
+            ok: false,
+            line: `  FAIL  the mobile Sheet could not be read — ${reading.missing} did not arrive`,
+          },
+        ];
+      }
+
+      const {
+        close,
+        contentOverflowY,
+        description,
+        descriptionShown,
+        footer,
+        links,
+        note,
+        overlay,
+        overflow,
+        role,
+        sheet,
+        title,
+        titleShown,
+        triggerExpanded,
+        viewport,
+      } = reading;
+      const lines = [];
+
+      const frameProblems = [];
+      if (sheet.position !== "fixed") {
+        frameProblems.push(`the Sheet is ${sheet.position} instead of fixed`);
+      }
+      if (Math.abs(sheet.left) > 1) {
+        frameProblems.push(
+          `the Sheet starts at ${Math.round(sheet.left)} instead of the viewport's left edge`,
+        );
+      }
+      if (Math.abs(sheet.top) > 1) {
+        frameProblems.push(
+          `the Sheet starts at ${Math.round(sheet.top)} instead of the viewport's top edge`,
+        );
+      }
+      if (Math.abs(sheet.width - SHELL_SHEET_WIDTH) > 1) {
+        frameProblems.push(
+          `the Sheet is ${Math.round(sheet.width)}px wide instead of ${SHELL_SHEET_WIDTH}px`,
+        );
+      }
+      if (Math.abs(sheet.height - viewport.height) > 1) {
+        frameProblems.push(
+          `the Sheet is ${Math.round(sheet.height)}px tall instead of the ${viewport.height}px viewport`,
+        );
+      }
+      if (sheet.right > viewport.width + 1) {
+        frameProblems.push(
+          `the Sheet ends at ${Math.round(sheet.right)}, past the viewport's ${viewport.width}px right edge`,
+        );
+      }
+      if (sheet.bottom > viewport.height + 1) {
+        frameProblems.push(
+          `the Sheet ends at ${Math.round(sheet.bottom)}, past the viewport's ${viewport.height}px bottom edge`,
+        );
+      }
+      if (overflow > 0) {
+        frameProblems.push(`the page scrolls sideways by ${overflow}px while the Sheet is open`);
+      }
+      if (triggerExpanded !== "true") {
+        frameProblems.push(
+          `the header trigger reports aria-expanded=${triggerExpanded} instead of true`,
+        );
+      }
+      const frameOk = frameProblems.length === 0;
+      lines.push({
+        ok: frameOk,
+        line: `  ${frameOk ? "PASS" : "FAIL"}  the header trigger opens a fixed Sheet at the viewport's left edge, ${SHELL_SHEET_WIDTH}px wide and viewport-tall, with no sideways overflow — sheet ${boxText(sheet)} top ${Math.round(sheet.top)} height ${Math.round(sheet.height)} position ${sheet.position}, trigger aria-expanded ${triggerExpanded}, viewport ${viewport.width}x${viewport.height}${frameOk ? "" : ` — ${frameProblems.join("; ")}`}`,
+      });
+
+      const overlayProblems = [];
+      if (overlay.position !== "fixed") {
+        overlayProblems.push(`the overlay is ${overlay.position} instead of fixed`);
+      }
+      if (
+        Math.abs(overlay.left) > 1 ||
+        Math.abs(overlay.top) > 1 ||
+        Math.abs(overlay.width - viewport.width) > 1 ||
+        Math.abs(overlay.height - viewport.height) > 1
+      ) {
+        overlayProblems.push(
+          `the overlay ${boxText(overlay)} position ${overlay.position} does not cover the ${viewport.width}x${viewport.height} viewport`,
+        );
+      }
+      const overlayOk = overlayProblems.length === 0;
+      lines.push({
+        ok: overlayOk,
+        line: `  ${overlayOk ? "PASS" : "FAIL"}  the Sheet overlay covers the viewport — overlay ${boxText(overlay)} position ${overlay.position}${overlayOk ? "" : ` — ${overlayProblems.join("; ")}`}`,
+      });
+
+      const accessibleProblems = [];
+      if (role !== "dialog") {
+        accessibleProblems.push(`the Sheet's role is ${role} instead of dialog`);
+      }
+      if (title !== SHELL_SHEET_TITLE) {
+        accessibleProblems.push(
+          `the Sheet's accessible title is ${JSON.stringify(title)} instead of ${JSON.stringify(SHELL_SHEET_TITLE)}`,
+        );
+      }
+      if (!titleShown) {
+        accessibleProblems.push("the Sheet's accessible title is not rendered");
+      }
+      if (description !== SHELL_SHEET_DESCRIPTION) {
+        accessibleProblems.push(
+          `the Sheet's accessible description is ${JSON.stringify(description)} instead of ${JSON.stringify(SHELL_SHEET_DESCRIPTION)}`,
+        );
+      }
+      if (!descriptionShown) {
+        accessibleProblems.push("the Sheet's accessible description is not rendered");
+      }
+      if (close.label !== SHELL_SHEET_CLOSE) {
+        accessibleProblems.push(
+          `the close control is named ${JSON.stringify(close.label)} instead of ${JSON.stringify(SHELL_SHEET_CLOSE)}`,
+        );
+      }
+      if (!close.visible) {
+        accessibleProblems.push("the close control is not rendered");
+      }
+      const accessibleOk = accessibleProblems.length === 0;
+      lines.push({
+        ok: accessibleOk,
+        line: `  ${accessibleOk ? "PASS" : "FAIL"}  the Sheet carries its localized accessible title, description and close control — title ${JSON.stringify(title)}, description ${JSON.stringify(description)}, close ${JSON.stringify(close.label)}, role ${role}${accessibleOk ? "" : ` — ${accessibleProblems.join("; ")}`}`,
+      });
+
+      const closeProblems = [];
+      if (close.width <= 0 || close.height <= 0) {
+        closeProblems.push(`the close control has no box (${close.width}x${close.height})`);
+      }
+      if (
+        close.left < sheet.left - 1 ||
+        close.right > sheet.right + 1 ||
+        close.top < sheet.top - 1 ||
+        close.bottom > sheet.bottom + 1
+      ) {
+        closeProblems.push(
+          `the close control ${boxText(close)} leaves the Sheet ${boxText(sheet)}`,
+        );
+      }
+      if (links.length > 0 && close.bottom > links[0].top + 1) {
+        closeProblems.push(
+          `the close control ends at ${Math.round(close.bottom)}, not above the first Category at ${Math.round(links[0].top)}`,
+        );
+      }
+      const closeOk = closeProblems.length === 0;
+      lines.push({
+        ok: closeOk,
+        line: `  ${closeOk ? "PASS" : "FAIL"}  the close control sits inside the Sheet above the Categories — close ${boxText(close)}${closeOk ? "" : ` — ${closeProblems.join("; ")}`}`,
+      });
+
+      const linkProblems = [];
+      if (links.length !== CATEGORY_NAMES.length) {
+        linkProblems.push(
+          `the Sheet lists ${links.length} Category links instead of ${CATEGORY_NAMES.length}`,
+        );
+      }
+      links.forEach((link, index) => {
+        const name = CATEGORY_NAMES[index];
+        const href = `/categories/${CATEGORY_SLUGS[index]}`;
+        if (link.label !== name) {
+          linkProblems.push(
+            `Category link ${index + 1} is named ${JSON.stringify(link.label)} instead of ${JSON.stringify(name)}`,
+          );
+        }
+        if (link.href !== href) {
+          linkProblems.push(`Category link ${index + 1} points at ${link.href} instead of ${href}`);
+        }
+        if (!link.icon) {
+          linkProblems.push(`Category link ${index + 1} has no icon`);
+        }
+        if (!link.labelShown) {
+          linkProblems.push(`Category link ${index + 1}'s name is not visible`);
+        }
+        if (
+          link.left < sheet.left - 1 ||
+          link.right > sheet.right + 1 ||
+          link.top < sheet.top - 1 ||
+          link.bottom > viewport.height + 1
+        ) {
+          linkProblems.push(
+            `Category link ${index + 1} ${boxText(link)} leaves the Sheet ${boxText(sheet)}`,
+          );
+        }
+        if (index > 0 && link.top <= links[index - 1].top) {
+          linkProblems.push(`Category link ${index + 1} is not below Category link ${index}`);
+        }
+      });
+      const linksOk = linkProblems.length === 0;
+      const linkSummary = links
+        .map((link) => `${link.label}${link.current === null ? "" : ` [${link.current}]`}`)
+        .join(", ");
+      lines.push({
+        ok: linksOk,
+        line: `  ${linksOk ? "PASS" : "FAIL"}  the Sheet lists the six Category links in declared order with icons and visible names — ${linkSummary}${linksOk ? "" : ` — ${linkProblems.join("; ")}`}`,
+      });
+
+      const expectedNote =
+        ctx.page.path === SHELL_NOTE_EDITOR_PATH ? SHELL_NOTE_EDITOR : SHELL_NOTE_MARK;
+      const footerProblems = [];
+      if (Math.abs(footer.bottom - viewport.height) > 1) {
+        footerProblems.push(
+          `the Sheet footer ends at ${Math.round(footer.bottom)} instead of the viewport's ${viewport.height}px bottom`,
+        );
+      }
+      if (Math.abs(note.bottom - footer.bottom) > 1) {
+        footerProblems.push(
+          `the shell note ends at ${Math.round(note.bottom)} instead of the Sheet footer's ${Math.round(footer.bottom)} bottom`,
+        );
+      }
+      if (
+        note.left < sheet.left - 1 ||
+        note.right > sheet.right + 1 ||
+        note.top < sheet.top - 1 ||
+        note.bottom > viewport.height + 1
+      ) {
+        footerProblems.push(`the shell note ${boxText(note)} leaves the Sheet ${boxText(sheet)}`);
+      }
+      if (note.label !== expectedNote) {
+        footerProblems.push(
+          `the shell note is named ${JSON.stringify(note.label)} instead of ${JSON.stringify(expectedNote)}`,
+        );
+      }
+      if (!note.visible) {
+        footerProblems.push("the shell note is not rendered");
+      }
+      if (!note.labelShown) {
+        footerProblems.push("the shell note's sentence is not visible");
+      }
+      if (contentOverflowY !== "auto") {
+        footerProblems.push(
+          `the Category content's overflow-y is ${contentOverflowY} instead of auto`,
+        );
+      }
+      const footerOk = footerProblems.length === 0;
+      lines.push({
+        ok: footerOk,
+        line: `  ${footerOk ? "PASS" : "FAIL"}  the shell note sits in the Sheet footer at the viewport's bottom and the Category content scrolls — content overflow-y ${contentOverflowY}, footer ends at ${Math.round(footer.bottom)}, note ${boxText(note)} named ${JSON.stringify(note.label)}${footerOk ? "" : ` — ${footerProblems.join("; ")}`}`,
+      });
+
+      return lines;
+    },
+  },
 ];
 
 export const FALSIFY = [
@@ -2129,6 +2424,132 @@ export const FALSIFY = [
     note: "the shell note's hit area: display: none leaves the footer note with no box, so its hit-area line goes red while the rest of the wide shell stays green",
     property: "display",
     selector: '[data-slot="shell-note"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 360 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the mobile Sheet's width: the unlayered 200px rule overrides the generated 18rem width, so the Sheet reads 200px instead of 288px while its left edge, viewport height and footer stay in place",
+    property: "width",
+    selector: '[data-mobile="true"]',
+    value: "200px",
+  },
+  {
+    case: { height: 900, width: 360 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the mobile Sheet's left edge: left: 24px moves the fixed Sheet off the viewport's left edge while its width and height still hold",
+    property: "left",
+    selector: '[data-mobile="true"]',
+    value: "24px",
+  },
+  {
+    case: { height: 900, width: 360 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the mobile Sheet's position: position: static puts the fixed Sheet back in flow, so its top no longer meets the viewport's top edge",
+    property: "position",
+    selector: '[data-mobile="true"]',
+    value: "static",
+  },
+  {
+    case: { height: 900, width: 360 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the mobile Sheet's localized accessible title: display: none removes the SheetTitle from the rendered tree, so the accessible-title line goes red although the text node that aria-labelledby points at still reads the same",
+    property: "display",
+    selector: '[data-mobile="true"] [data-slot="sheet-title"]',
+    value: "none",
+  },
+  {
+    case: { height: 667, width: 375 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the mobile Sheet's full viewport height: height: 500px makes the Sheet end at 500 instead of the 900px viewport's bottom and lifts the footer with it, so both the frame and footer lines go red",
+    property: "height",
+    selector: '[data-mobile="true"]',
+    value: "500px",
+  },
+  {
+    case: { height: 667, width: 375 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the Sheet overlay's viewport coverage: width: 100px stops the fixed overlay at 100px while the Sheet itself stays 288px, so only the overlay line goes red",
+    property: "width",
+    selector: '[data-slot="sheet-overlay"]',
+    value: "100px",
+  },
+  {
+    case: { height: 667, width: 375 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the six Category links: display: none leaves the six links in the DOM but hidden, so their names are no longer visible and their boxes fall out of the Sheet — the link line goes red while the count and order remain six",
+    property: "display",
+    selector: '[data-mobile="true"] [data-slot="site-nav-link"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 390 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the shell note at the footer's bottom: a 40px bottom margin lifts the note above the footer's bottom edge, so the footer line goes red while the frame, overlay and Category lines stay green",
+    property: "margin-bottom",
+    selector: '[data-mobile="true"] [data-slot="shell-note"]',
+    value: "40px",
+  },
+  {
+    case: { height: 900, width: 390 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the mobile Sheet's readable labels: display: none on the site-nav-label spans hides the visible names the way a collapsed desktop rail would, so the Category link line goes red even though the aria-labels and aria-current markers remain",
+    property: "display",
+    selector: '[data-mobile="true"] .site-nav-label',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 390 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the Sheet's close control: display: none leaves the control with no rendered box, so the accessible-control line and the close-placement line go red while the rest of the Sheet stays green",
+    property: "display",
+    selector: '[data-mobile="true"] [data-slot="sheet-close"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 390 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the Sheet content's scrolling: overflow: hidden takes the Category content out of its own scroll, so the content's overflow-y is no longer auto and the footer line goes red",
+    property: "overflow",
+    selector: '[data-mobile="true"] [data-slot="sidebar-content"]',
+    value: "hidden",
+  },
+  {
+    case: { height: 900, width: 360 },
+    claim: "hit-areas",
+    page: "category-convert",
+    note: "the open mobile Sheet's Category links: display: none leaves the six .touch-target links in the reading with no box, so their open-sheet hit-area lines go red while the resting page controls stay green",
+    property: "display",
+    selector: '[data-mobile="true"] [data-slot="site-nav-link"]',
+    value: "none",
+  },
+  {
+    case: { height: 667, width: 375 },
+    claim: "hit-areas",
+    page: "category-convert",
+    note: "the open mobile Sheet's shell note: display: none leaves the footer note with no box, so its open-sheet hit-area line goes red while the resting controls stay green",
+    property: "display",
+    selector: '[data-mobile="true"] [data-slot="shell-note"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 390 },
+    claim: "hit-areas",
+    page: "category-convert",
+    note: "the open mobile Sheet's close control: display: none leaves the close button with no box, so its open-sheet hit-area line goes red while the close is still clickable to restore the page",
+    property: "display",
+    selector: '[data-mobile="true"] [data-slot="sheet-close"]',
     value: "none",
   },
 ];

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -121,6 +122,9 @@ function Sidebar({
   variant = "sidebar",
   collapsible = "offcanvas",
   mobile = true,
+  mobileTitle = "分类侧栏",
+  mobileDescription = "选择要浏览的分类。",
+  mobileCloseLabel = "关闭分类侧栏",
   className,
   children,
   ...props
@@ -129,6 +133,9 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
   mobile?: boolean;
+  mobileTitle?: string;
+  mobileDescription?: string;
+  mobileCloseLabel?: string;
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
@@ -154,17 +161,28 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground"
           style={{
             "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
           }}
           side={side}
+          showCloseButton={false}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+            <SheetTitle>{mobileTitle}</SheetTitle>
+            <SheetDescription>{mobileDescription}</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
+          <div className="flex h-full w-full flex-col">
+            <div className="flex shrink-0 justify-end p-2">
+              <SheetClose
+                aria-label={mobileCloseLabel}
+                className="touch-target inline-flex size-7 items-center justify-center rounded-sm text-sidebar-foreground hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-hidden"
+              >
+                <span aria-hidden className="icon icon-[ph--x-bold] size-4" />
+              </SheetClose>
+            </div>
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     );

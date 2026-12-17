@@ -12,7 +12,7 @@ import { siteName } from "@/lib/site";
  * as one link home, and the scheme switch. It does not stick and stays under the 80px ceiling
  * (`apps/web/docs/design/components.md`).
  */
-export function SiteHeader({ showTrigger }: { showTrigger: boolean }) {
+export function SiteHeader() {
   return (
     <header className="border-b border-b-border" data-slot="site-header">
       <div
@@ -21,7 +21,7 @@ export function SiteHeader({ showTrigger }: { showTrigger: boolean }) {
       >
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            {showTrigger ? <SiteSidebarTrigger /> : null}
+            <SiteSidebarTrigger />
             <Link
               className="touch-target flex items-center gap-2 text-foreground no-underline"
               href="/"

@@ -14,12 +14,14 @@ The seven names every page carries whatever it shows: `page-shell`, `site-main`,
 They are the shell the layout draws around a page. `site-header-inner` is the
 header's inner column, which follows the shell width; `site-nav` is the one
 navigation the layout draws, read as the official Sidebar's fixed container from
-768px (its `data-slot` overridden by the caller) and as the narrow bar below 768
-(#365); `site-nav-link` is each of its six Category entries, anchored so the
-active entry's `aria-current` and computed selected treatment enter the reading;
-and `shell-note` is the shell note paragraph inside the sidebar footer (#356,
-`SidebarFooter` from #365), hidden below 768 but still matched in every view
-state by the hidden copy inside the narrow bar.
+768px (its `data-slot` overridden by the caller) (#365); below 768 (#366) the
+official Sidebar's mobile Sheet is closed in the default view, so `site-nav`,
+`site-nav-link` and `shell-note` no longer match at those widths — the anchor
+declaration and the recapture of that state are #367. `site-nav-link` is each of
+the six Category entries, anchored so the active entry's `aria-current` and
+computed selected treatment enter the reading; and `shell-note` is the shell
+note paragraph inside the sidebar footer (#356, `SidebarFooter` from #365),
+rendered only inside the desktop sidebar and the open mobile Sheet since #366.
 
 ### `PAGES`
 

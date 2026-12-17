@@ -19,10 +19,10 @@ const DEFAULT_ICON = "icon-[ph--shield-check-bold]";
 
 const EDITOR_ICON = "icon-[ph--cloud-arrow-up-bold]";
 
-export function ShellNote({ touchTarget = true }: { touchTarget?: boolean } = {}) {
+export function ShellNote() {
   const pathname = usePathname();
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
+  const { isMobile, state } = useSidebar();
+  const collapsed = state === "collapsed" && !isMobile;
   const editor = pathname === EDITOR_PATH;
   const sentence = editor ? EDITOR_SENTENCE : DEFAULT_SENTENCE;
   const icon = editor ? EDITOR_ICON : DEFAULT_ICON;
@@ -30,7 +30,7 @@ export function ShellNote({ touchTarget = true }: { touchTarget?: boolean } = {}
   return (
     <p
       aria-label={sentence}
-      className={`${touchTarget ? "touch-target " : ""}shrink-0 border-t border-t-border bg-background px-3 py-4 text-xs leading-[1.4] text-muted-foreground group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:text-center`}
+      className="touch-target shrink-0 border-t border-t-border bg-background px-3 py-4 text-xs leading-[1.4] text-muted-foreground group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:text-center"
       data-slot="shell-note"
       role="note"
       title={collapsed ? sentence : undefined}

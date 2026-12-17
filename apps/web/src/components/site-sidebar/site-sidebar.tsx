@@ -18,23 +18,29 @@ import {
 import { activeCategory } from "@/lib/active-category";
 import { categories, categoryPath } from "@/tools/categories";
 
+const MOBILE_TITLE = "分类侧栏";
+const MOBILE_DESCRIPTION = "选择要浏览的分类。";
+const MOBILE_CLOSE = "关闭分类侧栏";
+
 /**
- * The desktop Category sidebar: the official Sidebar in icon-collapsible mode, with the
+ * The Category sidebar: the official Sidebar in its desktop and mobile forms, with the
  * active Category marked `aria-current="page"`
  * (`apps/web/docs/design/components.md`).
  */
 export function SiteSidebar() {
   const pathname = usePathname();
   const current = activeCategory(pathname);
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
+  const { isMobile, setOpenMobile, state } = useSidebar();
+  const collapsed = state === "collapsed" && !isMobile;
 
   return (
     <Sidebar
       className="border-sidebar-border"
       collapsible="icon"
       data-slot="site-nav"
-      mobile={false}
+      mobileCloseLabel={MOBILE_CLOSE}
+      mobileDescription={MOBILE_DESCRIPTION}
+      mobileTitle={MOBILE_TITLE}
     >
       <SidebarContent className="py-4">
         <nav aria-label="分类">
@@ -53,6 +59,9 @@ export function SiteSidebar() {
                         aria-current={current === category.slug ? "page" : undefined}
                         aria-label={category.title}
                         href={categoryPath(category.slug)}
+                        onClick={() => {
+                          if (isMobile) setOpenMobile(false);
+                        }}
                         title={collapsed ? category.title : undefined}
                       >
                         <span aria-hidden className={`icon ${category.icon}`} />

@@ -232,12 +232,15 @@ input[type="range"].touch-target::after {
 @media (prefers-reduced-motion: reduce) {
   [data-slot="popover-content"],
   [data-slot="alert-dialog-content"],
-  [data-slot="alert-dialog-overlay"] {
+  [data-slot="alert-dialog-overlay"],
+  [data-slot="sheet-overlay"],
+  [data-slot="sidebar"][data-mobile="true"] {
     animation: none;
   }
 
   [data-slot="sidebar-gap"],
   [data-slot="site-nav"],
+  [data-slot="sidebar"][data-mobile="true"],
   [data-sidebar="menu-button"] {
     transition: none;
   }

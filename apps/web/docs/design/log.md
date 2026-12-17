@@ -1443,3 +1443,33 @@ PASS）。**关键读数**：768×900 分类页展开侧栏 0..256（256px）、
 锚点改由官方固定容器与菜单行承载，360/390 的旧横栏与 hidden 注记副本仍在。**文档**：layout、components、instruments、checklist、motion、ADR-0025 的 2026-12-17 修正段、instrument
 skill 的 `touch-targets`/`touch-target-claims`/`ui-fingerprint`
 参考与工具 README/rules 已改；README 截图与指纹基线留给 #367。
+
+**#366 的验证（官方 Sidebar 的移动 Sheet；2026-12-17；spec
+#363）**：**产品面**：768px 以下删掉横向
+`SiteNav`，页头触发「切换分类侧栏」打开官方 Sidebar 的移动 Sheet（288px、贴视口左缘、占满高）：本地化可访问标题「分类侧栏」、说明「选择要浏览的分类。」与关闭控件「关闭分类侧栏」（顶部 44px 行），六条分类按声明顺序带图标、名字与
+`aria-current`，桌面存 `collapsed` 也不隐藏移动标签；选中先
+`setOpenMobile(false)` 再导航；关闭控件、Escape、遮罩都能关；外壳注记在 Sheet 的
+`SidebarFooter` 底部，默认与编辑器例外句都可读；`openMobile`
+是内存态，开关 Sheet 不改 `toolbox-sidebar` 或 `<html data-sidebar>`，没有
+`sidebar_state` cookie、没有 `Ctrl/Cmd+B`；触发在桌面/移动都用
+`aria-expanded`（移动跟 `openMobile`），`SiteSidebarTrigger`
+每个宽度都渲染；reduce 下 Sheet 与遮罩动画关掉。**检查**：`pnpm gate --full`
+**17 步全绿**（Vitest **744 passed / 78 文件**、build、Playwright **255
+passed**；其中 mobile site-shell 28 条（360/375/390 各九条加 390 的 active
+12 页面）与 axe open-Sheet light/dark 两条）。**量具**：同一生产构建上
+`touch-targets` **ALL PASS**（12888 行，exit 0），`--falsify` **ALL
+FALSIFIED**（525 行，exit 0）；新增 `mobile-sheet` Claim 每页读 6 行，十一条
+`mobile-sheet` 注入与三条 `hit-areas` open-sheet 注入全部 before PASS → after
+RED → restored
+PASS（360 的 width/left/position/title、375×667 的 height/overlay/links、390 的 note/label/close/overflow；open-sheet
+hit-areas 读 360 links、375 note、390 close）；`hit-areas` 在窄屏按
+`measureMobileSheet`
+读 8 个 open-sheet 控件（关闭 28×28→43×43、六条链接 271×44→241×43、注记 287×50→241×49
+at 360）。**读数**：360×900 Sheet 0..288（288px）top 0 height 900，overlay
+0..360 fixed，close 251..279，footer/note bottom 900，content overflow-y
+auto；375×667 height 667、footer/note bottom 667；390×900 height
+900。**文档**：layout、components、instruments、checklist、motion、copy，ADR-0025 的 2026-12-17
+#366 修正段，instrument skill 的
+`touch-targets`/`touch-target-claims`/`ui-fingerprint` 参考已改；旧 `SiteNav`
+组件删除；README 截图与指纹基线仍归 #367（#366 后窄屏默认没有 `site-nav`
+锚点，重抓与锚点表归 #367）。

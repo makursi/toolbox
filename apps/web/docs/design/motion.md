@@ -23,4 +23,7 @@
   `globals.css` 对 `[data-slot="sidebar-gap"]`、`[data-slot="site-nav"]` 与
   `[data-sidebar="menu-button"]` 写 `transition: none`，所以收起/展开与首屏前的
   `data-sidebar` 状态不会在要求少动效的访客眼里滑动；`SidebarProvider` 不再注册
-  `Ctrl/Cmd+B`，移动 Sheet 的动效留给 #366 按同一条规则处理。
+  `Ctrl/Cmd+B`。**移动 Sheet 的入场、退场与遮罩淡入也按同一条规则关掉**（#366）：
+  `globals.css` 在 reduce 下对 `[data-slot="sheet-overlay"]` 与
+  `[data-slot="sidebar"][data-mobile="true"]` 写 `animation: none`，后者还写
+  `transition: none`，所以官方 Sheet 自带的 slide/fade 不会在要求少动效的访客眼里播放。
