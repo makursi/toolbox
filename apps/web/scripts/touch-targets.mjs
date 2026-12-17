@@ -26,7 +26,7 @@ const CASES = [
 
 const NARROW_BELOW = 768;
 
-const SIDEBAR_FROM = 1280;
+const SIDEBAR_FROM = 768;
 
 const POINTERS = [
   { label: "", touch: false },
@@ -60,11 +60,13 @@ const SHELL_CONTROLS = ["切换到", SITE_NAME, ...CATEGORY_NAMES];
 
 const SIDEBAR_TOGGLE = "切换分类侧栏";
 
-const SHELL_SIDEBAR_WIDTH = 250;
+const SHELL_SIDEBAR_WIDTH = 256;
 
-const SHELL_RAIL_WIDTH = 64;
+const SHELL_RAIL_WIDTH = 48;
 
 const SHELL_CONTENT_PADDING = 16;
+
+const SHELL_HEADER_HEIGHT = 61;
 
 const TOOL_COLUMN_WIDTH = 960;
 
@@ -1015,6 +1017,8 @@ const READING_MEASURE = (reading) => {
   };
   const column = document.querySelector(${JSON.stringify(reading.column)});
   if (column === null) return JSON.stringify({ missing: "the content column" });
+  const main = document.querySelector('[data-slot="site-main"]');
+  if (main === null) return JSON.stringify({ missing: "the main area" });
   const card = document.querySelector(${JSON.stringify(reading.card)});
   if (card === null) return JSON.stringify({ missing: "the canvas card" });
   const editable = card.querySelector(${JSON.stringify(reading.editable)});
@@ -1023,7 +1027,7 @@ const READING_MEASURE = (reading) => {
     card: box(card),
     column: box(column),
     editable: { width: Math.round(editable.getBoundingClientRect().width * 100) / 100 },
-    layout: document.documentElement.clientWidth,
+    layout: Math.round(main.getBoundingClientRect().width * 100) / 100,
   });
 })()`;
   assertNoDanglingInterpolation("READING_MEASURE", expression);
@@ -1109,13 +1113,20 @@ const DESKTOP_SHELL = `(() => {
   if (inner === null) return JSON.stringify({ missing: "the header inner row" });
   const brand = inner.querySelector('a[href="/"]');
   if (brand === null) return JSON.stringify({ missing: "the wordmark link" });
-  const toggle = inner.querySelector('button');
-  if (toggle === null) return JSON.stringify({ missing: "the colour-scheme switch" });
+  const trigger = inner.querySelector('[data-slot="site-sidebar-trigger"]');
+  if (trigger === null) return JSON.stringify({ missing: "the sidebar trigger" });
+  const themeToggle = inner.querySelector('[data-slot="theme-toggle"]');
+  if (themeToggle === null) return JSON.stringify({ missing: "the colour-scheme switch" });
   const nav = document.querySelector('[data-slot="site-nav"]');
   if (nav === null) return JSON.stringify({ missing: "the site navigation" });
+  const gap = document.querySelector('[data-slot="sidebar-gap"]');
+  if (gap === null) return JSON.stringify({ missing: "the sidebar gap" });
+  const footer = document.querySelector('[data-slot="sidebar-footer"]');
+  if (footer === null) return JSON.stringify({ missing: "the sidebar footer" });
+  const content = document.querySelector('[data-slot="sidebar-content"]');
+  if (content === null) return JSON.stringify({ missing: "the sidebar content" });
   const main = document.querySelector('[data-slot="site-main"]');
   if (main === null) return JSON.stringify({ missing: "the main area" });
-  const list = nav.querySelector('nav[aria-label="分类"]');
   const note = document.querySelector('[data-slot="shell-note"]');
   const categoryPage = document.querySelector('[data-slot="category-page"]');
   let category = null;
@@ -1152,16 +1163,19 @@ const DESKTOP_SHELL = `(() => {
     brand: box(brand),
     category,
     column,
+    contentOverflowY: getComputedStyle(content).overflowY,
+    footer: box(footer),
+    gap: box(gap),
     header: { ...box(header), position: getComputedStyle(header).position },
     inner: box(inner),
     main: box(main),
     nav: {
       ...box(nav),
-      listOverflowY: list === null ? null : getComputedStyle(list).overflowY,
       position: getComputedStyle(nav).position,
     },
-    note: note === null ? null : { ...box(note), position: getComputedStyle(note).position },
-    toggle: box(toggle),
+    note: note === null ? null : box(note),
+    themeToggle: box(themeToggle),
+    trigger: box(trigger),
     viewport: { height: window.innerHeight, width: document.documentElement.clientWidth },
   });
 })()`;
@@ -1487,7 +1501,7 @@ async function reachSidebarState(client, state) {
   const current = await client.evaluate("document.documentElement.dataset.sidebar");
   if (current === state) return true;
 
-  if ((await clickOnce(client, '[data-slot="site-nav"] button')) !== true) return false;
+  if ((await clickOnce(client, '[data-slot="site-sidebar-trigger"]')) !== true) return false;
 
   for (let attempt = 0; attempt < 40; attempt++) {
     const next = await client.evaluate("document.documentElement.dataset.sidebar");
@@ -2814,6 +2828,7 @@ export {
   selectTab,
   selectTextOnce,
   SHELL_RAIL_WIDTH,
+  SHELL_HEADER_HEIGHT,
   SHELL_SIDEBAR_WIDTH,
   SHELL_CONTENT_PADDING,
   TOOL_COLUMN_WIDTH,

@@ -13,11 +13,13 @@ The seven names every page carries whatever it shows: `page-shell`, `site-main`,
 `site-header`, `site-header-inner`, `site-nav`, `site-nav-link`, `shell-note`.
 They are the shell the layout draws around a page. `site-header-inner` is the
 header's inner column, which follows the shell width; `site-nav` is the one
-sidebar the layout draws, read as the wide sidebar at 1280 and as the bar at
-1024; `site-nav-link` is each of its six Category entries, anchored so the
+navigation the layout draws, read as the official Sidebar's fixed container from
+768px (its `data-slot` overridden by the caller) and as the narrow bar below 768
+(#365); `site-nav-link` is each of its six Category entries, anchored so the
 active entry's `aria-current` and computed selected treatment enter the reading;
-and `shell-note` is the shell note paragraph inside that sidebar (#356), hidden
-below 1280 but still matched in every view state.
+and `shell-note` is the shell note paragraph inside the sidebar footer (#356,
+`SidebarFooter` from #365), hidden below 768 but still matched in every view
+state by the hidden copy inside the narrow bar.
 
 ### `PAGES`
 

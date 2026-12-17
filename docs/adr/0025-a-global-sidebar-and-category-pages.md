@@ -26,6 +26,22 @@
 > contents, collapse behaviour, shell note, footer removal and all other
 > decisions above stand.
 
+> **Amendment (2026-12-17, #365):** the desktop geometry in the 2026-12-16
+> amendment above is replaced by the
+> **`shadcn Sidebar replaces the hand-drawn sidebar`** tree in
+> [`docs/agents/design-notes.md`](../agents/design-notes.md) (2026-12-17) and
+> spec [#363](https://github.com/makursi/toolbox/issues/363). From 768px the
+> official Radix Sidebar is fixed at the viewport's left edge for the full
+> viewport height, 16rem expanded and 3rem collapsed; the header sits in the
+> main/inset column with a site Button trigger at its left, the shell note is in
+> the official `SidebarFooter`, and the existing `toolbox-sidebar` localStorage
+> state and pre-paint `data-sidebar` attribute drive the provider
+> (`apps/web/docs/design/layout.md`). Below 768px the old horizontal Category
+> bar stays until #366 adds the mobile Sheet. The 1280px breakpoint, full-width
+> header and 250px/64px widths are retired; the Category and Tool content rules
+> moved to 768px. The Category model and routes, sidebar contents, shell note
+> copy, footer removal and all other decisions above stand.
+
 Today the homepage is one grid of every Tool. A visitor who wants another Tool
 goes back to that grid — by the wordmark or by the Tool page's `返回首页` row —
 and opens the next one. The owner asked for a shell built around a collapsible

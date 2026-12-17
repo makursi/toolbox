@@ -1410,3 +1410,36 @@ shell 设计树与 spec #358。**文档**：Instrument 的 `desktop-shell` `abou
 收成一句 `the desktop shell's geometry at 1280px and up`，判官抽出
 `forEachState`/`frameProblems` 去重，`FALSIFY`
 增补如上并同步 instruments 与两份 reference 的条目/计数；七档宽度写回 layout、instruments、工具 README 与 rules、qa-checklist、checklist。
+
+**#365 的验证（官方 shadcn Sidebar 的桌面外壳；2026-12-17；spec
+#363）**：**产品面**：768px 起每一页用 `SidebarProvider` + `Sidebar`
+（`collapsible="icon"`，`mobile={false}` 直到 #366）+
+`SidebarInset`：侧栏固定视口左缘、900 高，展开 16rem（256px）/收起 3rem（48px）；页头在
+`<main>`（`SidebarInset`，`data-slot="site-main"`）第一行，61px、不吸顶，左端是站点 Button 的「切换分类侧栏」（`aria-expanded`、`sidebar-simple`）再 wordmark，右端是配色开关；六条分类用官方
+`SidebarMenuButton`（`aria-current="page"`、44px `.touch-target`、收起时
+`title`/`aria-label`），外壳注记在官方 `SidebarFooter` 且带
+`.touch-target`；状态仍由 `toolbox-sidebar` + 首屏前 `data-sidebar` 驱动
+`SidebarProvider` 的受控 `open`，不写 `sidebar_state` cookie、无
+`Ctrl/Cmd+B`；768px以下是旧的横向
+`SiteNav`，不打开移动 Sheet；1280px 断点、250px/64px 宽度、全宽页头与 `xl:`
+内容规则随 `md:` 退场。**检查**：`pnpm gate --full` **17 步全绿**
+（fmt:check、docs 与所有 falsify、lint、typecheck、Vitest **744 passed /
+78 文件**、build、Playwright **227 passed**）；独立生产构建上 `touch-targets`
+**ALL PASS** （11693 行，exit 0，`CDP_PORT=9365`），`--falsify` **ALL
+FALSIFIED**（492 行，exit 0；其中 `desktop-shell` **31 条注入** + 768×900 两条
+`hit-areas` 注入，全部before PASS → after RED → restored
+PASS）。**关键读数**：768×900 分类页展开侧栏 0..256（256px）、main
+256..768（512px），收起导轨 48px、main
+48..768（720px，宽出 208px）；1024/1280/1440 同构（布局宽分别为 1024/1280/1440，工具页有 15px 滚动条时 main 为 753/1009/1425），侧栏始终 0..256、高 900、`position: fixed`，注记底边 900；页头/内层与 main 同缘、高 61、触发在左内容缘，配色开关在右内容缘（1440 为 1409）；分类卡网格 768 展开 480px 一列 / 收起 688px 一列，1280 展开 992px 两列每卡 488px，1440 展开 1152px 两列每卡 560px；工具页/404 列宽
+`min(960, main 宽)`（768/1024 有滚动条时 497/753，1280/1440 为 960）。**量具的连带修复**：`reading-measure`
+的 `layout` 改读 `<main>`
+的宽并把五条证伪从 1024 搬到 1280（1024 的主区域已只有 753）；菜单行收起态以
+`group-data-[collapsible=icon]:overflow-visible` 让 44px 遮罩不被官方
+`overflow-hidden` 裁成 31×43；`reachSidebarState` 按页头的
+`[data-slot="site-sidebar-trigger"]`。**本地指纹（不是门禁）**：新构建的
+`fingerprint capture` exit
+0、无「锚点命中 0」；本票**不重设基线**（#367 重设并记录差异），有意变化是全部页面 768–1440 的官方 Sidebar 外壳、页头移入
+`<main>`、`site-nav`/`site-nav-link`
+锚点改由官方固定容器与菜单行承载，360/390 的旧横栏与 hidden 注记副本仍在。**文档**：layout、components、instruments、checklist、motion、ADR-0025 的 2026-12-17 修正段、instrument
+skill 的 `touch-targets`/`touch-target-claims`/`ui-fingerprint`
+参考与工具 README/rules 已改；README 截图与指纹基线留给 #367。

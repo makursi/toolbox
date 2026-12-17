@@ -37,7 +37,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
   return (
     <div
-      className="mx-auto w-full max-w-[960px] px-4 py-12 sm:py-24 xl:max-w-none"
+      className="mx-auto w-full max-w-[960px] px-4 py-12 sm:py-24 md:max-w-none"
       data-slot="category-page"
     >
       <div className="flex flex-col gap-10 sm:gap-14">
@@ -51,7 +51,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               这个分类还没有工具。
             </p>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(480px,1fr))]">
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(480px,1fr))]">
               {tools.map((tool) => (
                 <ToolCard key={tool.slug} tool={tool} />
               ))}

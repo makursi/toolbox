@@ -18,37 +18,40 @@ prose and routes are in `touch-target-claims.md`.
   1024×900, 1280×900, 1440×900. 900 used to be the only height because only
   width was measured; the short screen's defect (the cover preview eating half
   the viewport) is invisible at 900. 375×667 is the owner's own iPhone SE, a
-  width and a height that were never in the table before. 1280×900 is #353's:
-  the wide Category sidebar is drawn only from 1280px up, so this is the first
-  case that sees it. 1440×900 is #359's: the second wide case, so the
-  full-viewport desktop shell is read at both wide widths.
+  width and a height that were never in the table before. 1280×900 is #353's and
+  1440×900 is #359's two wide cases; #365 moved the desktop shell's start to
+  768px, so the 768, 1024, 1280 and 1440 cases all read the official Sidebar.
 - **`NARROW_BELOW`** — 768, the site's own `sm` (Mantine's `sm` is 48em,
   Tailwind's `md` is 48rem — the same 768). Below it a Tool page keeps its
   one-column layout; at or above it the cover generator's editor and canvas sit
   side by side. The layout Claim expects this number rather than reading the
   page's `flex-direction`, which would let the check ratify any band, including
   the wrong one.
-- **`SIDEBAR_FROM`** — 1280, the width at which the wide sidebar's collapse
-  toggle is drawn. From it the page's `wideControls` join its declared names and
-  the `hit-areas` reading reaches the collapsed rail; below it the toggle is
-  `display:none`, so its declaration is not required and the reading does not
-  count the hidden button.
-- **`SHELL_SIDEBAR_WIDTH`** — 250, the expanded wide sidebar's width from 1280px
-  up (#359). The `desktop-shell` Claim compares the rendered `site-nav` box
-  against it; the same number is the `xl:w-[250px]` class's value, written here
-  rather than read back from the page.
-- **`SHELL_RAIL_WIDTH`** — 64, the collapsed rail's width; `desktop-shell`
-  checks it and the 186px widening of the main area.
+- **`SIDEBAR_FROM`** — 768, the width at which the official Sidebar and its
+  trigger are drawn. From it the page's `wideControls` join its declared names
+  and the `hit-areas` reading reaches the collapsed rail; below it the page
+  shows the old horizontal `SiteNav` instead, with no trigger to require.
+- **`SHELL_SIDEBAR_WIDTH`** — 256 (16rem), the expanded official Sidebar's width
+  from 768px up (#365). The `desktop-shell` Claim compares the rendered
+  `site-nav` fixed container against it, the same number as `--sidebar-width`,
+  written here rather than read back from the page.
+- **`SHELL_RAIL_WIDTH`** — 48 (3rem), the collapsed rail's width;
+  `desktop-shell` checks it and the 208px widening of the main area.
 - **`SHELL_CONTENT_PADDING`** — 16, the shared horizontal padding (#360): the
-  header inner row and every page content wrapper carry `px-4`, and from 1280px
-  the wide sidebar entries add `xl:px-4`. `desktop-shell` holds a Category
-  page's content edges to `<main>`'s edges inset by this number instead of
-  reading the page's padding back, and holds a Tool page's or the 404's content
-  box to `<main>`'s left edge inset by it.
-- **`TOOL_COLUMN_WIDTH`** — 960, the width a Tool page's and the 404's content
-  column keeps from 1280px up (#361). `desktop-shell` compares each rendered
-  wrapper's width against it so a centred, narrowed or stretched column goes
-  red; the value is written here rather than read off the `max-w-[960px]` class.
+  header inner row and every page content wrapper carry `px-4`; the official
+  Sidebar rows use the registry's own `SidebarGroup p-2` plus menu-row `p-2`
+  instead (#365). `desktop-shell` holds a Category page's content edges to
+  `<main>`'s edges inset by this number instead of reading the page's padding
+  back, and holds a Tool page's or the 404's content box to `<main>`'s left edge
+  inset by it.
+- **`SHELL_HEADER_HEIGHT`** — 61, the site header's measured height (#365):
+  `desktop-shell` holds the header box to it in both sidebar states, so a grown
+  header row goes red.
+- **`TOOL_COLUMN_WIDTH`** — 960, the maximum width of a Tool page's and the
+  404's content column from 768px up (#361, moved to `md` by #365).
+  `desktop-shell` compares each rendered wrapper's width against
+  `min(960, main width)` so a centred, narrowed or stretched column goes red;
+  the value is written here rather than read off the `max-w-[960px]` class.
 - **`CATEGORY_CARD_MIN`** — 480, the readable minimum width of a Tool Card's
   220px-cover-and-text row; **`CATEGORY_CARD_MAX`** — 560, its maximum;
   **`CATEGORY_CARD_GAP`** — 16, the grid's `gap-4`. Together they give the
@@ -111,16 +114,17 @@ prose and routes are in `touch-target-claims.md`.
 also carries the shell's shared controls — `切换到`, the wordmark
 `马库斯的大书箱` and the six `CATEGORY_NAMES`, the shell's Category links being
 `.touch-target` controls on every route since #353. Each page's `wideControls`
-names the control drawn only from 1280px up — the `切换分类侧栏` toggle (#355);
-those names join the wait and `named-controls` only in the wide cases. A page
-whose controls exist only after a file is dropped names its input in
-`fileInput`; a Claim that needs the page list to scroll also names `fileCount`
-(#200). `layout` asks for the cover generator's two-column check; `pinned` marks
-the Image to PDF result row; `selection`, `image`, `table`, `slash`, `upload`,
-`files` and `convertMenu` declare the states a Claim has to be read in.
-`sections` says the page is an editor that shows one panel at a time, so each
-section names its own controls and is visited (#91). A section declares
-`carriers` (selectors whose matches must carry the hit-area class) and
+names the control drawn only from 768px up — the `切换分类侧栏` header trigger
+(#355, moved to `md` by #365); those names join the wait and `named-controls`
+only in the wide cases, below which the old horizontal `SiteNav` is measured
+instead. A page whose controls exist only after a file is dropped names its
+input in `fileInput`; a Claim that needs the page list to scroll also names
+`fileCount` (#200). `layout` asks for the cover generator's two-column check;
+`pinned` marks the Image to PDF result row; `selection`, `image`, `table`,
+`slash`, `upload`, `files` and `convertMenu` declare the states a Claim has to
+be read in. `sections` says the page is an editor that shows one panel at a
+time, so each section names its own controls and is visited (#91). A section
+declares `carriers` (selectors whose matches must carry the hit-area class) and
 `presence` (`.show` — the panel that must be showing — and `.hidden` — the ones
 that must not). The page-level names still have to be there for every section:
 the shell and the tab row itself.
@@ -682,25 +686,33 @@ finds. It returns each card's top, left and label, the button's bottom and
 
 ### `DESKTOP_SHELL`
 
-The wide shell's rendered geometry (#359), read at 1280×900 and 1440×900 by
-`desktop-shell`. The expression scrolls the page to the top first — earlier
-Claims leave it at `MEASURE`'s last control — then reads boxes for the site
-header, the header inner row, the wordmark link (`a[href="/"]` inside the inner
-row), the colour-scheme switch (the inner row's `button`),
-`[data-slot="site-nav"]`, `[data-slot="site-main"]` and the shell note. Each box
-carries its rounded edges plus its content edges on the header inner row
-(padding and border taken off), and `viewport` is
+The desktop shell's rendered geometry, read at 768×900, 1024×900, 1280×900 and
+1440×900 by `desktop-shell` (#359, official-Sidebar geometry #365). The
+expression scrolls the page to the top first — earlier Claims leave it at
+`MEASURE`'s last control — then reads boxes for the site header, the header
+inner row, the wordmark link (`a[href="/"]` inside the inner row), the sidebar
+trigger (`[data-slot="site-sidebar-trigger"]`), the colour-scheme switch
+(`[data-slot="theme-toggle"]`), the official Sidebar's fixed container
+(`[data-slot="site-nav"]`, whose `data-slot` the caller overrides on the
+generated `Sidebar`), the flow gap (`[data-slot="sidebar-gap"]`), the sidebar
+content (`[data-slot="sidebar-content"]`) with its computed `overflow-y`, the
+sidebar footer (`[data-slot="sidebar-footer"]`), `[data-slot="site-main"]` and
+the shell note. Each box carries its rounded edges plus its content edges on the
+header inner row (padding and border taken off), and `viewport` is
 `document.documentElement.clientWidth` by `window.innerHeight` — the client
 width excludes a vertical scrollbar, which is the layout width the shell
-actually fills. It also reads `getComputedStyle(...).position` for the header,
-sidebar and shell note, the Category list's (`nav[aria-label="分类"]`) computed
-`overflow-y`, and the toggle's box. A missing header, inner row, wordmark,
-switch, sidebar or main returns `{ missing }` so the Claim prints a FAIL rather
-than silence. The arithmetic is the design module's `desktop-shell` bullet: full
-viewport edges, the wordmark and switch at the inner row's content edges, the
-250px sidebar at the left edge under the header, main from the sidebar's right
-edge to the viewport's right edge, sticky viewport-tall sidebar/list/note, and
-the 64px rail with the 186px wider main area.
+actually fills. It also reads `getComputedStyle(...).position` for the header
+and sidebar. A missing header, inner row, wordmark, trigger, switch, sidebar,
+gap, content, footer or main returns `{ missing }` so the Claim prints a FAIL
+rather than silence. The arithmetic is the design module's `desktop-shell`
+bullet: the header and inner row span `<main>` in both states with the trigger
+at the left content edge before the wordmark and the switch at the right content
+edge, a static 61px header; the fixed sidebar starts at the viewport's left and
+top edges, is 256px wide and viewport-tall in the expanded state and 48px in the
+collapsed one, with the flow gap the same width; main starts at the sidebar's
+right edge and reaches the viewport's right edge; the collapsed rail widens main
+by 208px; `SidebarContent` scrolls (`overflow-y: auto` expanded); the
+`SidebarFooter` and shell note end at the viewport's bottom inside the sidebar.
 
 On a Category page the same expression also reads `[data-slot="category-page"]`:
 its border box and content edges, its h1, its `[data-slot="category-empty"]`
@@ -713,11 +725,12 @@ every other page, so the page-side expression keeps one shape.
 On a Tool page or the 404 the same expression reads the single
 `[data-slot="tool-page"]` or `[data-slot="not-found"]` wrapper and its h1.
 `column` is `null` on every Category page, so the page-side expression keeps one
-shape. The wrapper keeps the 960px `TOOL_COLUMN_WIDTH`, starts at `<main>`'s
-left edge and its content box starts at the shared `SHELL_CONTENT_PADDING`
-(16px) left content edge, with the h1 on that same edge; the column does not
-stretch to the main area's width, and when the sidebar collapses the wrapper
-follows `<main>`'s moved left edge at the same width.
+shape. The wrapper keeps the 960px `TOOL_COLUMN_WIDTH` at most, starting at
+`<main>`'s left edge and its content box at the shared `SHELL_CONTENT_PADDING`
+(16px) left content edge, with the h1 on that same edge; its width is
+`min(960, main width)`, since the 768 and 1024 desktop cases have a main area
+narrower than 960px, and when the sidebar collapses the wrapper follows
+`<main>`'s moved left edge at the same capped width.
 
 The arithmetic the #360 lines judge: the wrapper starts and ends with `<main>`;
 its content edges sit `SHELL_CONTENT_PADDING` (16px) inside `<main>`'s edges;
@@ -726,14 +739,15 @@ at the right content edge; the computed column count must equal
 `max(1, floor((grid width + CATEGORY_CARD_GAP) / (CATEGORY_CARD_MIN + CATEGORY_CARD_GAP)))`;
 and every card is within `CATEGORY_CARD_MIN`..`CATEGORY_CARD_MAX`, inside the
 grid, with the first card at the grid's left edge. The card maximum lives on the
-whole-card link (`xl:max-w-[560px]`), so the clicked box and the drawn card have
-one width. Every comparison keeps the 1px tolerance the other boxes use.
+whole-card link (`md:max-w-[560px]` that #365 moved from `xl`), so the clicked
+box and the drawn card have one width. Every comparison keeps the 1px tolerance
+the other boxes use.
 
 The #361 lines judge the same way: for a Tool page or the 404, each state's
 wrapper left edge equals `<main>`'s left edge, its width equals
-`TOOL_COLUMN_WIDTH`, its `contentLeft` equals `<main>`'s left edge plus
-`SHELL_CONTENT_PADDING`, and the h1's left edge equals that content edge, in
-both the expanded and collapsed sidebar states.
+`min(TOOL_COLUMN_WIDTH, main width)`, its `contentLeft` equals `<main>`'s left
+edge plus `SHELL_CONTENT_PADDING`, and the h1's left edge equals that content
+edge, in both the expanded and collapsed sidebar states.
 
 ## Hooks and helpers
 
@@ -858,35 +872,38 @@ slash hooks do, so the next Claim reads the page it expected.
 
 ### `reachSidebarState(client, state)` and `measureCollapsedRail(client)`
 
-The 1280×900 and 1440×900 `hit-areas` readings measure the wide shell in both
-sidebar states. `reachSidebarState` checks `<html data-sidebar>`, presses the
-toggle once when it is not the wanted state, and waits for the attribute to name
-that state. `measureCollapsedRail` reaches `collapsed`, settles, reads `MEASURE`
-again, puts the sidebar back to `expanded`, and settles once more. The reading
-returns only the controls `read` marked `shell` — those inside the site header
-or the site navigation, the header wordmark, the header switch, the six
-icon-only links and the toggle itself — because those are the wide shell's
+The 768×900, 1024×900, 1280×900 and 1440×900 `hit-areas` readings measure the
+desktop shell in both sidebar states. `reachSidebarState` checks
+`<html data-sidebar>`, presses `[data-slot="site-sidebar-trigger"]` once when it
+is not the wanted state, and waits for the attribute to name that state.
+`measureCollapsedRail` reaches `collapsed`, settles, reads `MEASURE` again, puts
+the sidebar back to `expanded`, and settles once more. The reading returns only
+the controls `read` marked `shell` — those inside the site header or the site
+navigation, the header trigger, the header wordmark, the header switch, the six
+icon-only links and the shell note — because those are the desktop shell's
 controls whose 44px must survive the rail; the page's other controls were
 already read in the expanded state. A toggle that cannot be pressed, a state
 that never arrives, or a restore that fails is a `missing` answer. The FALSIFY
 entry scoped to `[data-sidebar="collapsed"]` `[data-slot="site-nav-link"]`
-proves the collapsed lines can go red.
+proves the collapsed lines can go red, and the two 768×900 entries that hide the
+trigger and the note prove those two hit-area lines can go red.
 
 ### `measureDesktopShell(client)`
 
-The `desktop-shell` reading in both sidebar states (#359, Category geometry
-#360, Tool page and 404 column #361). It ensures the sidebar is expanded through
+The `desktop-shell` reading in both sidebar states (#359, official Sidebar and
+Category geometry #360/#361/#365). It ensures the sidebar is expanded through
 `reachSidebarState`, settles, and evaluates `DESKTOP_SHELL`; then toggles it to
 `collapsed` through the same function, settles and evaluates `DESKTOP_SHELL`
 again, and restores `expanded` and settles once more. It returns
 `{ expanded, collapsed }`, or a `{ missing }` when either state cannot be read,
 or naming the toggle when a state cannot be reached. The `desktop-shell` Claim's
-1440×900 FALSIFY entries rely on this order: the two shell-row injections change
-the expanded reading (and the collapsed one), the `[data-sidebar="collapsed"]`
-width, main-area `flex`, Category-wrapper caps and collapsed Tool-column
-injection leave the expanded reading green and change only the collapsed one,
-and the other Category and Tool/404 injections hit both states because they are
-not scoped to the sidebar attribute.
+FALSIFY entries rely on this order: the shell-row injections change the expanded
+and/or collapsed readings, the `[data-sidebar="collapsed"]` width, main-area
+`flex`, Category-wrapper caps and collapsed Tool-column injection leave the
+expanded reading green and change only the collapsed one, and the other header,
+shell, Category and Tool/404 injections hit both states because they are not
+scoped to the sidebar attribute. The full list is the `FALSIFY` export; the
+module's `desktop-shell` bullet summarises the 31 entries.
 
 ### `waitForElement` / `waitForGone` / `clickOnce`
 

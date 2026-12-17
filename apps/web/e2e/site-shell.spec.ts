@@ -5,7 +5,8 @@ import { open } from "./tool-page";
 
 /**
  * The site shell: where the root lands, what the shell note and every Tool page
- * say, and the Category navigation every route carries.
+ * say, the Category navigation every route carries, and the desktop sidebar's
+ * trigger, state and rail.
  */
 
 const SITE_PROMISE = "文件只在这台设备上处理，不上传，也不需要账号。";
@@ -21,6 +22,9 @@ const LANDING_TITLE = "转换工具";
 
 const PAGE_TYPES = [LANDING_PATH, "/tools/image-converter", "/no-such-page"] as const;
 
+const DESKTOP_WIDTHS = [768, 1024, 1280, 1440] as const;
+const WIDE_BREAKPOINT_WIDTHS = [768, 1280] as const;
+
 const ALL_PATHS = [
   "/",
   ...CATEGORIES.map((category) => `/categories/${category.slug}`),
@@ -33,7 +37,7 @@ const SIDEBAR_STORAGE_KEY = "toolbox-sidebar";
 const SIDEBAR_TOGGLE = "切换分类侧栏";
 
 function shellNote(page: Page) {
-  return page.locator('[data-slot="site-nav"] [data-slot="shell-note"]');
+  return page.locator('[data-slot="sidebar-footer"] [data-slot="shell-note"]');
 }
 
 function categoryNav(page: Page) {
@@ -89,7 +93,7 @@ test("every route carries neither a footer element nor a contentinfo landmark", 
   }
 });
 
-test("the wide sidebar note is the 本地运行 mark without the old promise", async ({ page }) => {
+test("the sidebar note is the 本地运行 mark without the old promise", async ({ page }) => {
   await open(page, LANDING_PATH);
 
   const note = shellNote(page);
@@ -198,7 +202,27 @@ test("every page type carries the 分类 navigation with the six Categories in o
   }
 });
 
-for (const width of [1280, 1024]) {
+for (const width of DESKTOP_WIDTHS) {
+  test.describe(`the desktop shell at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test("shows the trigger, the six Category links and the shell note", async ({ page }) => {
+      await open(page, LANDING_PATH);
+
+      await expect(sidebarToggle(page)).toBeVisible();
+      await expect(sidebarToggle(page)).toHaveAccessibleName(SIDEBAR_TOGGLE);
+      await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "true");
+      await expect(shellNote(page)).toBeVisible();
+      for (const category of CATEGORIES) {
+        const link = categoryLink(page, category.title);
+        await expect(link).toBeVisible();
+        await expect(link.getByText(category.title, { exact: true })).toBeVisible();
+      }
+    });
+  });
+}
+
+for (const width of WIDE_BREAKPOINT_WIDTHS) {
   test.describe(`the active Category at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
@@ -237,11 +261,8 @@ for (const width of [1280, 1024]) {
   });
 }
 
-for (const [width, form] of [
-  [1280, "sidebar"],
-  [1024, "bar"],
-] as const) {
-  test.describe(`navigation through the ${form} at ${width}px`, () => {
+for (const width of WIDE_BREAKPOINT_WIDTHS) {
+  test.describe(`navigation through the sidebar at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
     for (const path of PAGE_TYPES) {
@@ -259,24 +280,27 @@ for (const [width, form] of [
   });
 }
 
-for (const width of [1280, 1024]) {
-  test.describe(`the Category navigation at ${width}px`, () => {
-    test.use({ viewport: { width, height: 900 } });
+test.describe("the desktop sidebar at 768px", () => {
+  test.use({ viewport: { width: 768, height: 900 } });
 
-    test("shows all six entries", async ({ page }) => {
-      await open(page, LANDING_PATH);
+  test("the header sits inside the main column with the trigger before the wordmark", async ({
+    page,
+  }) => {
+    await open(page, LANDING_PATH);
 
-      const links = categoryNav(page).getByRole("link");
-      await expect(links).toHaveCount(CATEGORIES.length);
-      for (let index = 0; index < CATEGORIES.length; index += 1) {
-        await expect(links.nth(index)).toBeVisible();
-      }
+    const header = main(page).locator('[data-slot="site-header"]');
+    await expect(header).toBeVisible();
+    await expect(header.locator('[data-slot="site-sidebar-trigger"]')).toBeVisible();
+    await expect(page.locator('[data-slot="sidebar"] [data-slot="site-header"]')).toHaveCount(0);
+
+    const order = await header.evaluate((element) => {
+      const trigger = element.querySelector('[data-slot="site-sidebar-trigger"]');
+      const brand = element.querySelector('a[href="/"]');
+      if (trigger === null || brand === null) return false;
+      return Boolean(trigger.compareDocumentPosition(brand) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
+    expect(order).toBe(true);
   });
-}
-
-test.describe("the wide sidebar rail at 1280px", () => {
-  test.use({ viewport: { width: 1280, height: 900 } });
 
   test("the first visit is expanded, with the toggle's name and state", async ({ page }) => {
     await open(page, LANDING_PATH);
@@ -292,6 +316,27 @@ test.describe("the wide sidebar rail at 1280px", () => {
     expect(
       await page.evaluate((key) => window.localStorage.getItem(key), SIDEBAR_STORAGE_KEY),
     ).toBeNull();
+  });
+
+  test("writes no sidebar_state cookie and adds no Ctrl/Cmd+B shortcut", async ({ page }) => {
+    await open(page, LANDING_PATH);
+
+    expect((await page.context().cookies()).map((cookie) => cookie.name)).not.toContain(
+      "sidebar_state",
+    );
+
+    await page.locator("body").click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press("Control+b");
+    await page.keyboard.press("Meta+b");
+
+    await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "expanded");
+    expect(
+      await page.evaluate((key) => window.localStorage.getItem(key), SIDEBAR_STORAGE_KEY),
+    ).toBeNull();
+    expect((await page.context().cookies()).map((cookie) => cookie.name)).not.toContain(
+      "sidebar_state",
+    );
   });
 
   test("the toggle collapses to the rail and the state survives a reload", async ({ page }) => {
@@ -401,20 +446,21 @@ test.describe("the wide sidebar rail at 1280px", () => {
     ).toBeHidden();
   });
 
-  test("the stored collapse is ignored below 1280px and returns above it", async ({ page }) => {
+  test("the stored collapse is ignored below 768px and returns above it", async ({ page }) => {
     await open(page, LANDING_PATH);
     await sidebarToggle(page).click();
     await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "collapsed");
 
-    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.setViewportSize({ width: 767, height: 900 });
     await expect(sidebarToggle(page)).toHaveCount(0);
     for (const category of CATEGORIES) {
       await expect(
         categoryLink(page, category.title).getByText(category.title, { exact: true }),
       ).toBeVisible();
     }
+    await expect(page.locator('[data-slot="shell-note"]:visible')).toHaveCount(0);
 
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 768, height: 900 });
     await expect(sidebarToggle(page)).toBeVisible();
     await expect(sidebarToggle(page)).toHaveAttribute("aria-expanded", "false");
     for (const category of CATEGORIES) {
@@ -425,41 +471,45 @@ test.describe("the wide sidebar rail at 1280px", () => {
   });
 });
 
-test.describe("the narrow Category bar at 1024px", () => {
-  test.use({ viewport: { width: 1024, height: 900 } });
+test("the stored collapse is applied to the document before hydration", async ({ page }) => {
+  await page.addInitScript(
+    (key) => window.localStorage.setItem(key, "collapsed"),
+    SIDEBAR_STORAGE_KEY,
+  );
+  await page.route(/\/_next\/static\/.*\.js$/, (route) => route.abort());
 
-  test("has no toggle and keeps each icon with its name", async ({ page }) => {
-    await open(page, LANDING_PATH);
+  await page.goto(LANDING_PATH, { waitUntil: "domcontentloaded" });
 
-    await expect(sidebarToggle(page)).toHaveCount(0);
-    await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "expanded");
-    for (const category of CATEGORIES) {
-      const link = categoryLink(page, category.title);
-      await expect(link).toBeVisible();
-      await expect(link).toHaveAccessibleName(category.title);
-      await expect(link.getByText(category.title, { exact: true })).toBeVisible();
-      await expect(link.locator('[aria-hidden="true"]')).toBeVisible();
-    }
-  });
+  await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "collapsed");
+  const sidebar = page.locator('[data-slot="sidebar"] [data-slot="site-nav"]');
+  await expect(sidebar).toBeVisible();
+  expect(Math.round((await sidebar.boundingBox())?.width ?? 0)).toBe(48);
+  for (const category of CATEGORIES) {
+    await expect(
+      categoryLink(page, category.title).getByText(category.title, { exact: true }),
+    ).toBeHidden();
+  }
 });
 
-for (const width of [1279, 1024, 768]) {
-  test.describe(`the shell note below 1280px at ${width}px`, () => {
+for (const width of [767, 390]) {
+  test.describe(`the narrow Category bar at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test("shows neither the default line nor the editor exception", async ({ page }) => {
-      for (const path of [LANDING_PATH, "/tools/rich-text-editor", "/no-such-page"]) {
-        await open(page, path);
-        await expect(shellNote(page)).toBeHidden();
-        await expect(page.locator("footer")).toHaveCount(0);
-      }
-
+    test("keeps each icon with its name and shows no sidebar controls or note", async ({
+      page,
+    }) => {
       await open(page, LANDING_PATH);
-      await expect(page.getByText(SITE_MARK, { exact: true })).toBeHidden();
 
-      await open(page, "/tools/rich-text-editor");
-      await expect(page.getByText(EDITOR_EXCEPTION, { exact: true })).toBeHidden();
-      await expect(page.getByText(SITE_MARK, { exact: true })).toBeHidden();
+      await expect(sidebarToggle(page)).toHaveCount(0);
+      await expect(page.locator("html")).toHaveAttribute(SIDEBAR_STATE_ATTRIBUTE, "expanded");
+      await expect(page.locator('[data-slot="shell-note"]')).toBeHidden();
+      for (const category of CATEGORIES) {
+        const link = categoryLink(page, category.title);
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAccessibleName(category.title);
+        await expect(link.getByText(category.title, { exact: true })).toBeVisible();
+        await expect(link.locator('[aria-hidden="true"]')).toBeVisible();
+      }
     });
   });
 }

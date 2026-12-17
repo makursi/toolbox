@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 
-import { SiteHeader } from "@/components/site-header/site-header";
-import { SiteNav } from "@/components/site-nav/site-nav";
+import { SiteShell } from "@/components/site-shell/site-shell";
 import { colorSchemeScript } from "@/lib/color-scheme";
 import { sidebarStateScript } from "@/lib/sidebar-state";
 import { siteDescription, siteName, siteUrl, shareMetadata } from "@/lib/site";
@@ -72,15 +71,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
          * of ours rather than by the component layer's classes
          * (`apps/web/docs/design/components.md`).
          */}
-        <div className="flex min-h-[100dvh] flex-col" data-slot="page-shell">
-          <SiteHeader />
-          <div className="mx-auto flex w-full max-w-[960px] flex-1 flex-col xl:max-w-none xl:flex-row">
-            <SiteNav />
-            <main className="min-w-0 flex-1" data-slot="site-main">
-              {children}
-            </main>
-          </div>
-        </div>
+        <SiteShell>{children}</SiteShell>
       </body>
     </html>
   );

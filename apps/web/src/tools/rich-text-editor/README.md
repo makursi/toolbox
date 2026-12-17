@@ -535,9 +535,9 @@ The page entry the instruments carry is not a file: one line in
 `apps/web/scripts/touch-targets.mjs` names this page — its fourteen resting
 controls (the shell's eight: `切换到`, the wordmark `马库斯的大书箱` and the six
 Category links; the row's four and the rail's two), plus `切换分类侧栏` in
-`wideControls` at 1280px, the row's own card as the band the clearance claims
-and the pinning claim read — and the five states its claims reach (a selected
-run of text, an image selected with the panel drawn, the caret inside a table
+`wideControls` at 768px, the row's own card as the band the clearance claims and
+the pinning claim read — and the five states its claims reach (a selected run of
+text, an image selected with the panel drawn, the caret inside a table
 so 表格 exists, the slash menu open with its rows read, and a long document with
 the caret on its first line and the page at the end); one line in
 `apps/web/scripts/ui-fingerprint.mjs` declares its anchors, including

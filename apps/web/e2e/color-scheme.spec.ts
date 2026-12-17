@@ -13,12 +13,12 @@ import { open } from "./tool-page";
  * load remember), and a fresh context with the operating system asking for dark (which
  * is what "follow the system until the visitor chooses" means).
  *
- * The toggle is addressed by its place in the header rather than by its name, because
- * its name is one of the things being asserted: a locator built from the name would
- * pass a page whose name never changed.
+ * The toggle is addressed by the header's theme-toggle anchor rather than by its name,
+ * because its name is one of the things being asserted: a locator built from the name
+ * would pass a page whose name never changed.
  */
 const toggle = (page: import("@playwright/test").Page) =>
-  page.locator('[data-slot="site-header"] button');
+  page.locator('[data-slot="site-header"] [data-slot="theme-toggle"]');
 
 /** This site's key, spelled out: a spec that read it from the module would agree with
  * whatever the module says, and the point is that the library's key is not in use. */

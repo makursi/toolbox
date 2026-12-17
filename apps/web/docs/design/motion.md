@@ -19,3 +19,8 @@
   `prefers-reduced-motion: reduce` 里按各自的 `data-slot` 把 `animation`
   取掉（`globals.css`），而不是在 `no-preference` 里再加一遍。`#211`
   的导入确认是第一个用到 `alert-dialog` 的地方。
+- **官方 Sidebar 自带的宽度、位置与菜单行过渡也在 reduce 下关掉**（#365）：
+  `globals.css` 对 `[data-slot="sidebar-gap"]`、`[data-slot="site-nav"]` 与
+  `[data-sidebar="menu-button"]` 写 `transition: none`，所以收起/展开与首屏前的
+  `data-sidebar` 状态不会在要求少动效的访客眼里滑动；`SidebarProvider` 不再注册
+  `Ctrl/Cmd+B`，移动 Sheet 的动效留给 #366 按同一条规则处理。

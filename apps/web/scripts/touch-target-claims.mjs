@@ -42,6 +42,7 @@ import {
   selectRatio,
   selectTab,
   selectTextOnce,
+  SHELL_HEADER_HEIGHT,
   SHELL_RAIL_WIDTH,
   SHELL_SIDEBAR_WIDTH,
   SHELL_CONTENT_PADDING,
@@ -1222,7 +1223,7 @@ export const CLAIMS = [
   },
   {
     name: "desktop-shell",
-    about: "the desktop shell's geometry at 1280px and up",
+    about: "the desktop shell's geometry at 768px and up",
     falsification: { injection: true },
     per: "page",
 
@@ -1240,24 +1241,31 @@ export const CLAIMS = [
 
       const { collapsed, expanded } = reading;
       const lines = [];
+      const states = [
+        ["expanded", expanded],
+        ["collapsed", collapsed],
+      ];
       const forEachState = (visit) => {
-        for (const [label, state] of [
-          ["expanded", expanded],
-          ["collapsed", collapsed],
-        ]) {
-          visit(label, state);
-        }
+        for (const [label, state] of states) visit(label, state);
       };
       const frameText = {
         expanded: { nav: "sidebar", main: "main area", after: "sidebar" },
         collapsed: { nav: "collapsed rail", main: "collapsed main area", after: "rail" },
       };
-      const frameProblems = (label, state, width, below) => {
+      const frameProblems = (label, state, width) => {
         const { nav, main, after } = frameText[label];
         const problems = [];
+        if (state.nav.position !== "fixed") {
+          problems.push(`the ${nav} is ${state.nav.position} instead of fixed`);
+        }
         if (Math.abs(state.nav.left) > 1) {
           problems.push(
             `the ${nav} starts at ${Math.round(state.nav.left)} instead of the viewport's left edge`,
+          );
+        }
+        if (Math.abs(state.nav.top) > 1) {
+          problems.push(
+            `the ${nav} starts at ${Math.round(state.nav.top)} instead of the viewport's top edge`,
           );
         }
         if (Math.abs(state.nav.width - width) > 1) {
@@ -1265,9 +1273,14 @@ export const CLAIMS = [
             `the ${nav} is ${Math.round(state.nav.width)}px wide instead of ${width}px`,
           );
         }
-        if (below !== undefined && Math.abs(state.nav.top - below) > 1) {
+        if (Math.abs(state.nav.height - state.viewport.height) > 1) {
           problems.push(
-            `the ${nav} starts at ${Math.round(state.nav.top)} instead of below the header at ${Math.round(below)}`,
+            `the ${nav} is ${Math.round(state.nav.height)}px tall instead of the ${state.viewport.height}px viewport`,
+          );
+        }
+        if (Math.abs(state.gap.width - width) > 1) {
+          problems.push(
+            `the gap beside the ${nav} is ${Math.round(state.gap.width)}px wide instead of ${width}px`,
           );
         }
         if (Math.abs(state.main.left - state.nav.right) > 1) {
@@ -1280,87 +1293,115 @@ export const CLAIMS = [
             `the ${main} ends at ${Math.round(state.main.right)} instead of the viewport's ${state.viewport.width}px right edge`,
           );
         }
+        if (Math.abs(state.main.top) > 1) {
+          problems.push(
+            `the ${main} starts at ${Math.round(state.main.top)} instead of the viewport's top edge`,
+          );
+        }
         return problems;
       };
 
       const headerProblems = [];
-      if (
-        Math.abs(expanded.header.left) > 1 ||
-        Math.abs(expanded.header.right - expanded.viewport.width) > 1
-      ) {
-        headerProblems.push(
-          `the header is ${boxText(expanded.header)} against the ${expanded.viewport.width}px viewport`,
-        );
-      }
-      if (
-        Math.abs(expanded.inner.left) > 1 ||
-        Math.abs(expanded.inner.right - expanded.viewport.width) > 1
-      ) {
-        headerProblems.push(
-          `the header inner row is ${boxText(expanded.inner)} instead of spanning the viewport`,
-        );
-      }
-      if (expanded.header.position !== "static") {
-        headerProblems.push(`the header is ${expanded.header.position} instead of static`);
-      }
-      if (Math.abs(expanded.brand.left - expanded.inner.contentLeft) > 1) {
-        headerProblems.push(
-          `the wordmark starts at ${Math.round(expanded.brand.left)}, not the header's left content edge at ${Math.round(expanded.inner.contentLeft)}`,
-        );
-      }
-      if (Math.abs(expanded.toggle.right - expanded.inner.contentRight) > 1) {
-        headerProblems.push(
-          `the colour-scheme switch ends at ${Math.round(expanded.toggle.right)}, not the header's right content edge at ${Math.round(expanded.inner.contentRight)}`,
+      const headerReadings = [];
+      for (const [label, state] of states) {
+        const problems = [];
+        if (state.header.position !== "static") {
+          problems.push(`the header is ${state.header.position} instead of static`);
+        }
+        if (
+          Math.abs(state.header.left - state.main.left) > 1 ||
+          Math.abs(state.header.right - state.main.right) > 1
+        ) {
+          problems.push(
+            `the header is ${boxText(state.header)} against the main area ${boxText(state.main)}`,
+          );
+        }
+        if (Math.abs(state.header.top - state.main.top) > 1) {
+          problems.push(
+            `the header starts at ${Math.round(state.header.top)} instead of the main area's top at ${Math.round(state.main.top)}`,
+          );
+        }
+        if (Math.abs(state.header.height - SHELL_HEADER_HEIGHT) > 1) {
+          problems.push(
+            `the header is ${Math.round(state.header.height)}px tall instead of ${SHELL_HEADER_HEIGHT}px`,
+          );
+        }
+        if (
+          Math.abs(state.inner.left - state.main.left) > 1 ||
+          Math.abs(state.inner.right - state.main.right) > 1
+        ) {
+          problems.push(
+            `the header inner row is ${boxText(state.inner)} instead of spanning the main area`,
+          );
+        }
+        if (Math.abs(state.trigger.left - state.inner.contentLeft) > 1) {
+          problems.push(
+            `the sidebar trigger starts at ${Math.round(state.trigger.left)}, not the header's left content edge at ${Math.round(state.inner.contentLeft)}`,
+          );
+        }
+        if (state.trigger.right > state.brand.left + 1) {
+          problems.push(
+            `the sidebar trigger ends at ${Math.round(state.trigger.right)}, not before the wordmark at ${Math.round(state.brand.left)}`,
+          );
+        }
+        if (Math.abs(state.themeToggle.right - state.inner.contentRight) > 1) {
+          problems.push(
+            `the colour-scheme switch ends at ${Math.round(state.themeToggle.right)}, not the header's right content edge at ${Math.round(state.inner.contentRight)}`,
+          );
+        }
+        if (problems.length > 0) headerProblems.push(`${label}: ${problems.join("; ")}`);
+        headerReadings.push(
+          `${label}: header ${boxText(state.header)}, inner ${boxText(state.inner)}, trigger at ${Math.round(state.trigger.left)}, wordmark at ${Math.round(state.brand.left)}, switch ends at ${Math.round(state.themeToggle.right)}`,
         );
       }
       const headerOk = headerProblems.length === 0;
       lines.push({
         ok: headerOk,
-        line: `  ${headerOk ? "PASS" : "FAIL"}  the header spans the viewport with the wordmark at its left content edge and the colour-scheme switch at its right — header ${boxText(expanded.header)}, inner ${boxText(expanded.inner)}, wordmark at ${Math.round(expanded.brand.left)}, switch ends at ${Math.round(expanded.toggle.right)}, position ${expanded.header.position}${headerOk ? "" : ` — ${headerProblems.join("; ")}`}`,
+        line: `  ${headerOk ? "PASS" : "FAIL"}  the header sits inside the main column with the trigger before the wordmark and the colour-scheme switch at its right content edge — ${headerReadings.join("; ")}${headerOk ? "" : ` — ${headerProblems.join("; ")}`}`,
       });
 
-      const sidebarProblems = frameProblems(
-        "expanded",
-        expanded,
-        SHELL_SIDEBAR_WIDTH,
-        expanded.header.bottom,
-      );
+      const sidebarProblems = frameProblems("expanded", expanded, SHELL_SIDEBAR_WIDTH);
       const sidebarOk = sidebarProblems.length === 0;
       lines.push({
         ok: sidebarOk,
-        line: `  ${sidebarOk ? "PASS" : "FAIL"}  the sidebar starts at the viewport's left edge below the header, is ${SHELL_SIDEBAR_WIDTH}px wide, and the main area starts at its right edge and fills the viewport — sidebar ${boxText(expanded.nav)} from top ${Math.round(expanded.nav.top)} under the header's bottom at ${Math.round(expanded.header.bottom)}, main ${boxText(expanded.main)}${sidebarOk ? "" : ` — ${sidebarProblems.join("; ")}`}`,
+        line: `  ${sidebarOk ? "PASS" : "FAIL"}  the fixed sidebar starts at the viewport's left edge, is ${SHELL_SIDEBAR_WIDTH}px wide and viewport-tall, and the main area starts at its right edge and fills the viewport — sidebar ${boxText(expanded.nav)} from top ${Math.round(expanded.nav.top)} height ${Math.round(expanded.nav.height)} position ${expanded.nav.position}, gap ${Math.round(expanded.gap.width)}px, main ${boxText(expanded.main)}${sidebarOk ? "" : ` — ${sidebarProblems.join("; ")}`}`,
       });
 
-      const stickyProblems = [];
-      if (expanded.nav.position !== "sticky") {
-        stickyProblems.push(`the sidebar is ${expanded.nav.position} instead of sticky`);
-      }
-      if (Math.abs(expanded.nav.height - expanded.viewport.height) > 1) {
-        stickyProblems.push(
-          `the sidebar is ${Math.round(expanded.nav.height)}px tall instead of the ${expanded.viewport.height}px viewport`,
+      const footerProblems = [];
+      const footerReadings = [];
+      if (expanded.contentOverflowY !== "auto") {
+        footerProblems.push(
+          `the Category content's overflow-y is ${expanded.contentOverflowY} instead of auto`,
         );
       }
-      if (expanded.nav.listOverflowY !== "auto") {
-        stickyProblems.push(
-          `the Category list's overflow-y is ${expanded.nav.listOverflowY} instead of auto`,
-        );
-      }
-      if (expanded.note === null) {
-        stickyProblems.push("the shell note is not on the page");
-      } else {
-        if (expanded.note.position !== "sticky") {
-          stickyProblems.push(`the shell note is ${expanded.note.position} instead of sticky`);
+      for (const [label, state] of states) {
+        if (state.note === null) {
+          footerProblems.push(`the ${label} state has no shell note to read`);
+          continue;
         }
-        if (Math.abs(expanded.note.bottom - expanded.viewport.height) > 1) {
-          stickyProblems.push(
-            `the shell note ends at ${Math.round(expanded.note.bottom)} instead of the viewport's ${expanded.viewport.height}px bottom`,
+        if (Math.abs(state.footer.bottom - state.viewport.height) > 1) {
+          footerProblems.push(
+            `the ${label} sidebar footer ends at ${Math.round(state.footer.bottom)} instead of the viewport's ${state.viewport.height}px bottom`,
           );
         }
+        if (Math.abs(state.note.bottom - state.footer.bottom) > 1) {
+          footerProblems.push(
+            `the ${label} shell note ends at ${Math.round(state.note.bottom)} instead of the sidebar footer's ${Math.round(state.footer.bottom)} bottom`,
+          );
+        }
+        if (state.note.left < state.nav.left - 1 || state.note.right > state.nav.right + 1) {
+          footerProblems.push(
+            `the ${label} shell note ${boxText(state.note)} leaves the ${frameText[label].nav} ${boxText(state.nav)}`,
+          );
+        }
+        footerReadings.push(
+          `${label}: footer ends at ${Math.round(state.footer.bottom)}, note ${boxText(state.note)}`,
+        );
       }
-      const stickyOk = stickyProblems.length === 0;
+      const footerOk = footerProblems.length === 0;
       lines.push({
-        ok: stickyOk,
-        line: `  ${stickyOk ? "PASS" : "FAIL"}  the sidebar is sticky and viewport-tall, only its Category list scrolls, and the shell note is pinned to the viewport bottom — sidebar position ${expanded.nav.position}, height ${Math.round(expanded.nav.height)}, list overflow-y ${expanded.nav.listOverflowY}, note ${expanded.note === null ? "absent" : `ends at ${Math.round(expanded.note.bottom)} as ${expanded.note.position}`}${stickyOk ? "" : ` — ${stickyProblems.join("; ")}`}`,
+        ok: footerOk,
+        line: `  ${footerOk ? "PASS" : "FAIL"}  the Category content scrolls and the shell note sits in the sidebar footer at the viewport's bottom — content overflow-y ${expanded.contentOverflowY}, ${footerReadings.join("; ")}${footerOk ? "" : ` — ${footerProblems.join("; ")}`}`,
       });
 
       const railProblems = frameProblems("collapsed", collapsed, SHELL_RAIL_WIDTH);
@@ -1373,7 +1414,7 @@ export const CLAIMS = [
       const railOk = railProblems.length === 0;
       lines.push({
         ok: railOk,
-        line: `  ${railOk ? "PASS" : "FAIL"}  collapsing to the ${SHELL_RAIL_WIDTH}px rail widens the main area into the freed width — rail ${boxText(collapsed.nav)}, main ${boxText(collapsed.main)} against ${boxText(expanded.main)} expanded (${Math.round(widened)}px wider)${railOk ? "" : ` — ${railProblems.join("; ")}`}`,
+        line: `  ${railOk ? "PASS" : "FAIL"}  collapsing to the ${SHELL_RAIL_WIDTH}px rail widens the main area by ${SHELL_SIDEBAR_WIDTH - SHELL_RAIL_WIDTH}px — rail ${boxText(collapsed.nav)}, main ${boxText(collapsed.main)} against ${boxText(expanded.main)} expanded (${Math.round(widened)}px wider)${railOk ? "" : ` — ${railProblems.join("; ")}`}`,
       });
 
       if (ctx.page.path.startsWith("/categories/")) {
@@ -1526,9 +1567,10 @@ export const CLAIMS = [
               `the ${label} 960px content column starts at ${Math.round(root.left)}, not the main area's left edge at ${Math.round(state.main.left)}`,
             );
           }
-          if (Math.abs(root.width - TOOL_COLUMN_WIDTH) > 1) {
+          const expectedWidth = Math.min(TOOL_COLUMN_WIDTH, state.main.width);
+          if (Math.abs(root.width - expectedWidth) > 1) {
             columnProblems.push(
-              `the ${label} content column is ${root.width}px wide instead of ${TOOL_COLUMN_WIDTH}px`,
+              `the ${label} content column is ${root.width}px wide instead of min(${TOOL_COLUMN_WIDTH}, ${Math.round(state.main.width)}) = ${Math.round(expectedWidth)}px`,
             );
           }
           if (Math.abs(root.contentLeft - contentLeft) > 1) {
@@ -1655,16 +1697,16 @@ export const FALSIFY = [
     value: "none",
   },
   {
-    case: { height: 900, width: 1024 },
+    case: { height: 900, width: 1280 },
     claim: "reading-measure",
-    note: "the canvas card's 720px ceiling: at 1024 the column's content box is 928px, so a 900px card still fits and the text measure grows to 858 — the declared number is the half this reads",
+    note: "the canvas card's 720px ceiling: at 1280 the column's content box is 928px, so a 900px card still fits and the text measure grows to 858 — the declared number is the half this reads",
     page: "rich-text-editor",
     property: "max-width",
     selector: '[data-slot="rich-text-canvas"]',
     value: "900px",
   },
   {
-    case: { height: 900, width: 1024 },
+    case: { height: 900, width: 1280 },
     claim: "reading-measure",
     note: "the column's own 960px: a 700px shell still fits the card and keeps it centred, so the only thing that moves is the column itself — the half a canvas-only injection cannot prove",
     page: "rich-text-editor",
@@ -1673,7 +1715,7 @@ export const FALSIFY = [
     value: "700px",
   },
   {
-    case: { height: 900, width: 1024 },
+    case: { height: 900, width: 1280 },
     claim: "reading-measure",
     note: "the editable area's own width against the card's content box: 90% of the content box is still inside the card and still centred, so the only line that moves is `the editable area is not the card's content box` — the predicate that had never been seen red",
     page: "rich-text-editor",
@@ -1682,7 +1724,7 @@ export const FALSIFY = [
     value: "90%",
   },
   {
-    case: { height: 900, width: 1024 },
+    case: { height: 900, width: 1280 },
     claim: "reading-measure",
     note: "the card's centring: with its left margin set to 0 the card sits on the column's left edge, still inside the column and still 720px wide, so only `the card is not centred in the column` moves — the second predicate that had never been seen red",
     page: "rich-text-editor",
@@ -1691,7 +1733,7 @@ export const FALSIFY = [
     value: "0",
   },
   {
-    case: { height: 900, width: 1024 },
+    case: { height: 900, width: 1280 },
     claim: "reading-measure",
     note: "the card's inside-ness: a 300px shift right keeps the card's width, its content box and its column untouched, but takes the card's right edge past the column's content box — `the card is outside the column's content box` moves, and so does the centre (a card that fits and is off its column cannot be centred), which is why this predicate is proved by the line rather than alone",
     page: "rich-text-editor",
@@ -1816,23 +1858,23 @@ export const FALSIFY = [
   {
     case: { height: 900, width: 1440 },
     claim: "desktop-shell",
-    note: "the centred shell: an unlayered max-width on the shell row restores a 1212px centred box at 1440 (1425px of layout width), so the sidebar starts 107px in, the main area stops 107px short of the right edge, and the collapsed reading moves with it — the header line stays green because the header itself still spans the viewport",
+    note: "the full-viewport shell: an unlayered max-width of 1212px on the page shell leaves the fixed sidebar at the viewport's left edge but stops the main area and the header at 1212px instead of the viewport's right edge in both sidebar states",
     property: "max-width",
-    selector: 'div:has(> [data-slot="site-nav"])',
+    selector: '[data-slot="page-shell"]',
     value: "1212px",
   },
   {
     case: { height: 900, width: 1440 },
     claim: "desktop-shell",
-    note: "the gap after the sidebar: a column-gap of 32px on the shell row is the old 32px between sidebar and content; the main area starts 32px past the sidebar's right edge in both the expanded and collapsed states while the header line stays green",
-    property: "column-gap",
-    selector: 'div:has(> [data-slot="site-nav"])',
-    value: "32px",
+    note: "the gap beside the sidebar: a 300px flow gap is wider than the 16rem sidebar (and the 3rem rail), so the main area no longer starts at the sidebar's right edge in either state while the header line stays green because it still spans the main area",
+    property: "width",
+    selector: '[data-slot="sidebar-gap"]',
+    value: "300px",
   },
   {
     case: { height: 900, width: 1440 },
     claim: "desktop-shell",
-    note: 'the collapsed rail\'s width: the injected rule is scoped to data-sidebar="collapsed", so the expanded reading stays green while the rail reads 120px instead of 64 and the main area starts 56px further right — the collapsed line goes red on its own',
+    note: "the collapsed rail's width: the injected rule is scoped to data-sidebar=\"collapsed\", so the expanded reading stays green while the rail reads 120px instead of 48 and the main area starts at 48px, 72px left of the rail's right edge — the collapsed line goes red on its own",
     property: "width",
     selector: '[data-sidebar="collapsed"] [data-slot="site-nav"]',
     value: "120px",
@@ -1840,10 +1882,10 @@ export const FALSIFY = [
   {
     case: { height: 900, width: 1440 },
     claim: "desktop-shell",
-    note: "the collapsed main area's growth: an unlayered flex: 0 0 1175px on the collapsed main area pins it at the expanded 1175px width instead of letting it grow into the freed rail width, so the rail still reads 64px and the main starts at its right edge but ends at 1239px instead of the 1425px viewport and widens by 0px instead of 186px — only the rail line goes red while the expanded reading and header line stay green",
+    note: "the collapsed main area's growth: an unlayered flex: 0 0 1000px on the collapsed main area pins it at 1000px instead of letting it grow into the freed rail width, so the rail still reads 48px and the main starts at its right edge but stops short of the viewport and widens by less than the 208px the rail freed — only the rail line goes red while the expanded reading and header line stay green",
     property: "flex",
     selector: '[data-sidebar="collapsed"] [data-slot="site-main"]',
-    value: "0 0 1175px",
+    value: "0 0 1000px",
   },
   {
     case: { height: 900, width: 1440 },
@@ -1952,6 +1994,142 @@ export const FALSIFY = [
     property: "margin-inline",
     selector: '[data-sidebar="collapsed"] [data-slot="tool-page"]',
     value: "auto",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the header's place inside the main column: a 40px left margin pulls the header and its inner row off the main area's left edge in both sidebar states while the main area and sidebar stay in place",
+    property: "margin-left",
+    selector: '[data-slot="site-header"]',
+    value: "40px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the header's non-sticky rule: position: sticky makes it a sticky header even without an offset, which the shell line reads as the wrong position",
+    property: "position",
+    selector: '[data-slot="site-header"]',
+    value: "sticky",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the header's height: doubling the inner row's block padding grows the 61px header past its ceiling while every horizontal reading stays green",
+    property: "padding-block",
+    selector: '[data-slot="site-header-inner"]',
+    value: "32px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the trigger's place at the header's left content edge: a 40px left margin pushes the trigger and the wordmark away from the content edge",
+    property: "margin-left",
+    selector: '[data-slot="site-sidebar-trigger"]',
+    value: "40px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the trigger before the wordmark: flex order puts the trigger after the wordmark at the same left edge, so the trigger is no longer at the content edge or before the brand",
+    property: "order",
+    selector: '[data-slot="site-sidebar-trigger"]',
+    value: "2",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the colour-scheme switch at the header's right content edge: a 40px right margin moves it in from that edge while the left end and the shell stay in place",
+    property: "margin-right",
+    selector: '[data-slot="theme-toggle"]',
+    value: "40px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: 'the expanded sidebar\'s width: a 300px rule scoped to data-sidebar="expanded" widens the sidebar past 16rem while the flow gap stays 256px, so the main area no longer starts at its right edge and the collapsed reading stays green',
+    property: "width",
+    selector: '[data-sidebar="expanded"] [data-slot="site-nav"]',
+    value: "300px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the fixed sidebar's left edge: left: 10px moves the fixed sidebar off the viewport's left edge in both states",
+    property: "left",
+    selector: '[data-slot="site-nav"]',
+    value: "10px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the fixed sidebar's top edge: top: 10px moves the fixed sidebar below the viewport's top edge in both states",
+    property: "top",
+    selector: '[data-slot="site-nav"]',
+    value: "10px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the sidebar's position: position: static puts the fixed sidebar back in flow, so it no longer starts at the viewport's left edge or matches the gap and main-area geometry",
+    property: "position",
+    selector: '[data-slot="site-nav"]',
+    value: "static",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the sidebar's full viewport height: a 600px height leaves the rail short of the viewport's bottom in both states",
+    property: "height",
+    selector: '[data-slot="site-nav"]',
+    value: "600px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the sidebar content's scrolling: overflow: hidden takes the Category content out of its own scroll, so the content's overflow-y is no longer auto",
+    property: "overflow",
+    selector: '[data-slot="sidebar-content"]',
+    value: "hidden",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the shell note's place at the footer's bottom: a 40px bottom margin lifts the note above the footer's bottom edge and off the viewport's bottom in both states",
+    property: "margin-bottom",
+    selector: '[data-slot="shell-note"]',
+    value: "40px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the shell note inside the sidebar: a 400px width stretches the note past the sidebar's right edge in both states",
+    property: "width",
+    selector: '[data-slot="shell-note"]',
+    value: "400px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
+    note: "the main area's top edge: a 10px top margin moves the main area, its header and the note's footer off the viewport's top while the sidebar stays fixed",
+    property: "margin-top",
+    selector: '[data-slot="site-main"]',
+    value: "10px",
+  },
+  {
+    case: { height: 900, width: 768 },
+    claim: "hit-areas",
+    note: "the site Button trigger's hit area: display: none leaves the trigger with no box, so its hit-area line goes red while the rest of the wide shell stays green",
+    property: "display",
+    selector: '[data-slot="site-sidebar-trigger"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 768 },
+    claim: "hit-areas",
+    note: "the shell note's hit area: display: none leaves the footer note with no box, so its hit-area line goes red while the rest of the wide shell stays green",
+    property: "display",
+    selector: '[data-slot="shell-note"]',
+    value: "none",
   },
 ];
 

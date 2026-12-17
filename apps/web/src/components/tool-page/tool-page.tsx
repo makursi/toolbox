@@ -24,7 +24,7 @@ export function toolMetadata(meta: ToolMeta): Metadata {
 
 export function ToolPage({ meta, children }: { meta: ToolMeta; children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[960px] px-4 py-10 sm:py-16 xl:mx-0" data-slot="tool-page">
+    <div className="mx-auto w-full max-w-[960px] px-4 py-10 sm:py-16 md:mx-0" data-slot="tool-page">
       <div className="reveal flex flex-col gap-2.5">
         <h1 className="text-[34px] leading-[1.3] font-semibold">{meta.title}</h1>
       </div>
