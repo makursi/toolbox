@@ -950,24 +950,34 @@ and/or collapsed readings, the `[data-sidebar="collapsed"]` width, main-area
 expanded reading green and change only the collapsed one, and the other header,
 shell, Category and Tool/404 injections hit both states because they are not
 scoped to the sidebar attribute. The full list is the `FALSIFY` export; the
-module's `desktop-shell` bullet summarises the 31 entries.
+module's `desktop-shell` bullet summarises the 33 entries.
 
 ### `measureMobileSheet(client)`
 
 The `mobile-sheet` reading and the open-Sheet `hit-areas` lines (#366). It
-presses `[data-slot="site-sidebar-trigger"]` with `clickOnce`, polls until the
-trigger reports `aria-expanded="true"` and `[data-mobile="true"]` is in the DOM,
-settles, evaluates `MOBILE_SHEET` and `MEASURE_MOBILE_SHEET`, then presses the
-Sheet's own `[data-slot="sheet-close"]` and polls until the Sheet is gone and
-`aria-expanded` is false again, settling once more and restoring the scroll
-offset recorded before it opened. It returns the geometry/accessibility reading
-plus `controls`, or `{ missing }` naming the trigger or Sheet state that did not
-arrive. `mobile-sheet` and `hit-areas` both read through it at narrow widths;
-the claims module caches the result per context (`ctx.cache`) so
-`named-controls` and `hit-areas` share one open/close pair per section, and
-`ctx.reset()` clears it with the cached expressions. The FALSIFY entries that
-hide a link, the note or the close control inside `[data-mobile="true"]` rely on
-this hook reaching the open state before the reading is taken.
+presses `[data-slot="site-sidebar-trigger"]` with `clickOnce`, waits through
+`pollUntil` until the trigger reports `aria-expanded="true"` and
+`[data-mobile="true"]` is in the DOM, settles, evaluates `MOBILE_SHEET` and
+`MEASURE_MOBILE_SHEET`, then presses the Sheet's own `[data-slot="sheet-close"]`
+and waits through `pollUntil` until the Sheet is gone and `aria-expanded` is
+false again, settling once more and restoring the scroll offset recorded before
+it opened. It returns the geometry/accessibility reading plus `controls`, or
+`{ missing }` naming the trigger or Sheet state that did not arrive.
+`mobile-sheet` and `hit-areas` both read through it at narrow widths; the claims
+module caches the result per context (`ctx.cache`) so `named-controls` and
+`hit-areas` share one open/close pair per section, and `ctx.reset()` clears it
+with the cached expressions. The FALSIFY entries that hide a link, the note or
+the close control inside `[data-mobile="true"]` rely on this hook reaching the
+open state before the reading is taken.
+
+### `pollUntil(client, expression)`
+
+One polling loop for both Sheet transitions: it evaluates the page-side
+predicate up to 80 times 50ms apart and returns true as soon as it answers true,
+or false after the last attempt. `measureMobileSheet` calls it twice — once for
+the open state (the trigger's `aria-expanded="true"` and `[data-mobile="true"]`
+present) and once for the closed state (`aria-expanded="false"` and no Sheet) —
+so the two transition predicates are two expressions over one helper.
 
 ### `waitForElement` / `waitForGone` / `clickOnce`
 

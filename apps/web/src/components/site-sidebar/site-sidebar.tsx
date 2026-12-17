@@ -78,7 +78,7 @@ export function SiteSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter className="p-0">
-        <ShellNote />
+        <ShellNote collapsed={collapsed} />
       </SidebarFooter>
     </Sidebar>
   );

@@ -1508,3 +1508,28 @@ overflow，溢出零差异）。全部差异都有意：360 /
 spans）。**检查**：`pnpm gate --full` **17 步全绿**（Vitest **744 passed /
 78 文件**，Playwright **255 passed**）；同一生产构建上 `touch-targets` **ALL
 PASS**（13109 行，exit 0），`--falsify` **ALL FALSIFIED**（601 行，exit 0）。
+
+**#363 的两轴复核修复（2026-12-17；spec
+#363）**：**标准轴**：工具文档里的外壳控件计数改成九个 / 十五个，删掉旧宽屏控件字段与「只在 768px 起量」的旧说法，`切换分类侧栏`
+写明每个宽度都在；`SiteSidebarTrigger` 的复述 JSDoc 删除，`SiteHeader`
+的 JSDoc 收成一句加指针；`SiteSidebar` 计算 `collapsed` 并传给
+`ShellNote`；生成件 `sidebar.tsx` 删掉无用 `mobile` prop，移动 Sheet 的
+`mobileTitle` / `mobileDescription` / `mobileCloseLabel`
+改为必填且不再带默认文案，并把调用点的 `className` 合进移动分支的
+`SheetContent`（`border-sidebar-border` 因此在窄屏也落在 `border-r`
+上），`components.md` 的偏差记录同步；`measureMobileSheet` 的开 / 关轮询抽成
+`pollUntil`；`accessibility.spec.ts` 抽出 `violationsFor(page)`
+供默认页与打开的 Sheet 两处用例共用。**规格轴**：为复核指出的几何谓词补五条证伪注入——`desktop-shell`
+的页头 `margin-top: 10px` 与 `sidebar-footer` 的
+`margin-bottom: 40px`（各自只红页头 / footer 行），`mobile-sheet` 的 Sheet 宽
+`400px`（右缘越 360 视口）、高
+`1000px; padding-bottom: 100px`（底缘越 900 视口而 footer 仍在视口底）与遮罩
+`position: absolute; height: 100dvh`（只红遮罩行）；`site-shell.spec.ts`
+的 Sheet token 用例同时断言 Sheet 右边框与页头发丝线同色（移动分支拿到
+`className` 的 `border-sidebar-border`）。**检查**：`pnpm gate --full`
+**17 步全绿**（Vitest **744 passed / 78 文件**，Playwright **255
+passed**）；新生产构建上 `touch-targets` **ALL PASS**（13109 行，exit
+0），`--falsify` **ALL FALSIFIED**（636 行，exit 0；`desktop-shell`
+33 条、`mobile-sheet` 14 条）。注：本机 24 线程 `oxfmt` 在 `fmt:check` 中 Zone
+Allocation OOM，格式化与门禁里的 `fmt:check` 走临时
+`node_modules/.bin/oxfmt.CMD` 的 `--threads=2` shim，运行后已恢复。

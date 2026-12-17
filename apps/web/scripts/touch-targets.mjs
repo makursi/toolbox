@@ -1643,6 +1643,14 @@ async function measureDesktopShell(client) {
   return { collapsed, expanded };
 }
 
+async function pollUntil(client, expression) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    if ((await client.evaluate(expression)) === true) return true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return false;
+}
+
 async function measureMobileSheet(client) {
   const scrollY = Math.round(await client.evaluate("window.scrollY"));
 
@@ -1650,17 +1658,15 @@ async function measureMobileSheet(client) {
     return { missing: SIDEBAR_TOGGLE };
   }
 
-  let opened = false;
-  for (let attempt = 0; attempt < 80; attempt++) {
-    opened = await client.evaluate(`(() => {
+  const opened = await pollUntil(
+    client,
+    `(() => {
       const trigger = document.querySelector('[data-slot="site-sidebar-trigger"]');
       return trigger !== null &&
         trigger.getAttribute('aria-expanded') === 'true' &&
         document.querySelector('[data-mobile="true"]') !== null;
-    })()`);
-    if (opened) break;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
+    })()`,
+  );
   if (!opened) return { missing: `${SIDEBAR_TOGGLE} could not open the mobile Sheet` };
   await client.settle();
 
@@ -1671,17 +1677,15 @@ async function measureMobileSheet(client) {
     return { missing: "the Sheet close control" };
   }
 
-  let closed = false;
-  for (let attempt = 0; attempt < 80; attempt++) {
-    closed = await client.evaluate(`(() => {
+  const closed = await pollUntil(
+    client,
+    `(() => {
       const trigger = document.querySelector('[data-slot="site-sidebar-trigger"]');
       return trigger !== null &&
         trigger.getAttribute('aria-expanded') === 'false' &&
         document.querySelector('[data-mobile="true"]') === null;
-    })()`);
-    if (closed) break;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
+    })()`,
+  );
   if (!closed) return { missing: `${SIDEBAR_TOGGLE} could not close the mobile Sheet` };
   await client.settle();
   await client.evaluate(`window.scrollTo(0, ${scrollY})`);

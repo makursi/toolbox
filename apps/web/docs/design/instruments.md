@@ -393,7 +393,7 @@ scrolling 把光标带回视口，读完用页面自己的「清空」还原—�
   （`TOOL_COLUMN_WIDTH`；768/1024 的主区域不足 960px 时随它收窄）、左缘在
   `<main>` 左缘、内容盒左缘在 `<main>`
   左缘内缩共享的 16px（`SHELL_CONTENT_PADDING`），h1 左缘也在同一条左内容缘；列不随主区域变宽拉伸，收起到 48px 后随
-  `<main>` 左缘左移。**证伪是三十一条 `desktop-shell`
+  `<main>` 左缘左移。**证伪是三十三条 `desktop-shell`
   注入**（多数在 1440×900，一条只改一个属性）与两条 768×900 的 `hit-areas`
   注入：`[data-slot="page-shell"]` `max-width: 1212px`
   把主区域与页头停在 1212px；`[data-slot="sidebar-gap"]` `width: 300px`
@@ -401,10 +401,12 @@ scrolling 把光标带回视口，读完用页面自己的「清空」还原—�
   分别让导轨行与增宽行变红；`[data-sidebar="expanded"] [data-slot="site-nav"]`
   `width: 300px` 加宽展开侧栏；`site-nav` 的 `left: 10px`、
   `top: 10px`、`position: static`、`height: 600px` 各改一条外壳几何；页头的
-  `margin-left: 40px`、`position: sticky`、内层 `padding-block: 32px`、触发的
-  `margin-left: 40px` / `order: 2`、配色开关的 `margin-right: 40px` 各改页头行；
-  `sidebar-content` 的 `overflow: hidden`、注记的 `margin-bottom: 40px` 与
-  `width: 400px`、`site-main` 的 `margin-top: 10px`
+  `margin-left: 40px`、`margin-top: 10px`（顶缘离开 main 顶缘）、
+  `position: sticky`、内层 `padding-block: 32px`、触发的 `margin-left: 40px` /
+  `order: 2`、配色开关的 `margin-right: 40px` 各改页头行； `sidebar-content` 的
+  `overflow: hidden`、注记的 `margin-bottom: 40px` 与
+  `width: 400px`、`sidebar-footer` 的
+  `margin-bottom: 40px`（底缘离开视口底缘）、 `site-main` 的 `margin-top: 10px`
   各改底部与顶缘；#360/#361 的分类与列几何注入仍在（`max-width: 960px` 的
   `category-page`、整卡链接的 `max-width: none` / `400px`、卡片
   `margin-left: 40px`、网格 `grid-template-columns: 1fr`、工具页与 404 的
@@ -433,10 +435,12 @@ scrolling 把光标带回视口，读完用页面自己的「清空」还原—�
   的值进入报告但不在这条 Claim 判（门禁判映射）。`SidebarContent` 的
   `overflow-y` 为 `auto`；`SidebarFooter`
   底边在视口底边、注记底边与 footer 齐、在 Sheet 左右缘内，注记的 `aria-label`
-  是路由对应的「本地运行」或富文本编辑器的例外句，可见且有可见句子。**证伪**：十一条
+  是路由对应的「本地运行」或富文本编辑器的例外句，可见且有可见句子。**证伪**：十四条
   `mobile-sheet` 注入分在 360/375/390——`[data-mobile="true"]` 的 `width: 200px`
-  / `left: 24px` / `position: static` /
-  `height: 500px`，`[data-slot="sheet-overlay"]` 的 `width: 100px`，标题
+  / `width: 400px`（右缘越过 360px 视口）/ `left: 24px` / `position: static` /
+  `height: 500px` /
+  `height: 1000px; padding-bottom: 100px`（底缘越过 900px 视口而 footer 仍在视口底），`[data-slot="sheet-overlay"]`
+  的 `width: 100px` / `position: absolute; height: 100dvh`，标题
   `display:none`，链接 `display:none`，`.site-nav-label`
   `display:none`，关闭控件 `display:none`，注记
   `margin-bottom: 40px`，`sidebar-content` `overflow:hidden`；三条 `hit-areas`
@@ -497,7 +501,7 @@ PDF 的结果行在窄屏没有钉住、压住最后一行、或页面根本不�
 Converter 的五张格式卡不在一行里（数量不是五、顶边相差超过 1px、左缘不按声明的格式顺序严格递增）或
 `转换`
 按钮的底边越过 1024×900 视口**（`format-row`，在 1024×900 的准备态读，#349）；
-**宽视口（768×900、1024×900、1280×900 与 1440×900）的桌面外壳不按声明落位——页头或它的内层没有铺满 main、页头吸了顶或不是 61px 高、触发不在页头左内容缘或不在 wordmark 之前、配色开关不在右内容缘、侧栏不是 fixed 或不在视口左缘 / 顶缘或不是 256px（收起 48px）或不是视口高或间隙宽度不对、main 不在侧栏右缘或不在视口右缘或顶缘不是 0、SidebarContent 不滚动（展开态）、SidebarFooter 或外壳注记不在视口底边或不落在侧栏内、收起后的 main 宽出的不是 208px；分类页的包装不铺满 main、内容盒两端不在 main 内缩共享的 16px、h1
+**宽视口（768×900、1024×900、1280×900 与 1440×900）的桌面外壳不按声明落位——页头不贴 main 顶缘或它的内层没有铺满 main、页头吸了顶或不是 61px 高、触发不在页头左内容缘或不在 wordmark 之前、配色开关不在右内容缘、侧栏不是 fixed 或不在视口左缘 / 顶缘或不是 256px（收起 48px）或不是视口高或间隙宽度不对、main 不在侧栏右缘或不在视口右缘或顶缘不是 0、SidebarContent 不滚动（展开态）、SidebarFooter 或外壳注记不在视口底边或不落在侧栏内、收起后的 main 宽出的不是 208px；分类页的包装不铺满 main、内容盒两端不在 main 内缩共享的 16px、h1
 / 空态句 / 网格不在左内容缘、网格不满内容宽、列数不等于 480px 最小宽与 16px 间距给出的阈值、卡片宽不在 480–560px、卡片不在网格内或第一张卡不在网格左缘，空分类缺 h1 或空态句，工具页或 404 的列宽不是 min(960,
 main 宽)、包装左缘不在 main 左缘、内容盒左缘或 h1 不在共享 16px 的左内容缘，或收起后不随 main 左缘左移**（`desktop-shell`，每页读展开与收起两个状态；#360、#361、#365）；**窄视口（360×900、375×667、390×900）的移动 Sheet 不按声明落位或读不到它的本地化控件——Sheet 或遮罩不是 fixed、Sheet 不是 288px 宽或不是视口高或越过视口、打开时页面横向溢出、标题 / 说明 / 关闭控件不是本地化的或不可见、六条分类不按声明顺序带图标和可见名字、注记不在 footer 和视口底边或
 `SidebarContent` 不滚动**（`mobile-sheet`，每页读一次；#366）；以及 `--falsify`

@@ -732,14 +732,22 @@ for (const width of MOBILE_WIDTHS) {
       await expect(toggle).toHaveAccessibleName("切换到深色");
       await expect(page.locator("html")).toHaveAttribute("data-color-scheme", "light");
 
+      const sheetFollowsSiteTokens = async () =>
+        expect(
+          await sheet(page).evaluate((element) => {
+            const header = document.querySelector('[data-slot="site-header"]');
+            return (
+              header !== null &&
+              getComputedStyle(element).backgroundColor ===
+                getComputedStyle(document.body).backgroundColor &&
+              getComputedStyle(element).borderRightColor ===
+                getComputedStyle(header).borderBottomColor
+            );
+          }),
+        ).toBe(true);
+
       await openSheet(page);
-      expect(
-        await sheet(page).evaluate(
-          (element) =>
-            getComputedStyle(element).backgroundColor ===
-            getComputedStyle(document.body).backgroundColor,
-        ),
-      ).toBe(true);
+      await sheetFollowsSiteTokens();
       await page.keyboard.press("Escape");
       await expectSheetClosed(page);
 
@@ -748,13 +756,7 @@ for (const width of MOBILE_WIDTHS) {
       await expect(toggle).toHaveAccessibleName("切换到浅色");
 
       await openSheet(page);
-      expect(
-        await sheet(page).evaluate(
-          (element) =>
-            getComputedStyle(element).backgroundColor ===
-            getComputedStyle(document.body).backgroundColor,
-        ),
-      ).toBe(true);
+      await sheetFollowsSiteTokens();
       await page.keyboard.press("Escape");
       await expectSheetClosed(page);
     });

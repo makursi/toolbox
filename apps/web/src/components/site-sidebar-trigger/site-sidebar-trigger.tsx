@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 
-/** The site Button that toggles the official Sidebar through its context. */
 export function SiteSidebarTrigger() {
   const { isMobile, open, openMobile, toggleSidebar } = useSidebar();
 

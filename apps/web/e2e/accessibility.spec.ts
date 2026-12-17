@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { open } from "./tool-page";
 
@@ -46,6 +46,36 @@ const ROUTES = [
 /** WCAG 2.2 AA, the whole set and nothing else. */
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] as const;
 
+async function violationsFor(page: Page) {
+  /*
+   * axe reads a text's colours through the opacity that is painting it, so
+   * an analysis taken during the entrance animation fails a Category page's
+   * tool-card descriptions at a contrast they never show once settled — the
+   * first run of this spec found exactly that, while `.reveal` was still
+   * moving. Wait for the page's own animations rather than for a sleep: the
+   * site declares one finite entrance animation (`globals.css`, 600ms plus
+   * its 80ms second step), and a page that never settles is a defect that
+   * should time out loudly rather than be analysed mid-flight.
+   */
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== "running"),
+  );
+
+  const results = await new AxeBuilder({ page }).withTags([...TAGS]).analyze();
+
+  /*
+   * axe's rule id, its impact and the offending target, one line per
+   * violation, so a red run is actionable without opening a report. The
+   * target is axe's own selector, which is what `page.locator()` accepts
+   * for the repair's starting point.
+   */
+  return results.violations.map(
+    (violation) =>
+      `${violation.id} (${violation.impact ?? "no impact"}): ` +
+      violation.nodes.map((node) => node.target.join(" ")).join(", "),
+  );
+}
+
 for (const scheme of SCHEMES) {
   test.describe(`the ${scheme} scheme`, () => {
     test.use({ colorScheme: scheme });
@@ -57,33 +87,7 @@ for (const scheme of SCHEMES) {
         // Before the analysis, not after: this is the premise of the case.
         await expect(page.locator("html")).toHaveAttribute("data-color-scheme", scheme);
 
-        /*
-         * axe reads a text's colours through the opacity that is painting it, so
-         * an analysis taken during the entrance animation fails a Category page's
-         * tool-card descriptions at a contrast they never show once settled — the
-         * first run of this spec found exactly that, while `.reveal` was still
-         * moving. Wait for the page's own animations rather than for a sleep: the
-         * site declares one finite entrance animation (`globals.css`, 600ms plus
-         * its 80ms second step), and a page that never settles is a defect that
-         * should time out loudly rather than be analysed mid-flight.
-         */
-        await page.waitForFunction(() =>
-          document.getAnimations().every((animation) => animation.playState !== "running"),
-        );
-
-        const results = await new AxeBuilder({ page }).withTags([...TAGS]).analyze();
-
-        /*
-         * axe's rule id, its impact and the offending target, one line per
-         * violation, so a red run is actionable without opening a report. The
-         * target is axe's own selector, which is what `page.locator()` accepts
-         * for the repair's starting point.
-         */
-        const violations = results.violations.map(
-          (violation) =>
-            `${violation.id} (${violation.impact ?? "no impact"}): ` +
-            violation.nodes.map((node) => node.target.join(" ")).join(", "),
-        );
+        const violations = await violationsFor(page);
 
         expect(violations, `axe violations on ${route} in ${scheme}`).toEqual([]);
       });
@@ -101,16 +105,8 @@ for (const scheme of SCHEMES) {
 
       await page.getByRole("button", { name: "切换分类侧栏", exact: true }).click();
       await expect(page.getByRole("dialog", { name: "分类侧栏", exact: true })).toBeVisible();
-      await page.waitForFunction(() =>
-        document.getAnimations().every((animation) => animation.playState !== "running"),
-      );
 
-      const results = await new AxeBuilder({ page }).withTags([...TAGS]).analyze();
-      const violations = results.violations.map(
-        (violation) =>
-          `${violation.id} (${violation.impact ?? "no impact"}): ` +
-          violation.nodes.map((node) => node.target.join(" ")).join(", "),
-      );
+      const violations = await violationsFor(page);
 
       expect(violations, `axe violations with the mobile Sheet open in ${scheme}`).toEqual([]);
     });

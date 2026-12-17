@@ -305,16 +305,17 @@
   断言删掉（`apps/web/src/app/css-properties.d.ts` 已给 `--*`
   键加了索引签名），`SidebarMenuSkeleton` 的随机宽度写成固定的
   `70%`（`react(purity)` 不接受渲染期里的 `Math.random`）。
-  **#365 在同一个文件上只动了两处站点偏差**：`SidebarProvider` 不再写
-  `sidebar_state` cookie、也不再注册 `Ctrl/Cmd+B` 监听（状态归
-  `apps/web/src/lib/sidebar-state.ts` 的 `toolbox-sidebar`）；`Sidebar` 多一个
-  `mobile?: boolean`（默认
-  `true`）。**#366 接上移动 Sheet 并删掉生成件里的英文占位与隐藏关闭钮**：移动分支的
-  `SheetTitle` / `SheetDescription` 改读 `mobileTitle` / `mobileDescription`
-  （默认中文「分类侧栏」「选择要浏览的分类。」，`SiteSidebar` 显式传入
-  `mobileTitle` / `mobileDescription` / `mobileCloseLabel`），`SheetContent` 传
-  `showCloseButton={false}` 且去掉 `[&>button]:hidden`，改由组件自己渲染一枚带
-  `aria-label`、`.touch-target` 的
+  **#365 在同一个文件上的站点偏差**：`SidebarProvider` 不再写 `sidebar_state`
+  cookie、也不再注册 `Ctrl/Cmd+B` 监听（状态归
+  `apps/web/src/lib/sidebar-state.ts` 的
+  `toolbox-sidebar`）。**#366 接上移动 Sheet 并删掉生成件里的英文占位与隐藏关闭钮**：移动分支的
+  `SheetTitle` / `SheetDescription` 与关闭控件的可访问名改读必填的 `mobileTitle`
+  / `mobileDescription` /
+  `mobileCloseLabel`（没有默认值，站点文案「分类侧栏」「选择要浏览的分类。」「关闭分类侧栏」只住在
+  `SiteSidebar`），`SheetContent` 把调用点传入的 `className`
+  一起合进类名（`border-sidebar-border` 因此在移动分支也落在 `border-r`
+  上，发丝线不在窄屏退回 `currentColor`），并传 `showCloseButton={false}` 且去掉
+  `[&>button]:hidden`，改由组件自己渲染一枚带 `aria-label`、`.touch-target` 的
   `SheetClose`「关闭分类侧栏」——它在 Sheet 顶部独占一行（行高 44px），排在六条分类之前；官方生成的那句
   `Close` 与标题、说明的英文都不再进入DOM。站点触发不用生成的
   `SidebarTrigger`（它的英文名与 lucide 图标不是本站的语言），而用本站 Button 调官方
@@ -411,8 +412,9 @@
   「选择要浏览的分类。」和顶部那枚 44px 的
   `SheetClose`「关闭分类侧栏」，六条链接、图标、名字、`aria-current`
   与 44px 行和桌面共用同一份内容。**桌面记住的 `collapsed`
-  不影响窄屏**：`SiteSidebar` 的
-  `collapsed = state === "collapsed" && !isMobile`，Sheet 里的分类名、`aria-label`、注记整句都照常可读，也没有
+  不影响窄屏**：`SiteSidebar` 把 `collapsed` 算成
+  `state === "collapsed" && !isMobile` 再交给
+  `ShellNote`，Sheet 里的分类名、`aria-label`、注记整句都照常可读，也没有
   `title`；`state` 与 `openMobile` 是 `SidebarProvider`
   的两个状态，移动 Sheet 的开关不落盘、不碰 `<html data-sidebar>`、不写
   `sidebar_state` cookie。旧的横向 `SiteNav`
@@ -437,8 +439,8 @@
   `aria-hidden`，整句由注记的 `aria-label`
   给出；收起时可见文字隐藏（`display:none`），只剩居中的图标，可访问名仍是整句，`title`
   也写成整句，展开时去掉 `title`；首屏前的 `[data-sidebar="collapsed"]`
-  样式也隐藏标签与内边距。窄屏移动 Sheet 里 `collapsed` 同样被 `!isMobile`
-  关掉，所以不管桌面存储是什么，注记都显示整句、没有
+  样式也隐藏标签与内边距。窄屏移动 Sheet 里 `SiteSidebar` 传下来的 `collapsed`
+  同样被 `!isMobile` 关掉，所以不管桌面存储是什么，注记都显示整句、没有
   `title`。例外只写在那一条路由上，不写进全站，理由见
   `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md` 与
   `docs/adr/0025-a-global-sidebar-and-category-pages.md`。**不复述导航**（页头与分类导航已经各有一份），不放第二组链接，不放版权年份。

@@ -9,8 +9,7 @@ import { siteName } from "@/lib/site";
 
 /**
  * A slim header inside the main column: the sidebar trigger, the mark and the wordmark
- * as one link home, and the scheme switch. It does not stick and stays under the 80px ceiling
- * (`apps/web/docs/design/components.md`).
+ * as one link home, and the scheme switch (`apps/web/docs/design/components.md`).
  */
 export function SiteHeader() {
   return (

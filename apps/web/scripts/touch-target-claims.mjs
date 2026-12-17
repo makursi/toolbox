@@ -2301,6 +2301,14 @@ export const FALSIFY = [
   {
     case: { height: 900, width: 1440 },
     claim: "desktop-shell",
+    note: "the header's top edge against the main area's: a 10px top margin lowers the header and its inner row below the main area's top edge in both states while their horizontal edges, the 61px header height and the footer stay in place — only the header line goes red",
+    property: "margin-top",
+    selector: '[data-slot="site-header"]',
+    value: "10px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
     note: "the header's non-sticky rule: position: sticky makes it a sticky header even without an offset, which the shell line reads as the wrong position",
     property: "position",
     selector: '[data-slot="site-header"]',
@@ -2405,6 +2413,14 @@ export const FALSIFY = [
   {
     case: { height: 900, width: 1440 },
     claim: "desktop-shell",
+    note: "the sidebar footer's bottom edge against the viewport's: a 40px bottom margin lifts the footer and the shell note inside it 40px above the viewport's bottom in both states; the note still ends at the footer's bottom and inside the rail, so only the footer line goes red",
+    property: "margin-bottom",
+    selector: '[data-slot="sidebar-footer"]',
+    value: "40px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "desktop-shell",
     note: "the main area's top edge: a 10px top margin moves the main area, its header and the note's footer off the viewport's top while the sidebar stays fixed",
     property: "margin-top",
     selector: '[data-slot="site-main"]',
@@ -2434,6 +2450,15 @@ export const FALSIFY = [
     property: "width",
     selector: '[data-mobile="true"]',
     value: "200px",
+  },
+  {
+    case: { height: 900, width: 360 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the mobile Sheet's right bound: at 360 the unlayered 400px width pushes the Sheet's right edge to 400, past the viewport's 360px right edge; its fixed left/top, viewport height, overlay, accessible controls, links and footer stay green — only the frame line goes red",
+    property: "width",
+    selector: '[data-mobile="true"]',
+    value: "400px",
   },
   {
     case: { height: 900, width: 360 },
@@ -2472,6 +2497,15 @@ export const FALSIFY = [
     value: "500px",
   },
   {
+    case: { height: 900, width: 390 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the mobile Sheet's bottom bound: at 390×900 the unlayered 1000px height pushes the Sheet's border box to 1000px tall, past the viewport's 900px bottom edge, and the matching 100px bottom padding keeps the content box at the viewport's height so the footer and shell note stay on the viewport's bottom — only the frame line goes red",
+    property: "height",
+    selector: '[data-mobile="true"]',
+    value: "1000px; padding-bottom: 100px",
+  },
+  {
     case: { height: 667, width: 375 },
     claim: "mobile-sheet",
     page: "category-convert",
@@ -2479,6 +2513,15 @@ export const FALSIFY = [
     property: "width",
     selector: '[data-slot="sheet-overlay"]',
     value: "100px",
+  },
+  {
+    case: { height: 667, width: 375 },
+    claim: "mobile-sheet",
+    page: "category-convert",
+    note: "the overlay's position: a viewport-tall absolute box (height: 100dvh) keeps the overlay covering the viewport while it is no longer fixed, so only the overlay line goes red",
+    property: "position",
+    selector: '[data-slot="sheet-overlay"]',
+    value: "absolute; height: 100dvh",
   },
   {
     case: { height: 667, width: 375 },

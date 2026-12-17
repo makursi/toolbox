@@ -62,8 +62,8 @@ both schemes.
 - [ ] The page makes no outbound request and prints nothing to the console (the
       gate's converter spec stays green).
 - [ ] `touch-targets` measures the shell's controls — the wordmark, the
-      colour-scheme switch, the six Categories and, from 768px, the sidebar
-      toggle — at ≥44px at seven widths in both schemes.
+      colour-scheme switch, the six Categories and the sidebar toggle at every
+      width — at ≥44px at seven widths in both schemes.
 
 ### Compose and export (#52, the composition tracer)
 

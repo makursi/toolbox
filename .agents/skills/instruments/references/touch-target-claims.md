@@ -197,20 +197,27 @@ each move one shell box;
 `[data-sidebar="collapsed"] [data-slot="site-nav"] { width: 120px }` and
 `[data-sidebar="collapsed"] [data-slot="site-main"] { flex: 0 0 1000px }` prove
 the 48px rail and the 208px widening; the header's `margin-left: 40px`,
-`position: sticky`, the inner row's `padding-block: 32px`, the trigger's
-`margin-left: 40px` / `order: 2`, the theme toggle's `margin-right: 40px`,
+`margin-top: 10px` (its top edge leaving the main area's), `position: sticky`,
+the inner row's `padding-block: 32px`, the trigger's `margin-left: 40px` /
+`order: 2`, the theme toggle's `margin-right: 40px`,
 `[data-slot="sidebar-content"] { overflow: hidden }`, the shell note's
-`margin-bottom: 40px` / `width: 400px` and `site-main`'s `margin-top: 10px`
-prove the header, footer and top-edge readings. Two more entries at 768×900 take
-the site Button trigger and the shell note to `display: none`, each reddening
-only its own `hit-areas` line.
+`margin-bottom: 40px` / `width: 400px`,
+`[data-slot="sidebar-footer"] { margin-bottom: 40px }` (its bottom edge leaving
+the viewport's) and `site-main`'s `margin-top: 10px` prove the header, footer
+and top-edge readings. Two more entries at 768×900 take the site Button trigger
+and the shell note to `display: none`, each reddening only its own `hit-areas`
+line.
 
 #366 adds the mobile Sheet entries at the three narrow cases. `mobile-sheet`:
-`[data-mobile="true"] { width: 200px }`, `{ left: 24px }`,
-`{ position: static }` and `{ height: 500px }` move the Sheet's box;
+`[data-mobile="true"] { width: 200px }`, `{ width: 400px }` (the right edge past
+the 360px viewport), `{ left: 24px }`, `{ position: static }`,
+`{ height: 500px }` and `{ height: 1000px; padding-bottom: 100px }` (the bottom
+edge past the 900px viewport while the padding keeps the footer on the
+viewport's bottom) move the Sheet's box;
 `[data-slot="sheet-overlay"] { width: 100px }` stops the overlay short of the
-viewport; `[data-slot="sheet-title"] { display: none }` removes the accessible
-title from the rendered tree;
+viewport and `{ position: absolute; height: 100dvh }` keeps it covering the
+viewport while no longer fixed; `[data-slot="sheet-title"] { display: none }`
+removes the accessible title from the rendered tree;
 `[data-mobile="true"] [data-slot="site-nav-link"] { display: none }`,
 `[data-mobile="true"] .site-nav-label { display: none }` and
 `[data-mobile="true"] [data-slot="sheet-close"] { display: none }` break the

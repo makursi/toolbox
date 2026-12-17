@@ -121,10 +121,9 @@ function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
-  mobile = true,
-  mobileTitle = "分类侧栏",
-  mobileDescription = "选择要浏览的分类。",
-  mobileCloseLabel = "关闭分类侧栏",
+  mobileTitle,
+  mobileDescription,
+  mobileCloseLabel,
   className,
   children,
   ...props
@@ -132,10 +131,9 @@ function Sidebar({
   side?: "left" | "right";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
-  mobile?: boolean;
-  mobileTitle?: string;
-  mobileDescription?: string;
-  mobileCloseLabel?: string;
+  mobileTitle: string;
+  mobileDescription: string;
+  mobileCloseLabel: string;
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
@@ -154,14 +152,14 @@ function Sidebar({
     );
   }
 
-  if (isMobile && mobile) {
+  if (isMobile) {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground"
+          className={cn("w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground", className)}
           style={{
             "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
           }}

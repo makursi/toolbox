@@ -2,8 +2,6 @@
 
 import { usePathname } from "next/navigation";
 
-import { useSidebar } from "@/components/ui/sidebar";
-
 /**
  * The shell note at the sidebar's bottom: the route picks its sentence and
  * icon (`apps/web/docs/design/components.md`).
@@ -19,10 +17,8 @@ const DEFAULT_ICON = "icon-[ph--shield-check-bold]";
 
 const EDITOR_ICON = "icon-[ph--cloud-arrow-up-bold]";
 
-export function ShellNote() {
+export function ShellNote({ collapsed }: { collapsed: boolean }) {
   const pathname = usePathname();
-  const { isMobile, state } = useSidebar();
-  const collapsed = state === "collapsed" && !isMobile;
   const editor = pathname === EDITOR_PATH;
   const sentence = editor ? EDITOR_SENTENCE : DEFAULT_SENTENCE;
   const icon = editor ? EDITOR_ICON : DEFAULT_ICON;
