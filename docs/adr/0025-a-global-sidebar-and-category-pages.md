@@ -26,8 +26,8 @@
 > contents, collapse behaviour, shell note, footer removal and all other
 > decisions above stand.
 
-> **Amendment (2026-12-17, #365):** the desktop geometry in the 2026-12-16
-> amendment above is replaced by the
+> **Amendment (2026-12-17, spec #363):** the desktop geometry in the 2026-12-16
+> amendment above and the narrow horizontal Category bar are replaced by the
 > **`shadcn Sidebar replaces the hand-drawn sidebar`** tree in
 > [`docs/agents/design-notes.md`](../agents/design-notes.md) (2026-12-17) and
 > spec [#363](https://github.com/makursi/toolbox/issues/363). From 768px the
@@ -35,26 +35,20 @@
 > viewport height, 16rem expanded and 3rem collapsed; the header sits in the
 > main/inset column with a site Button trigger at its left, the shell note is in
 > the official `SidebarFooter`, and the existing `toolbox-sidebar` localStorage
-> state and pre-paint `data-sidebar` attribute drive the provider
-> (`apps/web/docs/design/layout.md`). Below 768px the old horizontal Category
-> bar stays until #366 adds the mobile Sheet. The 1280px breakpoint, full-width
-> header and 250px/64px widths are retired; the Category and Tool content rules
-> moved to 768px. The Category model and routes, sidebar contents, shell note
-> copy, footer removal and all other decisions above stand.
-
-> **Amendment (2026-12-17, #366):** the sentence in the 2026-12-17 amendment
-> above that keeps the old horizontal Category bar below 768px is replaced by
-> the official Sidebar's mobile Sheet: below 768px the header trigger opens the
-> Sheet, the six Categories keep their order, icons, names and
+> state and pre-paint `data-sidebar` attribute drive the provider. Below 768px
+> the sidebar is the official Sidebar's mobile Sheet, opened by the header
+> trigger: the six Categories keep their order, icons, names and
 > `aria-current="page"` marker, selecting one closes the Sheet before
 > navigation, and its close control, Escape and the overlay dismiss it. The
 > Sheet carries the localized accessible
 > title「分类侧栏」、description「选择要浏览的分类。」and close
-> control「关闭分类侧栏」; the shell note sits in its `SidebarFooter`. Its open
-> state is transient: it does not change the desktop `toolbox-sidebar` state or
-> `<html data-sidebar>`, and no `sidebar_state` cookie or `Ctrl/Cmd+B` is added.
-> The horizontal `SiteNav` bar is removed; the Category model, routes, desktop
-> 16rem/3rem geometry, shell note copy and all other decisions above stand
+> control「关闭分类侧栏」; the shell note sits in its `SidebarFooter`, and its
+> open state is transient — it does not change the desktop `toolbox-sidebar`
+> state or `<html data-sidebar>`, and no `sidebar_state` cookie or `Ctrl/Cmd+B`
+> is added. The 1280px breakpoint, full-width header, 250px/64px widths and the
+> horizontal `SiteNav` bar are retired; the Category and Tool content rules
+> moved to 768px. The Category model and routes, sidebar contents, shell note
+> copy, footer removal and all other decisions above stand
 > (`apps/web/docs/design/layout.md`, `apps/web/docs/design/components.md`).
 
 Today the homepage is one grid of every Tool. A visitor who wants another Tool

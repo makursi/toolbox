@@ -8,9 +8,10 @@
 [toolbox-woad.vercel.app](https://toolbox-woad.vercel.app)。不需要账号，每个 Tool 都在页面里干活，交给它的文件留在你的设备上。唯一的例外是富文本编辑器：你插入的图片会上传到本站自己的存储，导出的文件因此在别处也能显示（[决定记录](docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md)）。站点对外叫「马库斯的大书箱」；仓库与它的 packages 是
 `toolbox` 与 `@toolbox/*`。
 
-![1440px 的落地分类页：通栏页头、贴左缘的分类侧栏及其底部的「本地运行」注记，内容区里两张左对齐的 Tool 卡片，没有页脚](docs/assets/homepage.png)
+![1440px 的落地分类页：shadcn Sidebar 贴视口左缘、占满视口高，六条分类展开，底部是「本地运行」注记；主区域的页头里有侧栏触发、站点名与配色开关，下面是两张左对齐的 Tool 卡片，没有页脚](docs/assets/homepage.png)
 
-_1440px 的落地分类页：铺满视口的桌面外壳、贴左缘的侧栏与左对齐的 Tool 卡片。_
+_1440px 的落地分类页：shadcn
+Sidebar 贴视口左缘、占满视口高；主区域的页头带着侧栏触发、站点名与配色开关，下面是左对齐的 Tool 卡片。_
 
 ## 状态
 

@@ -420,7 +420,9 @@
 - **外壳注记**（`src/components/shell-note/shell-note.tsx`）：原页脚的那一行，在官方
   `SidebarFooter` 里贴侧栏底部（#365），768px 以下就在移动 Sheet 的同一个
   `SidebarFooter` 底部（#366）；旧 `SiteNav` 里那份不带 `.touch-target`
-  的 hidden 副本随横栏删掉，默认（Sheet 关闭）的窄屏视图里没有它，指纹的重抓归 #367。它是一枚
+  的 hidden 副本随横栏删掉，默认（Sheet 关闭）的窄屏视图里没有它；指纹也只在 768px 及以上声明
+  `shell-note`
+  这类侧栏锚点（#367，`apps/web/docs/design/instruments.md`）。它是一枚
   `<p data-slot="shell-note" role="note">`，**不是 `<footer>`、也没有
   `contentinfo` landmark**；`role="note"`
   不是 landmark，而段落本身带不了可访问名，这个角色让整句能成为注记的可访问名。默认句是站点级的「本地运行」标记——bold 的
@@ -455,7 +457,7 @@
   `category-empty`，#352）。它是一个**锚点，不是样式、也不是行为**：加不加它，画出来的东西一个像素都不变（#114 前后、指纹未改动的 123 项读数全等）。词汇取的是新组件层自己的约定（它给每个组件盖
   `data-slot`），所以迁移时两边说的是同一种话、不需要翻译表。名字要在
   `apps/web/scripts/ui-fingerprint.mjs` 的 `PAGES`
-  里**按页声明**：命中 0 个就是失败，因为一个什么都没命中的选择器守不住任何东西，而「什么都没动」和「什么都没量」否则印出来是同一句话。没被声明的
+  里**按页声明**：命中 0 个就是失败，因为一个什么都没命中的选择器守不住任何东西，而「什么都没动」和「什么都没量」否则印出来是同一句话。三条只在桌面侧栏与打开的 Sheet 里才有的锚点（`site-nav`、`site-nav-link`、`shell-note`）只从 768px 起声明，低于这一档的默认视图不要求它们（#367，`apps/web/docs/design/instruments.md`）。没被声明的
   `data-slot`
   仍然会出现在大纲里，所以漏声明表现为一处差异而不是静默。理由、证据与它换来的东西见
   `apps/web/docs/design/log.md` 第二十三轮。

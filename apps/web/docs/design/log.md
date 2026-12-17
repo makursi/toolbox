@@ -1473,3 +1473,38 @@ auto；375×667 height 667、footer/note bottom 667；390×900 height
 `touch-targets`/`touch-target-claims`/`ui-fingerprint` 参考已改；旧 `SiteNav`
 组件删除；README 截图与指纹基线仍归 #367（#366 后窄屏默认没有 `site-nav`
 锚点，重抓与锚点表归 #367）。
+
+**#367 的验证（记录并重设 shadcn Sidebar 外壳的指纹基线；2026-12-17；spec
+#363）**：**产品面**：不改页面行为或样式，外壳来自 #364–#366；本票只收口记录、重设指纹基线并重拍 README 截图。**文档**：ADR-0025 把 #365、#366 两段临时修正合并为一段 2026-12-17 的 spec
+#363 修正，写明 768px 起的官方 Radix
+Sidebar 默认布局（贴视口左缘、满高、16rem/3rem、页头与触发在主列、外壳注记在官方
+`SidebarFooter`）、768px 以下的移动 Sheet 及其临时开关状态，以及旧 1280px/250px/64px 与横向
+`SiteNav` 的退场；`docs/agents/design-notes.md` 的
+`shadcn Sidebar replaces the hand-drawn sidebar` 树、索引行与 `Desktop shell`
+的部分作废段已核对；layout、components、instruments、checklist、adding-a-tool 的当前状态统一成最终值并删掉 #367 的「待重抓」说明。**指纹（本地量具，不是门禁）**：`ui-fingerprint.mjs`
+把 `site-nav` / `site-nav-link` / `shell-note` 三条锚点收进
+`SIDEBAR_ANCHORS`，`SIDEBAR_DESKTOP_MIN_WIDTH = 768`，`anchorsForView` 在 360 /
+390 从该宽度的锚点表里滤掉它们，768px 及以上仍是完整七条（页面级 1280 读数覆盖全部七条），所以每条声明在它被声明的每个状态仍必须命中；references 的
+`ui-fingerprint` 与 `instruments.md` 同步。旧 `main` `11040f9`
+的生产构建基线与最终构建各抓 11 页 × 5 档宽度 × 2 套配色 = 110 个视图状态，两次
+`capture` 均 exit 0、无锚点 0 命中。文件在
+`C:\Users\29634\AppData\Local\Temp\toolbox-367-fp\before-main-11040f9.json`、`after-final-1.json`、`after-final-2.json`；两份最终抓取逐字节相同（SHA-256
+`2D7C75E1B5419162C7B1A9D704A9327BC5196D2857123FB96565988E9D6E0AF4`），`compare`
+退出 0 并打印 `ALL IDENTICAL`。旧 vs 新 `compare` 为
+**451 处差异**：11 条页级整页大纲 + 每个视图的 text / links / outline / computed
+styles 各 110 条（`PASS` 231 条 = 121 条锚点检查 + 110 条 horizontal
+overflow，溢出零差异）。全部差异都有意：360 /
+390 去掉旧横栏的六条链接与隐藏注记副本；768 /
+1024 的旧横栏换成官方侧栏（分类名还在，顺序变了）并第一次出现原本 1280 起才显示的外壳注记；1280 是同一组文字换了 DOM 顺序（侧栏在
+`<main>` 前）；每个状态的大纲都因 `<main>`
+包住页头并把触发放在 wordmark 前而变（360 /
+390 另去掉横栏锚点，768+ 另增官方 Sidebar 的内部锚点）；computed styles 只有
+`site-main` 的底色（全部宽度，`SidebarInset` 的 `bg-background`）、768+ 的
+`site-nav` / `site-nav-link`、1024 的 `site-header-inner` 左边距归零，以及 768 /
+1024 的 `rich-text-toolbar` / `rich-text-canvas` 的 `margin-left`
+随主列新左缘移动。**截图**：从同一生产构建在 1440×914 重拍
+`docs/assets/homepage.png`（**134,613 字节**，浅色、首次访问的展开态）：固定满高的官方 Sidebar 贴视口左缘，主列页头带「切换分类侧栏」触发、站点名与配色开关，下面两张左对齐的 Tool 卡片，底部「本地运行」；English 与中文 README 的 alt 与图注一起更新，`pnpm check:readme`
+绿（11 headings, 4 code blocks, 16 links, 64 inline code
+spans）。**检查**：`pnpm gate --full` **17 步全绿**（Vitest **744 passed /
+78 文件**，Playwright **255 passed**）；同一生产构建上 `touch-targets` **ALL
+PASS**（13109 行，exit 0），`--falsify` **ALL FALSIFIED**（601 行，exit 0）。

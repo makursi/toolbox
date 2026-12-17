@@ -7,21 +7,26 @@ the rules; this file carries the reasons beside the functions.
 
 ## Declaration
 
-### `SHELL_ANCHORS`
+### `SHELL_ANCHORS`, `SIDEBAR_ANCHORS`, `SIDEBAR_DESKTOP_MIN_WIDTH`
 
-The seven names every page carries whatever it shows: `page-shell`, `site-main`,
+The seven names every page declares for the shell: `page-shell`, `site-main`,
 `site-header`, `site-header-inner`, `site-nav`, `site-nav-link`, `shell-note`.
 They are the shell the layout draws around a page. `site-header-inner` is the
 header's inner column, which follows the shell width; `site-nav` is the one
 navigation the layout draws, read as the official Sidebar's fixed container from
-768px (its `data-slot` overridden by the caller) (#365); below 768 (#366) the
-official Sidebar's mobile Sheet is closed in the default view, so `site-nav`,
-`site-nav-link` and `shell-note` no longer match at those widths — the anchor
-declaration and the recapture of that state are #367. `site-nav-link` is each of
-the six Category entries, anchored so the active entry's `aria-current` and
+768px (its `data-slot` overridden by the caller) (#365). `site-nav-link` is each
+of the six Category entries, anchored so the active entry's `aria-current` and
 computed selected treatment enter the reading; and `shell-note` is the shell
 note paragraph inside the sidebar footer (#356, `SidebarFooter` from #365),
 rendered only inside the desktop sidebar and the open mobile Sheet since #366.
+
+Below 768px (#366) the official Sidebar's mobile Sheet is closed in the default
+view — its desktop branch is hidden by CSS and its mobile branch renders nothing
+while closed — so `site-nav`, `site-nav-link` and `shell-note` do not match
+there. Those three are `SIDEBAR_ANCHORS`, and `SIDEBAR_DESKTOP_MIN_WIDTH` is
+768: the width from which they are declared. The open Sheet is not a fingerprint
+state; it is reached and measured by the gate and the hit-area instrument's
+`mobile-sheet` Claim.
 
 ### `PAGES`
 
@@ -87,6 +92,15 @@ The entries, and what each declaration is for:
 `[data-slot="${name}"]` — one place, because three readings use it: the
 outline's walk, the presence check and the computed-style read. A name cannot
 mean two things.
+
+### `anchorsForView(anchors, width)`
+
+The page's anchor names for one captured width. From `SIDEBAR_DESKTOP_MIN_WIDTH`
+(768) up it is the full declaration; below that it drops the three
+`SIDEBAR_ANCHORS` (#367), because the resting narrow view carries no desktop
+sidebar and no open Sheet. A declaration is still required to match wherever it
+is made: the page-level reading is taken at 1280, so it covers all seven, and
+every view state's `styles` read uses that width's list.
 
 ### `VIEWPORTS`, `SCHEMES`, `CAPTURE_POOL`, `PAGE_VIEW`, `viewKey`
 
@@ -187,9 +201,9 @@ declares `fileInput` it sets the fixture and settles; if it declares `convert`
 it converts. The **page-level** `pageState` (anchors and outline) is taken only
 in the 1280×900 light tab, and its anchor misses are printed there before
 anything else. Then the 350 ms wait, the styles read, the second anchor check
-for this view state, and `view` (`text`, `styles`, `links`, `overflow`,
-`outline`). The `finally` releases the foreground turn and closes the tab even
-if the reading failed.
+for this view state — over `anchorsForView(page.anchors, width)` — and `view`
+(`text`, `styles`, `links`, `overflow`, `outline`). The `finally` releases the
+foreground turn and closes the tab even if the reading failed.
 
 ### `capture(baseUrl, outFile)`
 
@@ -224,8 +238,10 @@ What each tab does:
    — a failed capture is worth diffing against one that did not fail.
 7. In the tab's own view state, read `text`, `links`, `overflow`, `outline` and
    `styles`; ask the "every anchor matched something" rule again per view state,
-   because an anchor can be there at 1280 and gone at 360. A state where it is
-   gone measured nothing about it.
+   over the selectors `anchorsForView` declares for that width. A declared
+   anchor that is gone from a state that should carry it measured nothing about
+   it; the three sidebar-only anchors are not declared below 768 in the first
+   place (#367).
 8. Print a `blob:` link as its scheme and nothing else. The Tool mints one per
    page load from freshly encoded bytes, so the URL carries a fresh UUID every
    time; comparing it would compare two random strings and make every capture of
