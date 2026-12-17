@@ -2611,17 +2611,19 @@ export const routeOf = (claim) => {
   return { kind: "source", source: route.source };
 };
 
-export const falsificationRoster = () =>
-  CLAIMS.map((claim) => {
-    const route = routeOf(claim);
-    const how =
-      route.kind === "none"
-        ? "NOTHING DECLARED"
-        : route.kind === "injection"
-          ? "injection"
-          : `source — ${route.source}`;
-    return `  ${claim.name}: ${how}`;
-  }).join("\n");
+export const falsificationRoster = (names) =>
+  CLAIMS.filter((claim) => names === undefined || names.has(claim.name))
+    .map((claim) => {
+      const route = routeOf(claim);
+      const how =
+        route.kind === "none"
+          ? "NOTHING DECLARED"
+          : route.kind === "injection"
+            ? "injection"
+            : `source — ${route.source}`;
+      return `  ${claim.name}: ${how}`;
+    })
+    .join("\n");
 
 export function coverageProblems() {
   const problems = [];

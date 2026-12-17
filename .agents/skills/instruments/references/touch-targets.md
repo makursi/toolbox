@@ -1375,11 +1375,12 @@ the section's. The trigger is in `SHELL_CONTROLS` at every width (#366); `cache`
 is a per-context Map for hook results (`mobile-sheet` uses it), cleared by
 `reset` together with the readings map.
 
-### `runClaims(scope, ctx)` and `runClaim(claim, ctx)`
+### `runClaims(scope, ctx, names)` and `runClaim(claim, ctx)`
 
 `runClaims` walks the registry for one context: every Claim of the scope,
 prepared, read, judged, printed and counted. The `per` check lives here rather
 than at the two call sites, so "which Claims run now" is answered in one place.
+The optional `names` set is the `--claim` filter, and is the only other skip.
 
 `runClaim` evaluates one: prepare the page, take its reading, apply its
 predicate. It is the single path any Claim is ever evaluated by — the sweep
@@ -1433,12 +1434,15 @@ widths the six Category names are skipped in this wait because their links only
 exist once `measureMobileSheet` opens the Sheet; every other shell control,
 including the trigger, is waited for at every width.
 
-### `sweep(baseUrl)`
+### `sweep(baseUrl, options)`
 
 Connect to the browser, then for every page and every case (width × height ×
 colour scheme, plus the touch pass on narrow widths), open the page, walk its
 sections, run the section Claims, the page Claims, print the closing line and
 set the exit code.
+
+`options.cases` narrows the case list (`--case`) and `options.claims` narrows
+the Claims (`--claim`); both empty means the full sweep.
 
 A page with sections is visited one section at a time: the editor's panels are
 unmounted when not picked (#91), so a flat list of names would be a list of
@@ -1449,7 +1453,7 @@ pass it always was.
 The closing line prints `SPAN_RESOLUTION` and the total failure count; a run
 with a failure exits 1.
 
-### `inject(client, entry)` and `falsify(baseUrl)`
+### `inject(client, entry)` and `falsify(baseUrl, options)`
 
 `inject` puts one rule in the live page, unlayered, and hands back the undo; the
 element is removed again rather than overridden, so the next entry starts from
@@ -1474,11 +1478,19 @@ anything is picked, and a Claim that needs another one opens it in its own
 reading after the injection is the same expression against a page that has
 changed.
 
+`options.claims` and `options.cases` filter the falsification entries by Claim
+name and viewport; the coverage check still runs against the whole registry. No
+matching entry exits 1 instead of reporting the empty run as falsified.
+
 ### Runner
 
-`touch-targets [baseUrl]` sweeps; `touch-targets --falsify [baseUrl]` proves the
-Claims. The base URL defaults to `http://127.0.0.1:3111`, and `CDP_PORT` moves
-the debugging port for the browser and the instrument alike.
+`touch-targets [--falsify] [--claim <name>]… [--case <width>|<width>x<height>]… [baseUrl]`
+sweeps, or proves the Claims with `--falsify`. `--claim` narrows to the named
+Claim(s); `--case` narrows to a measured width (the one case it has) or an exact
+viewport. The base URL defaults to `http://127.0.0.1:3111`, and `CDP_PORT` moves
+the debugging port for the browser and the instrument alike. An unknown Claim,
+an unmeasured viewport, or a filter that leaves no falsification entry exits 1
+before or instead of the run.
 
 ### The export block
 

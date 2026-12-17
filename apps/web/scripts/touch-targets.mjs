@@ -2694,10 +2694,11 @@ function context({ client, page, pointer, scheme, section, shape }) {
   };
 }
 
-async function runClaims(scope, ctx) {
+async function runClaims(scope, ctx, names) {
   let failures = 0;
   for (const claim of CLAIMS) {
     if (claim.per !== scope) continue;
+    if (names !== undefined && !names.has(claim.name)) continue;
     if (claim.only !== undefined && !claim.only(ctx)) continue;
     failures += reportResults(await runClaim(claim, ctx));
   }
@@ -2757,13 +2758,15 @@ async function openSection(client, page, section, shape) {
   ]);
 }
 
-async function sweep(baseUrl) {
+async function sweep(baseUrl, options) {
   const port = Number(process.env.CDP_PORT ?? 9333);
   const client = await connect(port);
   let failures = 0;
+  const shapes = options.cases.length === 0 ? CASES : options.cases;
+  const names = options.claims.length === 0 ? undefined : new Set(options.claims);
 
   try {
-    for (const shape of CASES) {
+    for (const shape of shapes) {
       for (const pointer of POINTERS) {
         if (pointer.narrowOnly === true && shape.width >= NARROW_BELOW) continue;
 
@@ -2786,12 +2789,14 @@ async function sweep(baseUrl) {
               failures += await runClaims(
                 "section",
                 context({ client, page, pointer, scheme, section, shape }),
+                names,
               );
             }
 
             failures += await runClaims(
               "page",
               context({ client, page, pointer, scheme, section: null, shape }),
+              names,
             );
           }
         }
@@ -2826,13 +2831,20 @@ const tally = (results) =>
   `${results.length} line(s), ${results.filter((result) => !result.ok).length} red`;
 const red = (results) => results.filter((result) => !result.ok);
 
-async function falsify(baseUrl) {
+async function falsify(baseUrl, options) {
   const port = Number(process.env.CDP_PORT ?? 9333);
   const problems = coverageProblems();
   let failures = 0;
+  const names = options.claims.length === 0 ? undefined : new Set(options.claims);
+  const shapes = new Set(options.cases.map((shape) => `${shape.width}x${shape.height}`));
+  const entries = FALSIFY.filter(
+    (entry) =>
+      (names === undefined || names.has(entry.claim)) &&
+      (options.cases.length === 0 || shapes.has(`${entry.case.width}x${entry.case.height}`)),
+  );
 
   report("Falsification run — the Instrument's own guards, injected one at a time");
-  report(falsificationRoster());
+  report(falsificationRoster(names));
 
   if (problems.length > 0) {
     for (const problem of problems) report(`  FAIL  ${problem}`);
@@ -2841,11 +2853,17 @@ async function falsify(baseUrl) {
     return;
   }
 
+  if (entries.length === 0) {
+    report("\nno falsification entry matches --claim / --case");
+    process.exitCode = 1;
+    return;
+  }
+
   const client = await connect(port);
   const [scheme] = SCHEMES;
 
   try {
-    for (const entry of FALSIFY) {
+    for (const entry of entries) {
       const claim = CLAIMS.find((candidate) => candidate.name === entry.claim);
 
       const pageName = entry.page ?? FALSIFY_PAGE;
@@ -2923,13 +2941,75 @@ async function falsify(baseUrl) {
   process.exitCode = failures === 0 ? 0 : 1;
 }
 
-const argv = process.argv.slice(2);
-const [baseUrl = "http://127.0.0.1:3111"] = argv.filter((argument) => argument !== "--falsify");
+function parseArguments(argv) {
+  const options = { baseUrl: undefined, cases: [], claims: [], falsify: false };
+  const valueAfter = (index, option) => {
+    const value = argv[index + 1];
+    if (value === undefined || value.startsWith("--")) {
+      throw new Error(`${option} needs a value`);
+    }
+    return value;
+  };
 
-if (argv.includes("--falsify")) {
-  await falsify(baseUrl);
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+    if (argument === "--falsify") {
+      options.falsify = true;
+      continue;
+    }
+    if (argument === "--claim") {
+      const name = valueAfter(index, "--claim");
+      if (!CLAIMS.some((claim) => claim.name === name)) {
+        throw new Error(
+          `unknown Claim ${name}; available: ${CLAIMS.map((claim) => claim.name).join(", ")}`,
+        );
+      }
+      options.claims.push(name);
+      index += 1;
+      continue;
+    }
+    if (argument === "--case") {
+      const value = valueAfter(index, "--case");
+      const match = /^(\d+)(?:x(\d+))?$/.exec(value);
+      if (match === null) {
+        throw new Error(`--case ${value} is not <width> or <width>x<height>`);
+      }
+      const width = Number(match[1]);
+      const height = match[2] === undefined ? undefined : Number(match[2]);
+      const matches = CASES.filter(
+        (shape) => shape.width === width && (height === undefined || shape.height === height),
+      );
+      if (matches.length === 0) {
+        throw new Error(
+          `--case ${value} is not a measured viewport; use ${CASES.map((shape) => `${shape.width}x${shape.height}`).join(", ")}`,
+        );
+      }
+      options.cases.push(...matches);
+      index += 1;
+      continue;
+    }
+    if (argument.startsWith("--")) throw new Error(`unknown option ${argument}`);
+    if (options.baseUrl !== undefined) throw new Error(`unexpected argument ${argument}`);
+    options.baseUrl = argument;
+  }
+
+  return options;
+}
+
+let options;
+try {
+  options = parseArguments(process.argv.slice(2));
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
+
+const baseUrl = options.baseUrl ?? "http://127.0.0.1:3111";
+
+if (options.falsify) {
+  await falsify(baseUrl, options);
 } else {
-  await sweep(baseUrl);
+  await sweep(baseUrl, options);
 }
 
 export {
