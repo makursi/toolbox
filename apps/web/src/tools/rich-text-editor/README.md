@@ -532,14 +532,14 @@ The spec's `test.describe` names are its sections, and a dispatch names one of
 them rather than a line.
 
 The page entry the instruments carry is not a file: one line in
-`apps/web/scripts/touch-targets.mjs` names this page — its fourteen resting
-controls (the shell's eight: `切换到`, the wordmark `马库斯的大书箱` and the six
-Category links; the row's four and the rail's two), plus `切换分类侧栏` in
-`wideControls` at 1280px, the row's own card as the band the clearance claims
-and the pinning claim read — and the five states its claims reach (a selected
-run of text, an image selected with the panel drawn, the caret inside a table
-so 表格 exists, the slash menu open with its rows read, and a long document with
-the caret on its first line and the page at the end); one line in
+`apps/web/scripts/touch-targets.mjs` names this page — its fifteen resting
+controls (the shell's nine: `切换到`, the wordmark `马库斯的大书箱`,
+`切换分类侧栏` at every width and the six Category links; the row's four and the
+rail's two), the row's own card as the band the clearance claims and the pinning
+claim read — and the five states its claims reach (a selected run of text, an
+image selected with the panel drawn, the caret inside a table so 表格 exists,
+the slash menu open with its rows read, and a long document with the caret on
+its first line and the page at the end); one line in
 `apps/web/scripts/ui-fingerprint.mjs` declares its anchors, including
 `rich-text-save-status`. The pinning claim (`pinned-toolbar-row`) is the first
 one that types and scrolls the page to the state it measures, which the ticket

@@ -41,7 +41,7 @@ export function ToolCard({ tool }: { tool: ToolMeta }) {
   );
 
   return (
-    <Link className="text-foreground no-underline xl:max-w-[560px]" href={toolPath(tool.slug)}>
+    <Link className="text-foreground no-underline md:max-w-[560px]" href={toolPath(tool.slug)}>
       <div className="lift rounded-lg border border-border bg-background p-5" data-slot="tool-card">
         {tool.cover ? (
           <div className="flex flex-col-reverse gap-5 md:flex-row">

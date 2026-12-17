@@ -297,8 +297,8 @@ refused leaves the produced file alone, because the list did not change.
 Since #200 the page is also measured rather than merely drawn. The hit-area
 instrument names its controls by their accessible names
 — 选择图片, 转换, 清空, 移除, 拖动排序, A4, Letter, 原始尺寸 and the shell's
-controls (the wordmark, the colour-scheme switch, the six Categories and, at
-1280px, the sidebar toggle) — declares the download link as a carrier because
+controls (the wordmark, the colour-scheme switch, the six Categories and the
+sidebar toggle at every width) — declares the download link as a carrier because
 its file name is today's date, and scans the whole document for the layer this
 site left. 取消 is deliberately not declared: it exists only while a run is in
 flight, and the instrument drives the page to the finished state. Its new claim,

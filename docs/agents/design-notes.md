@@ -36,6 +36,7 @@ named once; a row that names two trees is an area both settled.
 | 注释的规则（一句机制、知识的归处、指针可解析）             | `One mechanism per comment`                      |
 | 首页 / 页脚 / 工具页文案（描述、承诺、小字）               | `Quiet site copy`                                |
 | 首页 / 侧边栏 / 分类页（全站侧栏、桌面外壳）               | `Global sidebar`, `Desktop shell`                |
+| 分类侧栏组件 / 外壳（shadcn Sidebar）                      | `shadcn Sidebar replaces the hand-drawn sidebar` |
 
 ---
 
@@ -2909,6 +2910,15 @@ settled over five rounds on the same day; the spec is #351.
 
 # Desktop shell — a flush sidebar and a full-width content area (2026-12-16)
 
+> _Superseded in part (2026-12-17):_ the shell geometry was replaced by
+> `shadcn Sidebar replaces the hand-drawn sidebar` below: the shell adopts
+> shadcn Sidebar's default layout — 768px breakpoint, fixed full-height sidebar
+> from the viewport top, 16rem/3rem widths, the header in the main column and a
+> mobile Sheet. The 1280px breakpoint, full-width header, 250px/64px widths,
+> sticky-below-header sidebar and horizontal Category bar are replaced. The
+> Category model, routes, sidebar contents, shell note copy and page content
+> width rules keep their decisions.
+
 ## The question
 
 The owner said the desktop shell did not match the intended layout: the landing
@@ -3076,3 +3086,84 @@ None.
 - **The rule only in `AGENTS.md`, or only in the design doc set.** Rejected: the
   always-loaded context needs the binding rule, while the design doc set owns
   the reasons, exception records and measurements; each links to the other.
+
+---
+
+# shadcn Sidebar replaces the hand-drawn sidebar (2026-12-17)
+
+## The question
+
+The owner no longer accepts the hand-drawn Category sidebar and asked for the
+official shadcn Sidebar to replace it. The question was which Sidebar base and
+layout to use, how far the current shell geometry and narrow-screen Category bar
+give way to shadcn's defaults, what happens to the site's tokens, icons, hit
+areas, state and accessible names, and how the browser gate, Instruments and
+records follow. Its spec is #363.
+
+## Settled branches
+
+1. **The official Radix Sidebar replaces the hand-drawn markup.** It is
+   installed through the repository's `shadcn` skill and machine wrapper, with
+   the official primitives it requires. The Base UI variant is not adopted; the
+   site keeps one component layer.
+2. **The site's primitive records and icons survive the install.** The generated
+   Sidebar's lucide imports become Phosphor literal icons, no `lucide-react`
+   dependency is added, and the existing recorded changes in `button`,
+   `separator` and `input` are reconciled rather than overwritten. Necessary
+   deviations from generated files are recorded in the component design rules.
+3. **The shell adopts shadcn's default layout.** From 768px (`md`) the sidebar
+   is fixed at the viewport's left edge for the full viewport height; it is
+   16rem expanded and a 3rem icon rail collapsed. `SidebarProvider`, `Sidebar`
+   and `SidebarInset` compose the shell; the header moves into the main column,
+   the trigger sits at its left, and the shell note stays in `SidebarFooter`.
+   Below 768px the sidebar is shadcn's mobile Sheet, opened by the header
+   trigger and closed on Category selection or dismissal. The 1280px breakpoint,
+   full-width header, 250px/64px widths and the horizontal Category bar below
+   1280px are removed.
+4. **The site's visual language and accessibility stay.** Sidebar theme
+   variables map onto the existing warm monochrome tokens, hairlines and radii.
+   The 44px hit-area floor, Phosphor icons, Category accessible names,
+   `aria-current`, `title` in the collapsed rail and the shell note's accessible
+   name and copy all stay. The generated menu rows are adjusted to the 44px
+   floor.
+5. **The state and trigger semantics stay the site's.** `toolbox-sidebar`
+   localStorage, the pre-paint `data-sidebar` attribute, the first-visit
+   expanded default, the trigger name 「切换分类侧栏」 and `aria-expanded`
+   remain. The SidebarProvider's `sidebar_state` cookie and `Ctrl/Cmd+B`
+   shortcut are not adopted; the mobile Sheet's open state is transient. The
+   trigger stays the site's `Button` calling the official sidebar context, not
+   the generated `SidebarTrigger` with its English name and lucide icon; no edge
+   rail is added.
+6. **The gate and Instruments are rewritten, not weakened.** The site-shell
+   gate, the `desktop-shell` geometry Claim, hit-area sweep and falsification
+   move to the new breakpoint, widths, anchor slots and mobile Sheet, while the
+   accessibility, 44px, active-marker and state assertions remain and gain
+   mobile/Sheet coverage. The fingerprint baseline and README landing screenshot
+   are recaptured; the design docs, ADR-0025 and the retired Desktop shell
+   geometry are updated.
+
+## Open branches
+
+None.
+
+## Rejected branches, and why
+
+- **Keeping the hand-drawn sidebar.** Rejected by the owner: the sidebar is the
+  component the UI/UX rule sends to the official registry, and the hand-drawn
+  version is not wanted.
+- **Switching to the Base UI Sidebar or migrating the component layer.**
+  Rejected: the repository's shadcn configuration reports `base: "radix"`, and a
+  second Base UI layer would reopen the one-layer decision.
+- **Keeping the 1280px breakpoint, 250px/64px widths, full-width header and
+  horizontal Category bar.** Rejected by the owner's choice of shadcn's default
+  layout; the earlier geometry belongs to the retired hand-drawn shell.
+- **Accepting `sidebar_state`, `Ctrl/Cmd+B`, the default English trigger or
+  lucide icons.** Rejected: those would add a second state source, a global
+  shortcut and a second icon/name vocabulary to a site that already owns those
+  contracts.
+- **Overwriting the existing primitives or adding `lucide-react`.** Rejected:
+  the repository's recorded primitive changes and Phosphor-only icon rule are
+  constraints, not install casualties.
+- **Rewriting tests by dropping the accessibility, hit-area or state guards.**
+  Rejected: only the layout, selectors, anchor slots and thresholds may move;
+  the semantic guards stay and extend to the mobile Sheet.

@@ -67,6 +67,14 @@
 
   --shadow-2xs: 0 0 #0000;
   --shadow-xs: 0 0 #0000;
+  --color-sidebar: var(--site-canvas);
+  --color-sidebar-foreground: var(--site-text);
+  --color-sidebar-primary: var(--site-text);
+  --color-sidebar-primary-foreground: var(--site-canvas);
+  --color-sidebar-accent: var(--site-surface-hover);
+  --color-sidebar-accent-foreground: var(--site-text);
+  --color-sidebar-border: var(--site-hairline);
+  --color-sidebar-ring: var(--site-text);
 }
 
 /*
@@ -224,8 +232,17 @@ input[type="range"].touch-target::after {
 @media (prefers-reduced-motion: reduce) {
   [data-slot="popover-content"],
   [data-slot="alert-dialog-content"],
-  [data-slot="alert-dialog-overlay"] {
+  [data-slot="alert-dialog-overlay"],
+  [data-slot="sheet-overlay"],
+  [data-slot="sidebar"][data-mobile="true"] {
     animation: none;
+  }
+
+  [data-slot="sidebar-gap"],
+  [data-slot="site-nav"],
+  [data-slot="sidebar"][data-mobile="true"],
+  [data-sidebar="menu-button"] {
+    transition: none;
   }
 }
 
@@ -350,20 +367,14 @@ input[type="range"].touch-target::after {
 }
 
 /*
- * Only the wide sidebar's stylesheet reads the pre-paint `data-sidebar` attribute; the
- * narrow bar keeps the icon and name (`apps/web/docs/design/layout.md`).
+ * The pre-paint `data-sidebar` attribute gives the official Sidebar its collapsed geometry
+ * before hydration; its own `data-collapsible` rules take over afterwards
+ * (`apps/web/docs/design/layout.md`).
  */
-@media (min-width: 80rem) {
+@media (min-width: 48rem) {
+  [data-sidebar="collapsed"] [data-slot="sidebar-gap"],
   [data-sidebar="collapsed"] [data-slot="site-nav"] {
-    align-items: center;
-    padding-inline: 0;
-    width: 64px;
-  }
-
-  [data-sidebar="collapsed"] [data-slot="site-nav-link"] {
-    justify-content: center;
-    padding-inline: 0;
-    width: 44px;
+    width: var(--sidebar-width-icon);
   }
 
   [data-sidebar="collapsed"] .site-nav-label {
@@ -375,7 +386,6 @@ input[type="range"].touch-target::after {
   }
 
   [data-sidebar="collapsed"] [data-slot="shell-note"] {
-    align-self: stretch;
     padding-inline: 0;
     text-align: center;
   }

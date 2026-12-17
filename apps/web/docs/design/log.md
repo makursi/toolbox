@@ -1410,3 +1410,126 @@ shell 设计树与 spec #358。**文档**：Instrument 的 `desktop-shell` `abou
 收成一句 `the desktop shell's geometry at 1280px and up`，判官抽出
 `forEachState`/`frameProblems` 去重，`FALSIFY`
 增补如上并同步 instruments 与两份 reference 的条目/计数；七档宽度写回 layout、instruments、工具 README 与 rules、qa-checklist、checklist。
+
+**#365 的验证（官方 shadcn Sidebar 的桌面外壳；2026-12-17；spec
+#363）**：**产品面**：768px 起每一页用 `SidebarProvider` + `Sidebar`
+（`collapsible="icon"`，`mobile={false}` 直到 #366）+
+`SidebarInset`：侧栏固定视口左缘、900 高，展开 16rem（256px）/收起 3rem（48px）；页头在
+`<main>`（`SidebarInset`，`data-slot="site-main"`）第一行，61px、不吸顶，左端是站点 Button 的「切换分类侧栏」（`aria-expanded`、`sidebar-simple`）再 wordmark，右端是配色开关；六条分类用官方
+`SidebarMenuButton`（`aria-current="page"`、44px `.touch-target`、收起时
+`title`/`aria-label`），外壳注记在官方 `SidebarFooter` 且带
+`.touch-target`；状态仍由 `toolbox-sidebar` + 首屏前 `data-sidebar` 驱动
+`SidebarProvider` 的受控 `open`，不写 `sidebar_state` cookie、无
+`Ctrl/Cmd+B`；768px以下是旧的横向
+`SiteNav`，不打开移动 Sheet；1280px 断点、250px/64px 宽度、全宽页头与 `xl:`
+内容规则随 `md:` 退场。**检查**：`pnpm gate --full` **17 步全绿**
+（fmt:check、docs 与所有 falsify、lint、typecheck、Vitest **744 passed /
+78 文件**、build、Playwright **227 passed**）；独立生产构建上 `touch-targets`
+**ALL PASS** （11693 行，exit 0，`CDP_PORT=9365`），`--falsify` **ALL
+FALSIFIED**（492 行，exit 0；其中 `desktop-shell` **31 条注入** + 768×900 两条
+`hit-areas` 注入，全部before PASS → after RED → restored
+PASS）。**关键读数**：768×900 分类页展开侧栏 0..256（256px）、main
+256..768（512px），收起导轨 48px、main
+48..768（720px，宽出 208px）；1024/1280/1440 同构（布局宽分别为 1024/1280/1440，工具页有 15px 滚动条时 main 为 753/1009/1425），侧栏始终 0..256、高 900、`position: fixed`，注记底边 900；页头/内层与 main 同缘、高 61、触发在左内容缘，配色开关在右内容缘（1440 为 1409）；分类卡网格 768 展开 480px 一列 / 收起 688px 一列，1280 展开 992px 两列每卡 488px，1440 展开 1152px 两列每卡 560px；工具页/404 列宽
+`min(960, main 宽)`（768/1024 有滚动条时 497/753，1280/1440 为 960）。**量具的连带修复**：`reading-measure`
+的 `layout` 改读 `<main>`
+的宽并把五条证伪从 1024 搬到 1280（1024 的主区域已只有 753）；菜单行收起态以
+`group-data-[collapsible=icon]:overflow-visible` 让 44px 遮罩不被官方
+`overflow-hidden` 裁成 31×43；`reachSidebarState` 按页头的
+`[data-slot="site-sidebar-trigger"]`。**本地指纹（不是门禁）**：新构建的
+`fingerprint capture` exit
+0、无「锚点命中 0」；本票**不重设基线**（#367 重设并记录差异），有意变化是全部页面 768–1440 的官方 Sidebar 外壳、页头移入
+`<main>`、`site-nav`/`site-nav-link`
+锚点改由官方固定容器与菜单行承载，360/390 的旧横栏与 hidden 注记副本仍在。**文档**：layout、components、instruments、checklist、motion、ADR-0025 的 2026-12-17 修正段、instrument
+skill 的 `touch-targets`/`touch-target-claims`/`ui-fingerprint`
+参考与工具 README/rules 已改；README 截图与指纹基线留给 #367。
+
+**#366 的验证（官方 Sidebar 的移动 Sheet；2026-12-17；spec
+#363）**：**产品面**：768px 以下删掉横向
+`SiteNav`，页头触发「切换分类侧栏」打开官方 Sidebar 的移动 Sheet（288px、贴视口左缘、占满高）：本地化可访问标题「分类侧栏」、说明「选择要浏览的分类。」与关闭控件「关闭分类侧栏」（顶部 44px 行），六条分类按声明顺序带图标、名字与
+`aria-current`，桌面存 `collapsed` 也不隐藏移动标签；选中先
+`setOpenMobile(false)` 再导航；关闭控件、Escape、遮罩都能关；外壳注记在 Sheet 的
+`SidebarFooter` 底部，默认与编辑器例外句都可读；`openMobile`
+是内存态，开关 Sheet 不改 `toolbox-sidebar` 或 `<html data-sidebar>`，没有
+`sidebar_state` cookie、没有 `Ctrl/Cmd+B`；触发在桌面/移动都用
+`aria-expanded`（移动跟 `openMobile`），`SiteSidebarTrigger`
+每个宽度都渲染；reduce 下 Sheet 与遮罩动画关掉。**检查**：`pnpm gate --full`
+**17 步全绿**（Vitest **744 passed / 78 文件**、build、Playwright **255
+passed**；其中 mobile site-shell 28 条（360/375/390 各九条加 390 的 active
+12 页面）与 axe open-Sheet light/dark 两条）。**量具**：同一生产构建上
+`touch-targets` **ALL PASS**（12888 行，exit 0），`--falsify` **ALL
+FALSIFIED**（525 行，exit 0）；新增 `mobile-sheet` Claim 每页读 6 行，十一条
+`mobile-sheet` 注入与三条 `hit-areas` open-sheet 注入全部 before PASS → after
+RED → restored
+PASS（360 的 width/left/position/title、375×667 的 height/overlay/links、390 的 note/label/close/overflow；open-sheet
+hit-areas 读 360 links、375 note、390 close）；`hit-areas` 在窄屏按
+`measureMobileSheet`
+读 8 个 open-sheet 控件（关闭 28×28→43×43、六条链接 271×44→241×43、注记 287×50→241×49
+at 360）。**读数**：360×900 Sheet 0..288（288px）top 0 height 900，overlay
+0..360 fixed，close 251..279，footer/note bottom 900，content overflow-y
+auto；375×667 height 667、footer/note bottom 667；390×900 height
+900。**文档**：layout、components、instruments、checklist、motion、copy，ADR-0025 的 2026-12-17
+#366 修正段，instrument skill 的
+`touch-targets`/`touch-target-claims`/`ui-fingerprint` 参考已改；旧 `SiteNav`
+组件删除；README 截图与指纹基线仍归 #367（#366 后窄屏默认没有 `site-nav`
+锚点，重抓与锚点表归 #367）。
+
+**#367 的验证（记录并重设 shadcn Sidebar 外壳的指纹基线；2026-12-17；spec
+#363）**：**产品面**：不改页面行为或样式，外壳来自 #364–#366；本票只收口记录、重设指纹基线并重拍 README 截图。**文档**：ADR-0025 把 #365、#366 两段临时修正合并为一段 2026-12-17 的 spec
+#363 修正，写明 768px 起的官方 Radix
+Sidebar 默认布局（贴视口左缘、满高、16rem/3rem、页头与触发在主列、外壳注记在官方
+`SidebarFooter`）、768px 以下的移动 Sheet 及其临时开关状态，以及旧 1280px/250px/64px 与横向
+`SiteNav` 的退场；`docs/agents/design-notes.md` 的
+`shadcn Sidebar replaces the hand-drawn sidebar` 树、索引行与 `Desktop shell`
+的部分作废段已核对；layout、components、instruments、checklist、adding-a-tool 的当前状态统一成最终值并删掉 #367 的「待重抓」说明。**指纹（本地量具，不是门禁）**：`ui-fingerprint.mjs`
+把 `site-nav` / `site-nav-link` / `shell-note` 三条锚点收进
+`SIDEBAR_ANCHORS`，`SIDEBAR_DESKTOP_MIN_WIDTH = 768`，`anchorsForView` 在 360 /
+390 从该宽度的锚点表里滤掉它们，768px 及以上仍是完整七条（页面级 1280 读数覆盖全部七条），所以每条声明在它被声明的每个状态仍必须命中；references 的
+`ui-fingerprint` 与 `instruments.md` 同步。旧 `main` `11040f9`
+的生产构建基线与最终构建各抓 11 页 × 5 档宽度 × 2 套配色 = 110 个视图状态，两次
+`capture` 均 exit 0、无锚点 0 命中。文件在
+`C:\Users\29634\AppData\Local\Temp\toolbox-367-fp\before-main-11040f9.json`、`after-final-1.json`、`after-final-2.json`；两份最终抓取逐字节相同（SHA-256
+`2D7C75E1B5419162C7B1A9D704A9327BC5196D2857123FB96565988E9D6E0AF4`），`compare`
+退出 0 并打印 `ALL IDENTICAL`。旧 vs 新 `compare` 为
+**451 处差异**：11 条页级整页大纲 + 每个视图的 text / links / outline / computed
+styles 各 110 条（`PASS` 231 条 = 121 条锚点检查 + 110 条 horizontal
+overflow，溢出零差异）。全部差异都有意：360 /
+390 去掉旧横栏的六条链接与隐藏注记副本；768 /
+1024 的旧横栏换成官方侧栏（分类名还在，顺序变了）并第一次出现原本 1280 起才显示的外壳注记；1280 是同一组文字换了 DOM 顺序（侧栏在
+`<main>` 前）；每个状态的大纲都因 `<main>`
+包住页头并把触发放在 wordmark 前而变（360 /
+390 另去掉横栏锚点，768+ 另增官方 Sidebar 的内部锚点）；computed styles 只有
+`site-main` 的底色（全部宽度，`SidebarInset` 的 `bg-background`）、768+ 的
+`site-nav` / `site-nav-link`、1024 的 `site-header-inner` 左边距归零，以及 768 /
+1024 的 `rich-text-toolbar` / `rich-text-canvas` 的 `margin-left`
+随主列新左缘移动。**截图**：从同一生产构建在 1440×914 重拍
+`docs/assets/homepage.png`（**134,613 字节**，浅色、首次访问的展开态）：固定满高的官方 Sidebar 贴视口左缘，主列页头带「切换分类侧栏」触发、站点名与配色开关，下面两张左对齐的 Tool 卡片，底部「本地运行」；English 与中文 README 的 alt 与图注一起更新，`pnpm check:readme`
+绿（11 headings, 4 code blocks, 16 links, 64 inline code
+spans）。**检查**：`pnpm gate --full` **17 步全绿**（Vitest **744 passed /
+78 文件**，Playwright **255 passed**）；同一生产构建上 `touch-targets` **ALL
+PASS**（13109 行，exit 0），`--falsify` **ALL FALSIFIED**（601 行，exit 0）。
+
+**#363 的两轴复核修复（2026-12-17；spec
+#363）**：**标准轴**：工具文档里的外壳控件计数改成九个 / 十五个，删掉旧宽屏控件字段与「只在 768px 起量」的旧说法，`切换分类侧栏`
+写明每个宽度都在；`SiteSidebarTrigger` 的复述 JSDoc 删除，`SiteHeader`
+的 JSDoc 收成一句加指针；`SiteSidebar` 计算 `collapsed` 并传给
+`ShellNote`；生成件 `sidebar.tsx` 删掉无用 `mobile` prop，移动 Sheet 的
+`mobileTitle` / `mobileDescription` / `mobileCloseLabel`
+改为必填且不再带默认文案，并把调用点的 `className` 合进移动分支的
+`SheetContent`（`border-sidebar-border` 因此在窄屏也落在 `border-r`
+上），`components.md` 的偏差记录同步；`measureMobileSheet` 的开 / 关轮询抽成
+`pollUntil`；`accessibility.spec.ts` 抽出 `violationsFor(page)`
+供默认页与打开的 Sheet 两处用例共用。**规格轴**：为复核指出的几何谓词补五条证伪注入——`desktop-shell`
+的页头 `margin-top: 10px` 与 `sidebar-footer` 的
+`margin-bottom: 40px`（各自只红页头 / footer 行），`mobile-sheet` 的 Sheet 宽
+`400px`（右缘越 360 视口）、高
+`1000px; padding-bottom: 100px`（底缘越 900 视口而 footer 仍在视口底）与遮罩
+`position: absolute; height: 100dvh`（只红遮罩行）；`site-shell.spec.ts`
+的 Sheet token 用例同时断言 Sheet 右边框与页头发丝线同色（移动分支拿到
+`className` 的 `border-sidebar-border`）。**检查**：`pnpm gate --full`
+**17 步全绿**（Vitest **744 passed / 78 文件**，Playwright **255
+passed**）；新生产构建上 `touch-targets` **ALL PASS**（13109 行，exit
+0），`--falsify` **ALL FALSIFIED**（636 行，exit 0；`desktop-shell`
+33 条、`mobile-sheet` 14 条）。注：本机 24 线程 `oxfmt` 在 `fmt:check` 中 Zone
+Allocation OOM，格式化与门禁里的 `fmt:check` 走临时
+`node_modules/.bin/oxfmt.CMD` 的 `--threads=2` shim，运行后已恢复。

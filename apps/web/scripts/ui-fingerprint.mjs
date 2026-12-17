@@ -15,6 +15,10 @@ const SHELL_ANCHORS = [
   "shell-note",
 ];
 
+const SIDEBAR_ANCHORS = new Set(["site-nav", "site-nav-link", "shell-note"]);
+
+const SIDEBAR_DESKTOP_MIN_WIDTH = 768;
+
 const PAGES = [
   {
     anchors: [...SHELL_ANCHORS, "category-page", "category-empty"],
@@ -134,6 +138,11 @@ const PAGES = [
 ];
 
 const anchorSelector = (name) => `[data-slot="${name}"]`;
+
+const anchorsForView = (anchors, width) =>
+  width >= SIDEBAR_DESKTOP_MIN_WIDTH
+    ? anchors
+    : anchors.filter((name) => !SIDEBAR_ANCHORS.has(name));
 
 const VIEWPORTS = [360, 390, 768, 1024, 1280];
 const SCHEMES = ["light", "dark"];
@@ -314,7 +323,7 @@ async function capture(baseUrl, outFile) {
 
   const captureView = async (page, width, scheme) => {
     const { name, path } = page;
-    const selectors = page.anchors.map(anchorSelector);
+    const selectors = anchorsForView(page.anchors, width).map(anchorSelector);
     const url = `${baseUrl}${path}`;
     const release = await turn();
     let handedOver = false;
@@ -333,7 +342,7 @@ async function capture(baseUrl, outFile) {
         width,
         height: 900,
         deviceScaleFactor: 1,
-        mobile: width < 768,
+        mobile: width < SIDEBAR_DESKTOP_MIN_WIDTH,
       });
       await client.send("Emulation.setEmulatedMedia", {
         features: [{ name: "prefers-color-scheme", value: scheme }],
