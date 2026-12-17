@@ -48,6 +48,14 @@ function expectBox(
   expect(box?.height).toBeCloseTo(expected.height, 2);
 }
 
+/**
+ * Yields one task so dnd-kit's KeyboardSensor has installed its arrow listener
+ * (`apps/web/src/tools/image-to-pdf/rules.md`).
+ */
+async function waitForArrowListener(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+}
+
 /** Press the page's own download and read the file that lands on disk. */
 async function downloadPdf(page: Page): Promise<PdfFacts> {
   const link = page.locator("a[download]");
@@ -611,6 +619,7 @@ test("the keyboard lifts, moves and drops a page, and the document follows the l
   await expect(announcements).toContainText("已拿起第 1 页，共 3 页。");
   // Lifting alone changes nothing: the list is still the old order.
   await expect(rows.nth(0)).toContainText("first.jpg");
+  await waitForArrowListener(page);
 
   /*
    * One arrow press at a time, and the announcement is the wait: dnd-kit moves
@@ -1151,6 +1160,7 @@ test("once a file exists, every change to the paper or the list takes it away", 
   await handles.nth(0).focus();
   await page.keyboard.press("Space");
   await expect(announcements).toContainText("已拿起第 1 页，共 2 页。");
+  await waitForArrowListener(page);
   await page.keyboard.press("ArrowDown");
   await expect(announcements).toContainText("第 1 页已移到第 2 位，共 2 页。");
   await page.keyboard.press("Space");

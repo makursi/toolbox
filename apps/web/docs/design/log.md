@@ -1533,3 +1533,18 @@ passed**）；新生产构建上 `touch-targets` **ALL PASS**（13109 行，exit
 33 条、`mobile-sheet` 14 条）。注：本机 24 线程 `oxfmt` 在 `fmt:check` 中 Zone
 Allocation OOM，格式化与门禁里的 `fmt:check` 走临时
 `node_modules/.bin/oxfmt.CMD` 的 `--threads=2` shim，运行后已恢复。
+
+**#363 的回顾修复（2026-12-17；spec #363）**：根 `fmt` / `fmt:check` 把 `oxfmt`
+固定为 `--threads=2`（默认 24 在本机满载时曾
+`Zone Allocation failed`，`RAYON_NUM_THREADS` 无效；原因记在 `AGENTS.md`
+的 Gotcha）。`e2e/image-to-pdf.spec.ts`
+的两个键盘重排用例在「已拿起」播报之后让出一个事件循环任务（`waitForArrowListener`），等 dnd-kit
+KeyboardSensor 在零延迟定时器里挂上的方向键监听；该用例连跑 10 次通过。`touch-targets`
+新增 `--claim <name>` 与 `--case <width>|宽x高`（可重复，扫与 `--falsify`
+都适用；无效名字或筛不到证伪条目退出 1），用法在 instruments
+skill 的 reference 与 `instruments.md`
+的退出条件里。**检查**：`pnpm gate --full` **17 步全绿**（Vitest **744 passed /
+78 文件**，Playwright **255 passed**）；`--claim desktop-shell --case 768`
+的扫用 32 秒通过，`--falsify --claim desktop-shell --case 1440`
+用 84 秒通过；完整 sweep **ALL PASS**（13109 行），完整 `--falsify` **ALL
+FALSIFIED**（636 行、80 条注入）。

@@ -237,10 +237,11 @@ mechanism-written entries; the runs are recorded in
 
 `routeOf(claim)` is the one reader of a Claim's declaration: `none` when it says
 nothing, `injection` when an injected style proves it, `source` when only a
-source change can. `falsificationRoster()` prints each Claim's route at the
-start of a falsification run, because "which of these guards has ever been red,
-and how" should be something the run says rather than something a reader
-assembles.
+source change can. `falsificationRoster(names)` prints each Claim's route at the
+start of a falsification run — the `--claim` filter passes its name set, so a
+narrow run prints the selected routes — because "which of these guards has ever
+been red, and how" should be something the run says rather than something a
+reader assembles.
 
 `coverageProblems()` is deliberately two-sided:
 
@@ -254,4 +255,5 @@ assembles.
 
 These are checked before the browser is asked for, because a Claim that cannot
 say how it goes red is a source-level mistake, and finding it should not cost a
-connection, a navigation or thirty seconds.
+connection, a navigation or thirty seconds. `--claim` and `--case` filter the
+entries a run executes; `coverageProblems()` still reads the whole registry.
