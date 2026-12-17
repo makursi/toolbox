@@ -24,6 +24,7 @@ named once; a row that names two trees is an area both settled.
 | 块操作与转换为（六个动作、标题级别、代码语言）             | `V4`                                             |
 | 斜杠菜单（cap、滚动与量具的 `slash-menu-box`）/ 块手柄横排 | `V6`, `V8`                                       |
 | 菜单面与 registry 组件                                     | `The editor's menus against the shadcn registry` |
+| UI 组件选择（shadcn 优先、手绘例外）                       | `shadcn components first for UI/UX`              |
 | 图片、表格与图片面板                                       | `V2`                                             |
 | 图片格式转换 / 格式卡行（1024px 起一行五张）               | `Image converter formats`                        |
 | 图像上传 / 上传块（读取路由）                              | `Image upload`                                   |
@@ -3001,3 +3002,77 @@ Tool content area. The tree settled on 2026-12-16 in two rounds; the spec is
   site keeps one Category per page and `/` stays a redirect.
 - **Keeping the sidebar at 220px.** Rejected by the owner, who chose the
   reference's 250px.
+
+---
+
+# shadcn components first for UI/UX (2026-12-17)
+
+## The question
+
+The owner asked for a standing UI/UX rule in the system context: in ordinary,
+non-essential work, build UI pages from shadcn's official components and its
+official skill first, and hand-draw only second. The question was how to bound
+"official" and "non-essential", how far the rule reaches into existing UI and
+the site's recorded exceptions, how it relates to ADR-0018 and
+`The editor's menus against the shadcn registry`, and where the rule and its
+future additions live.
+
+## Settled branches
+
+1. **Official components are the registry's `components/ui` Primitives.** Blocks
+   are composition references, never copied wholesale, and community registries
+   are not "official".
+2. **The official skill is the entry point.** Any UI page, control or
+   interaction work starts by loading the repository's `shadcn` skill
+   (`.agents/skills/shadcn/SKILL.md`) and checking the official registry; the
+   skill's `search` / `add` / `docs` flows go through this machine's wrapper. A
+   generated Primitive is not hand-edited; a necessary deviation is recorded
+   where `apps/web/docs/design/components.md` already sends it.
+3. **Hand-drawing is a closed, recorded exception.** It is allowed only when (a)
+   no official component covers the behaviour or structure, (b) the official
+   component conflicts with a recorded site rule — the warm monochrome language,
+   hairlines, radii, the 44px hit area, native semantics or self-hosted assets —
+   (c) the work is the page shell, layout or non-interactive semantics rather
+   than a control, or (d) the surface must run outside React, must not take
+   focus or carries editor-owning geometry. The reason is written in the owning
+   design doc or the Tool's `rules.md`; no per-change approval is needed and the
+   normal PR review is the gate.
+4. **The rule is prospective.** It applies to new or changed UI only; existing
+   hand-drawn surfaces stay until a change touches them, and are then
+   re-evaluated under the rule.
+5. **The default does not overturn the records.** ADR-0018's "a Primitive that
+   is the wrong tool is not used at all" and the editor-menu tree's "registry
+   guidance is the shape default; this repository's records are the constraints"
+   stand. No new ADR.
+6. **Its homes are fixed.** The root `AGENTS.md` gains a `## UX/UI` section
+   between `Conventions` and `Gotchas` with the binding short rules; the full
+   rule, reasons and exception records live in
+   `apps/web/docs/design/components.md`; `apps/web/docs/design.md` names the
+   `shadcn` skill among its protocols and routes component selection to the
+   component module; this tree records the decision. Later UX/UI rules add one
+   line to the `## UX/UI` section first, and update the owning design doc where
+   one is needed; the long rule is not copied into both places. The existing "UI
+   work follows the design doc set" convention stays.
+
+## Open branches
+
+None.
+
+## Rejected branches, and why
+
+- **Official blocks or community registries as the first choice.** Blocks are
+  compositions rather than Primitives, and a community registry is not official;
+  both would reopen the component layer ADR-0018 settled.
+- **Silent hand-drawing, or an owner approval per hand-drawn surface.**
+  Rejected: silence loses the reason the next reader needs; asking for an
+  approval each time makes the default unusable. A recorded reason and normal
+  review are the gate.
+- **Migrating the existing hand-drawn shell, sidebar, Tool Card, format cards
+  and editor menus now.** Rejected as scope: the rule decides future work, and
+  the recorded geometry and menu reasons stand until a change touches them.
+- **Official components even where a recorded site rule makes them wrong.**
+  Rejected: the repository's records remain the constraints; the rule is a
+  default-first order, not a repeal of ADR-0018 or the editor-menu tree.
+- **The rule only in `AGENTS.md`, or only in the design doc set.** Rejected: the
+  always-loaded context needs the binding rule, while the design doc set owns
+  the reasons, exception records and measurements; each links to the other.

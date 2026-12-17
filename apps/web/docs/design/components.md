@@ -3,6 +3,15 @@
 > **管什么**：逐组件的外观与行为规则，含触控目标、图标、禁用态，以及注册表生成的 Primitive 带有的记录过的改动。**和它一起读**：`apps/web/docs/design/colour.md`（勾选态只换发丝颜色、配色开关）、`apps/web/docs/design/layout.md`（`sm`
 > 到底是哪一个）、`apps/web/docs/design/assets.md`（封面例外）。
 
+- **组件选择：shadcn 官方组件优先，手绘是记录过的例外**（2026-12-17）：任何 UI 页面、控件或交互工作开始前，先加载仓库的
+  `shadcn`
+  skill（`.agents/skills/shadcn/SKILL.md`），查官方 registry；日常开发用官方
+  `components/ui` 的 Primitive 和 skill 的组合指导，`search` / `add` / `docs`
+  通过本机 wrapper 走，生成的 Primitive 不手改（确需改动按本模块「注册表发来的 Primitive 可以带记录过的改动」一条）。**只有下列情况才手绘**：① 官方组件没有覆盖所需行为或结构；② 官方组件与已记录的站点规则冲突（暖单色、发丝线、圆角、44px 命中区、原生语义、自托管资源）；③ 页面外壳、布局或非交互语义元素，而不是控件；④ 必须运行在 React 树之外、不能抢焦点或归编辑器自己的几何。每条手绘的理由写在拥有它的设计文档或该 Tool 的
+  `rules.md`，不需要逐次 owner 批准，正常 PR 审阅就是关卡。**只向前生效**：现有手绘表面不追溯迁移，某次工作真正踏到时再按本规则重估。默认优先并不推翻
+  `docs/adr/0018-one-component-layer.md` 的「错误工具的 Primitive 不硬用」或
+  `docs/agents/design-notes.md` 的
+  `The editor's menus against the shadcn registry`；记录下来的约束优先。官方 blocks 只作组合参考，不整块照搬；社区 registry 不算官方。
 - **卡片**：一张发丝边框的容器，新层写法是
   `rounded-lg border border-border bg-background p-5`（容器圆角 8px、发丝线取
   `--site-hairline`、内边距 20px），外加一个 `lift`

@@ -48,6 +48,7 @@
 | 字体、字号层级、圆角、按钮默认值                      | `apps/web/docs/design/typography.md`（字体与字号层级）、`apps/web/docs/design/components.md`（圆角与按钮） | 字号与字重写在用了它的组件里；字体栈与文档默认排版在 `apps/web/src/app/globals.css` 的 `body` 规则里（#168 之前那是旧层全局样式表的事）；圆角与按钮默认值在 `globals.css` 的 `@theme inline`（`--radius-*`）                                                                                                                                                                              |
 | 布局与页面节奏                                        | `apps/web/docs/design/layout.md`                                                                           | 页面组件里，写成 Tailwind 工具类（旧层那套响应式属性随 #167 一起没有页面在用了）                                                                                                                                                                                                                                                                                                          |
 | 组件外观、触控目标                                    | `apps/web/docs/design/components.md`                                                                       | 组件本体；`.touch-target` 本身在 `apps/web/src/app/globals.css`（量它跑 `pnpm --filter @toolbox/web touch-targets`）                                                                                                                                                                                                                                                                      |
+| 组件选择（shadcn 优先、手绘例外）                     | `apps/web/docs/design/components.md` 的「组件选择」一条                                                    | —                                                                                                                                                                                                                                                                                                                                                                                         |
 | 图标                                                  | `apps/web/docs/design/components.md`                                                                       | 在用了它的组件里写类名（`icon-[ph--sun-bold]`）；数据源与插件接线在 `apps/web/src/app/globals.css` 顶部的 `@plugin`；能用的名字查 <https://icon-sets.iconify.design/ph/>                                                                                                                                                                                                                  |
 | 动效与过渡、工具类                                    | `apps/web/docs/design/motion.md`                                                                           | `apps/web/src/app/globals.css`（`.reveal`、`.lift`、`.icon`）                                                                                                                                                                                                                                                                                                                             |
 | 用户能读到的句子                                      | `apps/web/docs/design/copy.md`                                                                             | 工具自己的纯文案层，因为文案要能被单测盯住（先例：image-converter 的 `core/hints.ts`、`core/failures.ts`、`core/limits.ts`、`core/admission.ts`）；浏览器或底层库自己的报错不进界面，只进 console                                                                                                                                                                                         |
@@ -61,12 +62,13 @@
 
 ## 遵循的规范
 
-UI 改动由两套 skill 协议共同约束，两者在动手前都已被完整读过：
+UI 改动由三套 skill 协议共同约束，三者在动手前都已被完整读过：
 
-| 协议                                                          | 它提供什么                                                                                          |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `minimalist-ui`                                               | **设计语言**：暖色单色调色板、排版层级、大量留白、组件规格。                                        |
-| `design-taste-frontend`（`taste-skill` 家族的默认 skill，v2） | **门禁**：它自己的 §6（无障碍与性能）、§9（反 AI 套路）、§11（重设计协议）、§14（合并前检查矩阵）。 |
+| 协议                                                          | 它提供什么                                                                                                                                                |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimalist-ui`                                               | **设计语言**：暖色单色调色板、排版层级、大量留白、组件规格。                                                                                              |
+| `design-taste-frontend`（`taste-skill` 家族的默认 skill，v2） | **门禁**：它自己的 §6（无障碍与性能）、§9（反 AI 套路）、§11（重设计协议）、§14（合并前检查矩阵）。                                                       |
+| `shadcn`（`.agents/skills/shadcn/SKILL.md`）                  | **组件与组合**：官方 registry 的 `components/ui` Primitive 优先；手绘的封闭例外清单与记录位置见 `apps/web/docs/design/components.md` 的「组件选择」一条。 |
 
 **明确不用**的（写在这里，免得以后有人重新捡起来）：
 

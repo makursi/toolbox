@@ -225,6 +225,31 @@ ten minutes into one.
   all self-hosted or built at build time. See
   `docs/adr/0005-no-outbound-requests.md`.
 
+## UX/UI
+
+- **shadcn comes first.** Before any UI page, control or interaction work, load
+  the `shadcn` skill (`.agents/skills/shadcn/SKILL.md`) and check the official
+  shadcn registry. In ordinary work, build with the official `components/ui`
+  Primitives and the skill's composition guidance; use its `search` / `add` /
+  `docs` flows through this machine's wrapper, and never hand-edit a generated
+  Primitive. Blocks are composition references, not Primitives; community
+  registries are not "official".
+- **Hand-drawn is the recorded exception.** Draw a control or surface yourself
+  only when (a) no official component covers the behaviour or structure, (b) the
+  official component conflicts with a recorded site rule — the warm monochrome
+  language, hairlines, radii, 44px hit areas, native semantics, or self-hosted
+  assets — (c) it is page shell, layout or non-interactive semantics rather than
+  a control, or (d) it must run outside React, must not take focus, or carries
+  editor-owning geometry. Record the reason in the owning design doc or the
+  Tool's `rules.md`; no per-change approval is needed — the normal PR review is
+  the gate.
+- **Not retroactive.** This applies to new or changed UI. Existing hand-drawn
+  surfaces stay until a change touches them; then re-evaluate them under this
+  rule.
+- Full explanation and exception records live in
+  `apps/web/docs/design/components.md`; the design doc set remains the owning
+  source for the visual language and measurements.
+
 ## Gotchas
 
 Traps that cost an hour to find the first time and that no check can see.
