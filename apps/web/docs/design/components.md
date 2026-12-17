@@ -245,7 +245,7 @@
   为什么无条件、七行菜单与 10 × 10 的降级，都在
   `apps/web/src/tools/rich-text-editor/rules.md`
   的「表格」一节；站点文档只留这一句，两处不各写一份。
-- **注册表发来的 Primitive 可以带记录过的改动，记录写在本文、文件里只有代码**（2026-10-05，#130；2026-10-06，#164；2026-12-01，#261；#273）：生成件默认是原样保留，改动必须是写明的、有理由的，并记在下面按文件排的条目里——生成器会重写
+- **注册表发来的 Primitive 可以带记录过的改动，记录写在本文、文件里只有代码**（2026-10-05，#130；2026-10-06，#164；2026-12-01，#261；#273；2026-12-17，#364）：生成件默认是原样保留，改动必须是写明的、有理由的，并记在下面按文件排的条目里——生成器会重写
   `apps/web/src/components/ui/`，写在文件顶部的说明活不过下一次生成。重新生成这个目录时照单再改一遍；除此以外仍是注册表自己的代码，按
   `oxfmt` 格式化（`CONTEXT.md` 的 Primitive 一条）。
 - **`command.tsx` 的两处**（#130）：删掉
@@ -278,6 +278,53 @@
   `Loading`
   可访问名，这一处是**写明的偏差**：那个名字既不是本站的语言，也不是状态句实际说的事，而一个在旁边那句 live 状态句前自报名字的 spinner 会把同一件事读两遍；每个调用点都把字形标成装饰、让句子去说，所以内建的名字在任何调用点都是死标记。`data-slot="spinner"`
   要一起保住：它是每个 Primitive 都带的锚点，重新生成后组件靠它保持自己的名字。
+- **`sidebar.tsx`、`sheet.tsx` 与 `use-mobile` 是官方 Radix
+  Sidebar 的前置引入**（2026-12-17，#364）：通过本机 wrapper 的
+  `shadcn add sidebar` 生成官方 Radix 版的 `sidebar.tsx`，以及它要求的
+  `sheet.tsx`、`tooltip.tsx`、`skeleton.tsx` 与
+  `use-mobile`。这一票没有页面使用它们，手绘侧栏照旧。`sidebar.tsx` 从
+  `lucide-react` 取用的 `PanelLeftIcon` 换成本站 Phosphor 字面量
+  `icon-[ph--sidebar-simple-bold]`，`sheet.tsx` 的 `XIcon` 换成
+  `icon-[ph--x-bold]`；两处都带 `icon`、`size-4` 与
+  `aria-hidden`，颜色跟随所在文字，并且不引入 `lucide-react`。`use-mobile.ts`
+  按本仓「目录名等于文件名」的规则落在
+  `src/hooks/use-mobile/use-mobile.ts`，`sidebar.tsx`
+  的 import 随之改写；`sidebar.tsx`
+  自带的注释全部删掉（生成的 Primitive 层不带注释，见
+  `docs/adr/0023-a-comment-carries-one-mechanism-and-knowledge-has-a-home.md`）。`tooltip.tsx`
+  与 `skeleton.tsx`
+  原样保留，依赖集合不变（`radix-ui`、`cn`、`class-variance-authority`
+  本来就在）。为了过本仓的 `--deny-warnings` lint：`use-mobile.ts` 的
+  `useState` + effect 改成
+  `useSyncExternalStore(subscribe, isMobile, isMobileOnServer)`（官方写法在 effect 里同步
+  `setState`，`react(set-state-in-effect)`
+  是错误；导出名、768px 断点、`matchMedia` 的 change 订阅与服务端 `false`
+  都不变）；`sidebar.tsx` 的 `toggleSidebar` 两个回调参数由 `open` 改名
+  `value`（`no-shadow`），三处 `style` 的 `as React.CSSProperties`
+  断言删掉（`apps/web/src/app/css-properties.d.ts` 已给 `--*`
+  键加了索引签名），`SidebarMenuSkeleton` 的随机宽度写成固定的
+  `70%`（`react(purity)` 不接受渲染期里的 `Math.random`）。
+- **Sidebar 的主题名字映射到本站 token**（2026-12-17，#364）：生成器会往
+  `globals.css` 追加 `:root` / `.dark` 两组 `--sidebar-*`
+  原始色值（含纯白）；本站不引入第二套色板，色值仍只在
+  `apps/web/src/lib/tokens.ts`，名字仍只在 `globals.css` 的 `@theme inline`
+  一个块里映射：`--color-sidebar` →
+  `var(--site-canvas)`，`--color-sidebar-foreground` →
+  `var(--site-text)`，`--color-sidebar-primary` →
+  `var(--site-text)`，`--color-sidebar-primary-foreground` →
+  `var(--site-canvas)`，`--color-sidebar-accent` →
+  `var(--site-surface-hover)`，`--color-sidebar-accent-foreground` →
+  `var(--site-text)`，`--color-sidebar-border` →
+  `var(--site-hairline)`，`--color-sidebar-ring` →
+  `var(--site-text)`。`shadcn add` 追加的那两块 raw 色值连同它们引用的
+  `--sidebar-*` 变量一起删掉。
+- **`button.tsx`、`separator.tsx`、`input.tsx`
+  没有被覆盖**（2026-12-17，#364）：`shadcn add sidebar`
+  把这三个已安装的 Primitive 列成 overwrite；逐文件 `--diff`
+  核对后，registry 内容与仓库版本只差 `oxfmt`
+  的 import 顺序、引号、分号与换行，没有功能或站点改动，所以保留仓库里的版本（`pnpm fmt`
+  后与 registry 语义相同）。这一轮没有给它们新增站点改动；`command.tsx`、`checkbox.tsx`、`dropdown-menu.tsx`
+  与 `spinner.tsx` 的记录仍在上面各条。
 - **生成了却没人用的 Primitive 不留**：`card.tsx`
   生成后没有被采用（格式卡与 Tool Card 都是同一套本站工具类，注册表的 `Card`
   自带静止阴影、24px 块内距与表面色填充，四项都要覆盖），所以它和 #128 的
