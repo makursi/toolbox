@@ -34,6 +34,7 @@ export function useExport() {
       orientation: PictureOrientation,
       width: number | undefined,
       settings: ExportSettings,
+      circle: boolean,
     ) => {
       if (running.current) return;
       running.current = true;
@@ -46,7 +47,7 @@ export function useExport() {
         const size = exportSize(frame, width);
         const sourceBlob = source.file.slice(0, source.file.size, mimeType(source.format));
         bitmap = await createImageBitmap(sourceBlob, { imageOrientation: "from-image" });
-        const blob = await encodeImage(bitmap, frame, size, settings, orientation);
+        const blob = await encodeImage(bitmap, frame, size, settings, orientation, circle);
         const name = outputName(source.name, exportFormatSpecs[settings.format].extension);
 
         setResult({ name, blob, width: size.width, height: size.height, bytes: blob.size });

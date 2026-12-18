@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   changePictureLabel,
+  circleAvatarLabel,
   cropReadout,
   downloadLabel,
   dropHint,
@@ -82,6 +83,7 @@ describe("the Image cropper's visitor copy", () => {
     expect(flipHorizontalLabel).toBe("水平翻转");
     expect(flipVerticalLabel).toBe("垂直翻转");
     expect(thirdsLabel).toBe("三分线");
+    expect(circleAvatarLabel).toBe("圆形头像");
     expect(resetCropLabel).toBe("重置裁切");
   });
 
@@ -139,6 +141,7 @@ describe("the Image cropper's visitor copy", () => {
       flipHorizontalLabel,
       flipVerticalLabel,
       thirdsLabel,
+      circleAvatarLabel,
       resetCropLabel,
       changePictureLabel,
       removeLabel,

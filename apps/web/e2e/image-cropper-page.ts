@@ -397,6 +397,54 @@ export async function readPixelsAt(
   }
 }
 
+export type AlphaCounts = { transparent: number; partial: number; opaque: number };
+
+/** Count fully transparent, partly transparent and opaque pixels in an encoded image. */
+export async function readAlphaCounts(
+  context: BrowserContext,
+  bytes: Buffer,
+  mimeType: string,
+): Promise<AlphaCounts> {
+  const reader = await context.newPage();
+
+  try {
+    return await reader.evaluate(
+      async ({ base64, type }) => {
+        const binary = atob(base64);
+        const data = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([data], { type }));
+
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          const context2d = canvas.getContext("2d");
+          if (context2d === null) throw new Error("no 2d context to read the image in");
+
+          context2d.drawImage(bitmap, 0, 0);
+          const pixels = context2d.getImageData(0, 0, bitmap.width, bitmap.height).data;
+          let transparent = 0;
+          let partial = 0;
+          let opaque = 0;
+          for (let index = 3; index < pixels.length; index += 4) {
+            const alpha = pixels[index];
+            if (alpha === 0) transparent += 1;
+            else if (alpha === 255) opaque += 1;
+            else partial += 1;
+          }
+
+          return { transparent, partial, opaque };
+        } finally {
+          bitmap.close();
+        }
+      },
+      { base64: bytes.toString("base64"), type: mimeType },
+    );
+  } finally {
+    await reader.close();
+  }
+}
+
 /** The PNG signature and IHDR dimensions, read in Node without the page's code. */
 export function readPngHeader(bytes: Buffer): { width: number; height: number } {
   expect(bytes.subarray(0, 8).toString("hex"), "the download is not a PNG").toBe(PNG_SIGNATURE);
