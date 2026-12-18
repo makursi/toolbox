@@ -133,7 +133,7 @@ export function RichTextEditor() {
 
   if (initialDocument === null) {
     return (
-      <div className="mx-auto mt-10 w-full max-w-[960px] sm:mt-12">
+      <div className="mt-10 w-full sm:mt-12">
         <div
           aria-hidden
           className="mx-auto h-[60px] w-[324px] max-w-full rounded-lg border border-border bg-background"
@@ -519,7 +519,7 @@ function EditorSurface({
      * (`apps/web/docs/design/layout.md`).
      */
     <UploadStateProvider entries={uploads} onChooseAnotherFile={chooseAnotherFile}>
-      <div className="mx-auto mt-10 w-full max-w-[960px] sm:mt-12">
+      <div className="mt-10 w-full sm:mt-12">
         {editor === null ? (
           <div
             aria-hidden

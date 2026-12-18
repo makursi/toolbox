@@ -35,7 +35,7 @@ export function ToolPage({
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-[960px] px-4 py-10 sm:py-16 md:mx-0",
+        "mx-auto w-full max-w-[960px] px-4 py-10 sm:py-16 md:mx-0 xl:max-w-none",
         fill && "flex flex-1 flex-col",
       )}
       data-slot="tool-page"
