@@ -33,12 +33,7 @@ function viewWith(overrides: Partial<CropView>): CropView {
 describe("sameOutput", () => {
   it("holds when a fresh snapshot carries the same values", () => {
     expect(sameOutput(state(), state())).toBe(true);
-    expect(
-      sameOutput(
-        state(),
-        state({ view: viewWith({ frame: { ...view.frame }, offset: { ...view.offset } }) }),
-      ),
-    ).toBe(true);
+    expect(sameOutput(state(), state({ view: viewWith({ frame: { ...view.frame } }) }))).toBe(true);
   });
 
   it("treats reselecting the current ratio as a no-op", () => {
@@ -52,8 +47,6 @@ describe("sameOutput", () => {
       ["the crop frame", { view: viewWith({ frame: { ...view.frame, width: 160 } }) }],
       ["the ratio", { view: applyRatio(view, "1:1") }],
       ["the orientation", { view: orientView(view, "rotate-right") }],
-      ["the display scale", { view: viewWith({ scale: 2 }) }],
-      ["the offset", { view: viewWith({ offset: { x: 1, y: 0 } }) }],
       ["the circle switch", { circle: true }],
       ["the format", { format: "jpeg" }],
       ["the width", { width: "160" }],
@@ -66,11 +59,10 @@ describe("sameOutput", () => {
     }
   });
 
-  it("treats a changed view picture box and scale as output changes", () => {
+  it("treats a changed view picture box as an output change", () => {
     expect(
       sameOutput(state(), state({ view: viewWith({ picture: { width: 640, height: 400 } }) })),
     ).toBe(false);
-    expect(sameOutput(state(), state({ view: viewWith({ scale: 2 }) }))).toBe(false);
   });
 
   it("sees a moved frame with the same size as a change", () => {

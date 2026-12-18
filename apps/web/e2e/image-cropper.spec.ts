@@ -1802,7 +1802,7 @@ test.describe("on a touch screen", () => {
   });
 });
 
-test("向右旋转 90° and 向左旋转 90° turn the preview, the readout and the exported pixels; four turns restore the direction", async ({
+test("向右旋转 90° and 向左旋转 90° reflow the stage, turn the preview and the exported pixels, and four turns restore the direction", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -1816,34 +1816,46 @@ test("向右旋转 90° and 向左旋转 90° turn the preview, the readout and 
   await expect(left).toBeVisible();
 
   const initial = await cropperBoxes(page);
+  expect(
+    initial.stage.width / initial.stage.height,
+    "the upright stage has the upright picture's shape",
+  ).toBeCloseTo(PHOTO_WIDTH / PHOTO_HEIGHT, 2);
   expectOrientations(await readRenderedQuadrants(page), ["red", "green", "blue", "yellow"]);
 
   await right.click();
   expectOrientations(await readRenderedQuadrants(page), ["blue", "red", "yellow", "green"]);
   const afterRight = await cropperBoxes(page);
-  const initialFrame = frameInStage(initial);
-  const turnedFrame = frameInStage(afterRight);
-  expectNear(turnedFrame.x, initialFrame.x, "a quarter-turn keeps the frame's left");
-  expectNear(turnedFrame.y, initialFrame.y, "a quarter-turn keeps the frame's top");
-  expectNear(turnedFrame.width, initialFrame.width, "a quarter-turn keeps the frame's width");
-  expectNear(turnedFrame.height, initialFrame.height, "a quarter-turn keeps the frame's height");
   expect(
-    contains(afterRight.picture, afterRight.frame),
-    "the turned picture still covers the frame",
-  ).toBe(true);
+    afterRight.stage.width / afterRight.stage.height,
+    "the stage reflows to the turned picture's swapped sides",
+  ).toBeCloseTo(PHOTO_HEIGHT / PHOTO_WIDTH, 2);
+  expectNear(afterRight.picture.x, afterRight.stage.x, "the turned picture fills the stage");
+  expectNear(afterRight.picture.y, afterRight.stage.y, "the turned picture fills the stage");
   expectNear(
     afterRight.picture.width,
-    afterRight.frame.width,
-    "the turned picture is raised until it covers the frame's width",
+    afterRight.stage.width,
+    "the turned picture fills the stage",
   );
   expectNear(
     afterRight.picture.height,
-    (afterRight.frame.width * 320) / 200,
-    "the raised picture keeps the upright picture's pixels and ratio",
+    afterRight.stage.height,
+    "the turned picture fills the stage",
   );
-  expect(await readCropSize(page)).toEqual({ width: 200, height: 125 });
+  expectNear(afterRight.frame.x, afterRight.stage.x, "the whole-picture frame fills the stage");
+  expectNear(afterRight.frame.y, afterRight.stage.y, "the whole-picture frame fills the stage");
+  expectNear(
+    afterRight.frame.width,
+    afterRight.stage.width,
+    "the whole-picture frame fills the stage",
+  );
+  expectNear(
+    afterRight.frame.height,
+    afterRight.stage.height,
+    "the whole-picture frame fills the stage",
+  );
+  expect(await readCropSize(page)).toEqual({ width: PHOTO_HEIGHT, height: PHOTO_WIDTH });
   const rightExport = await downloadExport(page);
-  expect(readPngHeader(rightExport.bytes)).toEqual({ width: 200, height: 125 });
+  expect(readPngHeader(rightExport.bytes)).toEqual({ width: PHOTO_HEIGHT, height: PHOTO_WIDTH });
   expectOrientations((await decodePng(page.context(), rightExport.bytes)).quadrants, [
     "blue",
     "red",
@@ -1853,8 +1865,14 @@ test("向右旋转 90° and 向左旋转 90° turn the preview, the readout and 
 
   for (let press = 0; press < 3; press += 1) await right.click();
   expectOrientations(await readRenderedQuadrants(page), ["red", "green", "blue", "yellow"]);
+  const uprightAgain = await cropperBoxes(page);
+  expect(
+    uprightAgain.stage.width / uprightAgain.stage.height,
+    "four turns restore the upright stage's shape",
+  ).toBeCloseTo(PHOTO_WIDTH / PHOTO_HEIGHT, 2);
+  expect(await readCropSize(page)).toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
   const fourTurns = await downloadExport(page);
-  expect(readPngHeader(fourTurns.bytes)).toEqual({ width: 200, height: 125 });
+  expect(readPngHeader(fourTurns.bytes)).toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
   expectOrientations((await decodePng(page.context(), fourTurns.bytes)).quadrants, [
     "red",
     "green",
@@ -1863,13 +1881,23 @@ test("向右旋转 90° and 向左旋转 90° turn the preview, the readout and 
   ]);
 
   await page.getByRole("button", { name: "重置裁切", exact: true }).click();
-  await expect.poll(async () => readCropSize(page)).toEqual({ width: 320, height: 200 });
+  await expect
+    .poll(async () => readCropSize(page))
+    .toEqual({
+      width: PHOTO_WIDTH,
+      height: PHOTO_HEIGHT,
+    });
 
   await left.click();
   expectOrientations(await readRenderedQuadrants(page), ["green", "yellow", "red", "blue"]);
-  expect(await readCropSize(page)).toEqual({ width: 200, height: 125 });
+  const afterLeft = await cropperBoxes(page);
+  expect(
+    afterLeft.stage.width / afterLeft.stage.height,
+    "a left turn reflows the stage to the turned picture's shape",
+  ).toBeCloseTo(PHOTO_HEIGHT / PHOTO_WIDTH, 2);
+  expect(await readCropSize(page)).toEqual({ width: PHOTO_HEIGHT, height: PHOTO_WIDTH });
   const leftExport = await downloadExport(page);
-  expect(readPngHeader(leftExport.bytes)).toEqual({ width: 200, height: 125 });
+  expect(readPngHeader(leftExport.bytes)).toEqual({ width: PHOTO_HEIGHT, height: PHOTO_WIDTH });
   expectOrientations((await decodePng(page.context(), leftExport.bytes)).quadrants, [
     "green",
     "yellow",
@@ -1957,63 +1985,286 @@ test("水平翻转 and 垂直翻转 mirror the preview and the exported pixels, 
   ]);
 });
 
-test("each rotation and flip keeps the frame in place with the centre's content under it, raising the picture only to cover", async ({
+test("a free-ratio frame turns with the picture, the stage reflows, and the same selected pixels are exported", async ({
   page,
 }) => {
   test.setTimeout(120_000);
+  await open(page);
   const photo = await jpeg(page.context());
-  const actions = [
-    { name: "向右旋转 90°", raised: true },
-    { name: "向左旋转 90°", raised: true },
-    { name: "水平翻转", raised: false },
-    { name: "垂直翻转", raised: false },
-  ] as const;
+  await chooseWithButton(page, photo);
 
-  for (const action of actions) {
-    await open(page);
-    await chooseWithButton(page, photo);
+  await dragBy(page, page.getByRole("button", { name: "右下角手柄", exact: true }), -160, -100);
+  const before = await readCropSize(page);
+  expect(before.width).toBeLessThan(PHOTO_WIDTH);
+  expect(before.height).toBeLessThan(PHOTO_HEIGHT);
+  expect(before.width).toBeGreaterThan(before.height);
 
-    const southEast = page.getByRole("button", { name: "右下角手柄", exact: true });
-    await dragBy(page, southEast, -302, -189);
-    const before = await cropperBoxes(page);
-    expectQuadrant((await readRenderedQuadrants(page))[0] ?? [], "red");
+  const beforeBoxes = await cropperBoxes(page);
+  const beforeFrame = frameInStage(beforeBoxes);
+  expectNear(beforeFrame.x, 0, "the shrunk free frame starts at the picture's left");
+  expectNear(beforeFrame.y, 0, "the shrunk free frame starts at the picture's top");
+  const beforeExport = await downloadExport(page);
+  expect(readPngHeader(beforeExport.bytes)).toEqual(before);
+  expectOrientations((await decodePng(page.context(), beforeExport.bytes)).quadrants, [
+    "red",
+    "green",
+    "blue",
+    "yellow",
+  ]);
 
-    await page.getByRole("button", { name: action.name, exact: true }).click();
-    const after = await cropperBoxes(page);
-    const frameBefore = frameInStage(before);
-    const frameAfter = frameInStage(after);
-    expectNear(frameAfter.x, frameBefore.x, `${action.name} keeps the frame's left`);
-    expectNear(frameAfter.y, frameBefore.y, `${action.name} keeps the frame's top`);
-    expectNear(frameAfter.width, frameBefore.width, `${action.name} keeps its width`);
-    expectNear(frameAfter.height, frameBefore.height, `${action.name} keeps its height`);
-    expect(
-      contains(after.picture, after.frame),
-      `${action.name} leaves the picture covering the frame`,
-    ).toBe(true);
-    expectQuadrant((await readRenderedQuadrants(page))[0] ?? [], "red");
+  await page.getByRole("button", { name: "向右旋转 90°", exact: true }).click();
+  const after = await readCropSize(page);
+  expect(after, "the frame turns with the picture and swaps its sides").toEqual({
+    width: before.height,
+    height: before.width,
+  });
 
-    if (action.raised) {
-      expect(
-        after.picture.height,
-        `${action.name} raises the picture to cover the frame`,
-      ).toBeGreaterThan(before.picture.height + 10);
-      expect(
-        Math.abs(after.picture.width / after.picture.height - 200 / 320),
-        `${action.name} turns the picture's own shape`,
-      ).toBeLessThan(0.01);
-    } else {
-      expectNear(
-        after.picture.width,
-        before.picture.width,
-        `${action.name} needs no zoom and keeps the picture's scale`,
-      );
-      expectNear(
-        after.picture.height,
-        before.picture.height,
-        `${action.name} needs no zoom and keeps the picture's scale`,
-      );
-    }
-  }
+  const stage = page.locator('[data-slot="cropper-stage-view"]');
+  await stage.scrollIntoViewIfNeeded();
+  const afterBoxes = await cropperBoxes(page, { scroll: false });
+  expect(
+    afterBoxes.stage.width / afterBoxes.stage.height,
+    "the stage reflows to the turned picture's shape",
+  ).toBeCloseTo(PHOTO_HEIGHT / PHOTO_WIDTH, 2);
+  expectNear(afterBoxes.picture.x, afterBoxes.stage.x, "the turned picture fills the stage");
+  expectNear(afterBoxes.picture.y, afterBoxes.stage.y, "the turned picture fills the stage");
+  expectNear(
+    afterBoxes.picture.width,
+    afterBoxes.stage.width,
+    "the turned picture fills the stage",
+  );
+  expectNear(
+    afterBoxes.picture.height,
+    afterBoxes.stage.height,
+    "the turned picture fills the stage",
+  );
+  const afterFrame = frameInStage(afterBoxes);
+  expectNear(
+    afterFrame.x + afterFrame.width,
+    afterBoxes.stage.width,
+    "the turned frame sits at the picture's right edge",
+  );
+  expectNear(afterFrame.y, 0, "the turned frame sits at the picture's top edge");
+  expect(
+    contains(afterBoxes.picture, afterBoxes.frame),
+    "the turned frame stays inside the turned picture",
+  ).toBe(true);
+
+  const afterExport = await downloadExport(page);
+  expect(readPngHeader(afterExport.bytes)).toEqual(after);
+  expectOrientations((await decodePng(page.context(), afterExport.bytes)).quadrants, [
+    "blue",
+    "red",
+    "yellow",
+    "green",
+  ]);
+
+  const frameLocator = page.locator('[data-slot="cropper-frame"]');
+  await frameLocator.focus();
+  await frameLocator.scrollIntoViewIfNeeded();
+  const beforeStep = await cropperBoxes(page, { scroll: false });
+  await page.keyboard.press("ArrowLeft");
+  const afterStep = await cropperBoxes(page, { scroll: false });
+  expectScreenPixels(
+    afterStep.frame.x - beforeStep.frame.x,
+    -1,
+    "an arrow key moves the turned frame one screen pixel",
+  );
+  expectScreenPixels(afterStep.frame.y, beforeStep.frame.y, "the arrow key keeps the frame's top");
+  expectScreenPixels(
+    afterStep.frame.width,
+    beforeStep.frame.width,
+    "the arrow key keeps the frame",
+  );
+  expectScreenPixels(
+    afterStep.frame.height,
+    beforeStep.frame.height,
+    "the arrow key keeps the frame",
+  );
+  expectScreenPixels(afterStep.picture.x, beforeStep.picture.x, "the picture stays fixed");
+  expectScreenPixels(afterStep.picture.width, beforeStep.picture.width, "the picture stays fixed");
+
+  const frameBox = await frameLocator.boundingBox();
+  if (frameBox === null) throw new Error("the turned frame has no box to drag");
+  await dragPointBy(
+    page,
+    { x: frameBox.x + frameBox.width / 2, y: frameBox.y + frameBox.height / 2 },
+    -20,
+    24,
+  );
+  const afterDrag = await cropperBoxes(page, { scroll: false });
+  expectScreenPixels(
+    afterDrag.frame.x - afterStep.frame.x,
+    -20,
+    "a drag on the turned stage moves the frame by its screen delta",
+  );
+  expectScreenPixels(
+    afterDrag.frame.y - afterStep.frame.y,
+    24,
+    "a drag on the turned stage moves the frame by its screen delta",
+  );
+  expectScreenPixels(afterDrag.frame.width, afterStep.frame.width, "the drag keeps the frame");
+  expectScreenPixels(afterDrag.frame.height, afterStep.frame.height, "the drag keeps the frame");
+  expectScreenPixels(afterDrag.picture.x, afterStep.picture.x, "the picture stays fixed");
+  expectScreenPixels(afterDrag.picture.y, afterStep.picture.y, "the picture stays fixed");
+  expect(
+    contains(afterDrag.picture, afterDrag.frame),
+    "the dragged frame stays inside the turned picture",
+  ).toBe(true);
+});
+
+test("a 1:1 frame keeps the same selected region through quarter turns, a half turn and both flips", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const ratios = page.getByRole("radiogroup", { name: "常用比例" });
+  const square = ratios.getByRole("radio", { name: "1:1 头像", exact: true });
+  await square.click();
+  expect(await readCropSize(page)).toEqual({ width: 200, height: 200 });
+  const initial = await downloadExport(page);
+  expect(readPngHeader(initial.bytes)).toEqual({ width: 200, height: 200 });
+  expectOrientations((await decodePng(page.context(), initial.bytes)).quadrants, [
+    "red",
+    "green",
+    "blue",
+    "yellow",
+  ]);
+
+  const right = page.getByRole("button", { name: "向右旋转 90°", exact: true });
+  await right.click();
+  expect(await readCropSize(page)).toEqual({ width: 200, height: 200 });
+  await expect(square).toHaveAttribute("aria-checked", "true");
+  await page.locator('[data-slot="cropper-stage-view"]').scrollIntoViewIfNeeded();
+  const turned = await cropperBoxes(page, { scroll: false });
+  expect(turned.stage.height).toBeGreaterThan(turned.stage.width);
+  expect(contains(turned.picture, turned.frame)).toBe(true);
+  expectNear(frameInStage(turned).x, 0, "the 1:1 frame keeps its left edge on the turned picture");
+  expectNear(
+    frameInStage(turned).y,
+    (60 / 320) * turned.stage.height,
+    "the 1:1 frame maps vertically to the turned picture",
+  );
+  const rotated = await downloadExport(page);
+  expect(readPngHeader(rotated.bytes)).toEqual({ width: 200, height: 200 });
+  expectOrientations((await decodePng(page.context(), rotated.bytes)).quadrants, [
+    "blue",
+    "red",
+    "yellow",
+    "green",
+  ]);
+
+  await right.click();
+  expect(await readCropSize(page)).toEqual({ width: 200, height: 200 });
+  const halfTurned = await downloadExport(page);
+  expect(readPngHeader(halfTurned.bytes)).toEqual({ width: 200, height: 200 });
+  expectOrientations((await decodePng(page.context(), halfTurned.bytes)).quadrants, [
+    "yellow",
+    "blue",
+    "green",
+    "red",
+  ]);
+
+  await page.getByRole("button", { name: "重置裁切", exact: true }).click();
+  await expect.poll(async () => readCropSize(page)).toEqual({ width: 200, height: 200 });
+  await expect(square).toHaveAttribute("aria-checked", "true");
+
+  const horizontal = page.getByRole("button", { name: "水平翻转", exact: true });
+  await horizontal.click();
+  expect(await readCropSize(page)).toEqual({ width: 200, height: 200 });
+  const flipped = await downloadExport(page);
+  expectOrientations((await decodePng(page.context(), flipped.bytes)).quadrants, [
+    "green",
+    "red",
+    "yellow",
+    "blue",
+  ]);
+  await horizontal.click();
+
+  const vertical = page.getByRole("button", { name: "垂直翻转", exact: true });
+  await vertical.click();
+  expect(await readCropSize(page)).toEqual({ width: 200, height: 200 });
+  const flippedVertically = await downloadExport(page);
+  expectOrientations((await decodePng(page.context(), flippedVertically.bytes)).quadrants, [
+    "blue",
+    "yellow",
+    "red",
+    "green",
+  ]);
+});
+
+test("a quarter turn of a fixed non-square ratio refits the frame around its centre and keeps the ratio", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const ratios = page.getByRole("radiogroup", { name: "常用比例" });
+  const cover = ratios.getByRole("radio", { name: "16:9 封面", exact: true });
+  await cover.click();
+  expect(await readCropSize(page)).toEqual({ width: 320, height: 180 });
+  const upright = await downloadExport(page);
+  expect(readPngHeader(upright.bytes)).toEqual({ width: 320, height: 180 });
+  expectOrientations((await decodePng(page.context(), upright.bytes)).quadrants, [
+    "red",
+    "green",
+    "blue",
+    "yellow",
+  ]);
+
+  const right = page.getByRole("button", { name: "向右旋转 90°", exact: true });
+  await right.click();
+  await expect(cover).toHaveAttribute("aria-checked", "true");
+  expect(await readCropSize(page), "the 16:9 frame is refitted inside the turned picture").toEqual({
+    width: 200,
+    height: 113,
+  });
+
+  await page.locator('[data-slot="cropper-stage-view"]').scrollIntoViewIfNeeded();
+  const turned = await cropperBoxes(page, { scroll: false });
+  expect(turned.stage.height).toBeGreaterThan(turned.stage.width);
+  expect(contains(turned.picture, turned.frame)).toBe(true);
+  const frame = frameInStage(turned);
+  expectNear(frame.x, 0, "the refit frame fills the turned picture's width");
+  expect(
+    Math.abs(frame.width / frame.height - 16 / 9),
+    "the refit frame keeps the active ratio",
+  ).toBeLessThan(0.02);
+  expectNear(
+    frame.y,
+    (103.75 / 320) * turned.stage.height,
+    "the refit frame stays centred on the transformed centre",
+  );
+
+  const turnedExport = await downloadExport(page);
+  expect(readPngHeader(turnedExport.bytes)).toEqual({ width: 200, height: 113 });
+  expectOrientations((await decodePng(page.context(), turnedExport.bytes)).quadrants, [
+    "blue",
+    "red",
+    "yellow",
+    "green",
+  ]);
+
+  await page.getByRole("button", { name: "重置裁切", exact: true }).click();
+  await expect.poll(async () => readCropSize(page)).toEqual({ width: 320, height: 180 });
+  await expect(cover).toHaveAttribute("aria-checked", "true");
+
+  const left = page.getByRole("button", { name: "向左旋转 90°", exact: true });
+  await left.click();
+  expect(await readCropSize(page)).toEqual({ width: 200, height: 113 });
+  const leftExport = await downloadExport(page);
+  expect(readPngHeader(leftExport.bytes)).toEqual({ width: 200, height: 113 });
+  expectOrientations((await decodePng(page.context(), leftExport.bytes)).quadrants, [
+    "green",
+    "yellow",
+    "red",
+    "blue",
+  ]);
 });
 
 test("三分线 starts on as a switch, switches off, and never exports a line", async ({ page }) => {

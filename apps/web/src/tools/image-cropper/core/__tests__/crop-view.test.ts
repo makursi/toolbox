@@ -5,22 +5,35 @@ import {
   type Handle,
   applyRatio,
   cropOf,
-  displayRect,
   frameBounds,
-  frameCentre,
   initialView,
   moveFrame,
   orientView,
+  orientedPicture,
   pictureCoversFrame,
   resetView,
   resizeFrame,
-  toSource,
-  toView,
+  type CropView,
 } from "../crop-view";
-import type { CropFrame } from "../frame";
-import { orientPoint } from "../orientation";
+import type { CropFrame, Size } from "../frame";
+import {
+  ACTION_ORIENTATIONS,
+  ORIENTATIONS,
+  applyOrientationAction,
+  displaySize,
+  orientPoint,
+  type OrientationAction,
+  type PictureOrientation,
+} from "../orientation";
 
 const PICTURE = { width: 320, height: 200 };
+const BOUNDS: CropFrame = { x: 0, y: 0, width: 320, height: 200 };
+const ACTIONS: readonly OrientationAction[] = [
+  "rotate-left",
+  "rotate-right",
+  "flip-horizontal",
+  "flip-vertical",
+];
 
 type Rect = CropFrame;
 
@@ -31,22 +44,52 @@ function expectRect(actual: Rect, expected: Rect, digits = 5): void {
   expect(actual.height).toBeCloseTo(expected.height, digits);
 }
 
+function expectInside(frame: CropFrame, bounds: CropFrame): void {
+  expect(frame.x).toBeGreaterThanOrEqual(bounds.x - 1e-9);
+  expect(frame.y).toBeGreaterThanOrEqual(bounds.y - 1e-9);
+  expect(frame.x + frame.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1e-9);
+  expect(frame.y + frame.height).toBeLessThanOrEqual(bounds.y + bounds.height + 1e-9);
+}
+
+/** The axis-aligned box one rectangle maps to under an orientation transform. */
+function mappedRect(rect: CropFrame, orientation: PictureOrientation, size: Size): CropFrame {
+  const corners = [
+    { x: rect.x, y: rect.y },
+    { x: rect.x + rect.width, y: rect.y },
+    { x: rect.x + rect.width, y: rect.y + rect.height },
+    { x: rect.x, y: rect.y + rect.height },
+  ].map((corner) => orientPoint(orientation, corner, size));
+  const xs = corners.map((corner) => corner.x);
+  const ys = corners.map((corner) => corner.y);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+
+  return { x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+}
+
 describe("a crop view", () => {
-  it("starts with the whole picture in a frame that fills the stage", () => {
+  it("holds only the picture, orientation, frame and ratio, with the frame in oriented pixels", () => {
     const view = initialView(PICTURE);
 
-    expect(view.picture).toEqual(PICTURE);
-    expect(view.orientation).toBe(1);
-    expect(view.ratio).toBe("free");
-    expect(view.frame).toEqual({ x: 0, y: 0, width: 320, height: 200 });
-    expect(cropOf(view)).toEqual({ x: 0, y: 0, width: 320, height: 200 });
+    expect(view).toEqual({
+      picture: PICTURE,
+      orientation: 1,
+      frame: { x: 0, y: 0, width: 320, height: 200 },
+      ratio: "free",
+    });
+    expect(cropOf(view)).toEqual(view.frame);
+    expect(frameBounds(view)).toEqual(BOUNDS);
     expect(pictureCoversFrame(view)).toBe(true);
   });
 
-  it("maps the stage to upright source pixels and back", () => {
-    const view = initialView(PICTURE);
-    expect(toSource(view, { x: 123.5, y: 56.25 })).toEqual({ x: 123.5, y: 56.25 });
-    expect(toView(view, { x: 123.5, y: 56.25 })).toEqual({ x: 123.5, y: 56.25 });
+  it("takes the oriented picture box as the frame's bounds after a quarter turn", () => {
+    const turned = orientView(initialView(PICTURE), "rotate-right");
+
+    expect(turned.orientation).toBe(6);
+    expect(orientedPicture(turned)).toEqual({ width: 200, height: 320 });
+    expect(frameBounds(turned)).toEqual({ x: 0, y: 0, width: 200, height: 320 });
+    expect(cropOf(turned)).toEqual({ x: 0, y: 0, width: 200, height: 320 });
+    expect(turned.frame).toEqual(frameBounds(turned));
   });
 });
 
@@ -57,13 +100,12 @@ describe("moving the crop frame over the fixed picture", () => {
     expect(moveFrame(view, { x: 0, y: 0 })).toBe(view);
   });
 
-  it("moves the frame by the delta and leaves the picture where it is", () => {
+  it("moves the frame by the delta and leaves the oriented picture alone", () => {
     const shrunk = resizeFrame(initialView(PICTURE), "se", { x: -160, y: -100 });
-    const pictureBefore = displayRect(shrunk);
     const moved = moveFrame(shrunk, { x: 50, y: 30 });
 
     expectRect(moved.frame, { x: 50, y: 30, width: 160, height: 100 });
-    expect(displayRect(moved)).toEqual(pictureBefore);
+    expect(orientedPicture(moved)).toEqual(orientedPicture(shrunk));
     expect(cropOf(moved)).toEqual({ x: 50, y: 30, width: 160, height: 100 });
   });
 
@@ -115,55 +157,165 @@ describe("moving the crop frame over the fixed picture", () => {
     expect(pictureCoversFrame(framed)).toBe(true);
     expect(frameAreaOf(frame)).toBeCloseTo(frameAreaOf(moved.frame));
   });
+
+  it("clamps moves and resizes to the turned picture and its one-pixel floor", () => {
+    const turned = orientView(
+      resizeFrame(initialView(PICTURE), "se", { x: -160, y: -100 }),
+      "rotate-right",
+    );
+    expectRect(turned.frame, { x: 100, y: 0, width: 100, height: 160 });
+    expect(frameBounds(turned)).toEqual({ x: 0, y: 0, width: 200, height: 320 });
+
+    expectRect(moveFrame(turned, { x: 9999, y: 9999 }).frame, {
+      x: 100,
+      y: 160,
+      width: 100,
+      height: 160,
+    });
+    expectRect(moveFrame(turned, { x: -9999, y: -9999 }).frame, {
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 160,
+    });
+    expect(resizeFrame(turned, "e", { x: -9999, y: 0 }).frame).toEqual({
+      x: 100,
+      y: 0,
+      width: 1,
+      height: 160,
+    });
+    expect(resizeFrame(turned, "se", { x: -9999, y: -9999 }).frame).toEqual({
+      x: 100,
+      y: 0,
+      width: 1,
+      height: 1,
+    });
+    expect(resizeFrame(turned, "nw", { x: 9999, y: 9999 }).frame).toEqual({
+      x: 199,
+      y: 159,
+      width: 1,
+      height: 1,
+    });
+    expectRect(resizeFrame(turned, "se", { x: 9999, y: 9999 }).frame, {
+      x: 100,
+      y: 0,
+      width: 100,
+      height: 320,
+    });
+    expect(pictureCoversFrame(turned)).toBe(true);
+  });
 });
 
-describe("turning and flipping the picture under the frame", () => {
-  it("turns right about the frame centre, keeping the frame and raising the picture to cover", () => {
-    const view = initialView(PICTURE);
-    const centre = frameCentre(view);
-    const content = toSource(view, centre);
-    const turned = orientView(view, "rotate-right");
+describe("turning and flipping the picture with the frame", () => {
+  const START_FRAME: CropFrame = { x: 20, y: 30, width: 100, height: 60 };
 
-    expect(turned.picture).toEqual(view.picture);
-    expect(turned.frame).toEqual(view.frame);
-    expect(turned.orientation).toBe(6);
-    expect(turned.scale).toBeCloseTo(1.6);
-    expect(pictureCoversFrame(turned)).toBe(true);
-    expectRect(displayRect(turned), { x: 0, y: -156, width: 320, height: 512 });
-    expect(toSource(turned, frameCentre(turned))).toEqual(orientPoint(6, content, PICTURE));
-    expect(toSource(turned, frameCentre(turned)).x).toBeCloseTo(100);
-    expect(toSource(turned, frameCentre(turned)).y).toBeCloseTo(160);
-    expectRect(cropOf(turned), { x: 0, y: 97.5, width: 200, height: 125 });
+  it("maps a free frame through all eight orientation states and all four actions", () => {
+    const frame = START_FRAME;
+
+    for (const orientation of ORIENTATIONS) {
+      const view: CropView = { ...initialView(PICTURE), orientation, frame };
+      const before = orientedPicture(view);
+
+      for (const action of ACTIONS) {
+        const next = orientView(view, action);
+        const expected = mappedRect(frame, ACTION_ORIENTATIONS[action], before);
+        const nextOrientation = applyOrientationAction(orientation, action);
+
+        expect(next.orientation, `${orientation} then ${action}`).toBe(nextOrientation);
+        expect(orientedPicture(next)).toEqual(displaySize(PICTURE, nextOrientation));
+        expectRect(next.frame, expected);
+        expectRect(cropOf(next), expected);
+        expect(pictureCoversFrame(next)).toBe(true);
+      }
+    }
   });
 
-  it("keeps a smaller frame covered and maps its centre's content", () => {
-    const shrunk = resizeFrame(initialView(PICTURE), "se", { x: -160, y: -100 });
-    const centre = frameCentre(shrunk);
-    const content = toSource(shrunk, centre);
-    const turned = orientView(shrunk, "rotate-right");
+  it("keeps the exact selected region for 1:1, both flips and a 180° turn", () => {
+    for (const orientation of ORIENTATIONS) {
+      const square: CropView = {
+        ...initialView(PICTURE),
+        orientation,
+        ratio: "1:1",
+        frame: { x: 20, y: 30, width: 100, height: 100 },
+      };
+      const squareBefore = orientedPicture(square);
+      for (const action of ACTIONS) {
+        const next = orientView(square, action);
+        expect(next.ratio).toBe("1:1");
+        expectRect(
+          cropOf(next),
+          mappedRect(cropOf(square), ACTION_ORIENTATIONS[action], squareBefore),
+        );
+      }
 
-    expect(turned.frame).toEqual(shrunk.frame);
-    expect(turned.orientation).toBe(6);
-    expect(turned.scale).toBeCloseTo(1.6);
-    expect(pictureCoversFrame(turned)).toBe(true);
-    expect(toSource(turned, frameCentre(turned))).toEqual(orientPoint(6, content, PICTURE));
+      const shaped: CropView = {
+        ...initialView(PICTURE),
+        orientation,
+        ratio: "4:3",
+        frame: { x: 40, y: 25, width: 120, height: 90 },
+      };
+      const shapedBefore = orientedPicture(shaped);
+      for (const action of ["flip-horizontal", "flip-vertical"] as const) {
+        const next = orientView(shaped, action);
+        expect(next.ratio).toBe("4:3");
+        expectRect(
+          cropOf(next),
+          mappedRect(cropOf(shaped), ACTION_ORIENTATIONS[action], shapedBefore),
+        );
+      }
+    }
+
+    const framed: CropView = {
+      ...initialView(PICTURE),
+      ratio: "4:3",
+      frame: { x: 20, y: 20, width: 120, height: 90 },
+    };
+    for (const action of ["rotate-left", "rotate-right"] as const) {
+      const twice = orientView(orientView(framed, action), action);
+      expect(twice.orientation).toBe(3);
+      expect(twice.ratio).toBe("4:3");
+      expectRect(cropOf(twice), mappedRect(cropOf(framed), 3, orientedPicture(framed)));
+    }
   });
 
-  it("flips about the frame centre when the frame is off centre", () => {
-    const view = resizeFrame(initialView(PICTURE), "se", { x: -220, y: -100 });
-    const flipped = orientView(view, "flip-horizontal");
+  it("refits a non-square fixed frame around its transformed centre after a 90° or 270° turn", () => {
+    const framed = applyRatio(initialView(PICTURE), "3:4");
+    expectRect(framed.frame, { x: 85, y: 0, width: 150, height: 200 });
+    const before = orientedPicture(framed);
 
-    expect(flipped.frame).toEqual(view.frame);
-    expect(flipped.orientation).toBe(2);
-    expect(flipped.scale).toBeCloseTo(1);
-    expect(flipped.offset).toEqual({ x: -220, y: 0 });
-    expect(pictureCoversFrame(flipped)).toBe(true);
-    expect(toSource(flipped, frameCentre(flipped)).x).toBeCloseTo(270);
-    expect(toSource(flipped, frameCentre(flipped)).y).toBeCloseTo(50);
+    for (const action of ["rotate-left", "rotate-right"] as const) {
+      const turned = orientView(framed, action);
+      const mapped = mappedRect(cropOf(framed), ACTION_ORIENTATIONS[action], before);
+      const crop = cropOf(turned);
+
+      expect(turned.ratio).toBe("3:4");
+      expectRect(crop, turned.frame);
+      expect(pictureCoversFrame(turned)).toBe(true);
+      expect(crop.width / crop.height).toBeCloseTo(3 / 4);
+      expect(mapped.width / mapped.height).toBeCloseTo(4 / 3);
+      expect(crop.x + crop.width / 2).toBeCloseTo(mapped.x + mapped.width / 2);
+      expect(crop.y + crop.height / 2).toBeCloseTo(mapped.y + mapped.height / 2);
+      expect(crop.width * crop.height).toBeCloseTo(mapped.width * mapped.height);
+      expectRect(crop, { x: 25, y: 60, width: 150, height: 200 });
+    }
   });
 
-  it("composes turns and flips, then resets orientation and the frame", () => {
-    let view = initialView(PICTURE);
+  it("shrinks and clamps the refit frame inside the turned picture", () => {
+    const framed = applyRatio(initialView(PICTURE), "16:9");
+    expectRect(framed.frame, { x: 0, y: 10, width: 320, height: 180 });
+
+    const turned = orientView(framed, "rotate-right");
+    const crop = cropOf(turned);
+
+    expect(turned.ratio).toBe("16:9");
+    expect(crop.width / crop.height).toBeCloseTo(16 / 9);
+    expectInside(crop, frameBounds(turned));
+    expectRect(crop, { x: 0, y: 103.75, width: 200, height: 112.5 });
+    expect(crop.width * crop.height).toBeLessThan(320 * 180);
+  });
+
+  it("composes turns and flips back to upright without changing the whole-picture frame", () => {
+    let view: CropView = initialView(PICTURE);
     for (const action of [
       "rotate-right",
       "flip-horizontal",
@@ -173,25 +325,32 @@ describe("turning and flipping the picture under the frame", () => {
       view = orientView(view, action);
       expect(pictureCoversFrame(view)).toBe(true);
     }
-    expect(view.orientation).toBe(1);
 
-    const edited = resizeFrame(view, "se", { x: -80, y: -50 });
-    expect(resetView(edited)).toEqual(initialView(PICTURE));
+    expect(view.orientation).toBe(1);
+    expect(view.frame).toEqual(BOUNDS);
   });
 
-  it("resets to the largest centred frame of the kept ratio after turns", () => {
-    const framed = applyRatio(initialView(PICTURE), "3:4");
-    expectRect(framed.frame, { x: 85, y: 0, width: 150, height: 200 });
-    let view = orientView(framed, "rotate-right");
-    expect(view.ratio).toBe("3:4");
-    view = orientView(view, "flip-vertical");
-    expect(view.ratio).toBe("3:4");
+  it("resets orientation and frame to the largest centred frame of the kept ratio", () => {
+    let view = applyRatio(initialView(PICTURE), "3:4");
+    view = resizeFrame(view, "se", { x: -40, y: -50 });
+    view = moveFrame(view, { x: 10, y: 10 });
+    view = orientView(view, "rotate-right");
+    view = orientView(view, "flip-horizontal");
+    expect(view.orientation).not.toBe(1);
 
     const reset = resetView(view);
-    expect(reset.ratio).toBe("3:4");
+
+    expect(reset).toEqual(applyRatio(initialView(PICTURE), "3:4"));
+    expect(reset).not.toHaveProperty("scale");
+    expect(reset).not.toHaveProperty("offset");
     expect(reset.orientation).toBe(1);
-    expect(reset.frame).toEqual(framed.frame);
-    expect(pictureCoversFrame(reset)).toBe(true);
+    expect(reset.ratio).toBe("3:4");
+    expect(reset.frame).toEqual({ x: 85, y: 0, width: 150, height: 200 });
+
+    const freed = resetView(orientView(initialView(PICTURE), "rotate-left"));
+    expect(freed).toEqual(initialView(PICTURE));
+    expect(freed.orientation).toBe(1);
+    expect(freed.frame).toEqual(BOUNDS);
   });
 });
 
@@ -200,7 +359,7 @@ describe("resizing the frame from its handles", () => {
     expect(HANDLES).toEqual(["nw", "n", "ne", "e", "se", "s", "sw", "w"]);
   });
 
-  it("moves only the edges the chosen handle owns", () => {
+  it("moves only the edges the chosen handle owns and leaves the picture alone", () => {
     const view = initialView(PICTURE);
     const cases: [Handle, { x: number; y: number }, Rect][] = [
       ["nw", { x: 40, y: 30 }, { x: 40, y: 30, width: 280, height: 170 }],
@@ -216,8 +375,7 @@ describe("resizing the frame from its handles", () => {
     for (const [handle, delta, expected] of cases) {
       const next = resizeFrame(view, handle, delta);
       expectRect(next.frame, expected);
-      expect(next.scale).toBe(view.scale);
-      expect(next.offset).toEqual(view.offset);
+      expect(orientedPicture(next)).toEqual(orientedPicture(view));
       expect(pictureCoversFrame(next)).toBe(true);
     }
   });
