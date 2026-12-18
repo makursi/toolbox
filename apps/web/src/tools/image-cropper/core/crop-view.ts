@@ -1,4 +1,12 @@
 import { initialFrame, type CropFrame, type Size } from "./frame";
+import {
+  ACTION_ORIENTATIONS,
+  applyOrientationAction,
+  displaySize,
+  orientPoint,
+  type OrientationAction,
+  type PictureOrientation,
+} from "./orientation";
 
 /** A point in the stage's units or in the upright picture's source pixels. */
 export type Point = { x: number; y: number };
@@ -10,6 +18,7 @@ export type Point = { x: number; y: number };
  */
 export type CropView = {
   picture: Size;
+  orientation: PictureOrientation;
   frame: CropFrame;
   scale: number;
   offset: Point;
@@ -30,15 +39,22 @@ export const ZOOM_STEP = 1.1;
 export function initialView(picture: Size): CropView {
   return {
     picture: { width: picture.width, height: picture.height },
+    orientation: 1,
     frame: initialFrame(picture),
     scale: 1,
     offset: { x: 0, y: 0 },
   };
 }
 
+/** The picture's pixel box after its quarter turns and flips. */
+export function orientedPicture(view: CropView): Size {
+  return displaySize(view.picture, view.orientation);
+}
+
 /** The picture scale at which it exactly covers the frame. */
 export function coverScale(view: CropView): number {
-  return Math.max(view.frame.width / view.picture.width, view.frame.height / view.picture.height);
+  const oriented = orientedPicture(view);
+  return Math.max(view.frame.width / oriented.width, view.frame.height / oriented.height);
 }
 
 /** The largest scale the view may use, bounded so a crop never falls below one source pixel. */
@@ -58,11 +74,12 @@ export function zoomPercent(view: CropView): number {
 
 /** The picture's displayed rectangle in stage units. */
 export function displayRect(view: CropView): CropFrame {
+  const oriented = orientedPicture(view);
   return {
     x: view.offset.x,
     y: view.offset.y,
-    width: view.picture.width * view.scale,
-    height: view.picture.height * view.scale,
+    width: oriented.width * view.scale,
+    height: oriented.height * view.scale,
   };
 }
 
@@ -93,12 +110,12 @@ export function pictureCoversFrame(view: CropView): boolean {
   );
 }
 
-/** The point in the upright source pixels under a stage point. */
+/** The point in the oriented source pixels under a stage point. */
 export function toSource(view: CropView, point: Point): Point {
   return { x: (point.x - view.offset.x) / view.scale, y: (point.y - view.offset.y) / view.scale };
 }
 
-/** The stage point at which an upright source pixel is drawn. */
+/** The stage point at which an oriented source pixel is drawn. */
 export function toView(view: CropView, point: Point): Point {
   return { x: view.offset.x + point.x * view.scale, y: view.offset.y + point.y * view.scale };
 }
@@ -108,15 +125,16 @@ export function frameCentre(view: CropView): Point {
   return { x: view.frame.x + view.frame.width / 2, y: view.frame.y + view.frame.height / 2 };
 }
 
-/** The frame in upright source pixels: the crop the preview and the export share. */
+/** The frame in oriented source pixels: the crop the preview and the export share. */
 export function cropOf(view: CropView): CropFrame {
+  const oriented = orientedPicture(view);
   const source = toSource(view, { x: view.frame.x, y: view.frame.y });
   const right = source.x + view.frame.width / view.scale;
   const bottom = source.y + view.frame.height / view.scale;
-  const left = clamp(source.x, 0, view.picture.width);
-  const top = clamp(source.y, 0, view.picture.height);
-  const clippedRight = clamp(right, 0, view.picture.width);
-  const clippedBottom = clamp(bottom, 0, view.picture.height);
+  const left = clamp(source.x, 0, oriented.width);
+  const top = clamp(source.y, 0, oriented.height);
+  const clippedRight = clamp(right, 0, oriented.width);
+  const clippedBottom = clamp(bottom, 0, oriented.height);
 
   return {
     x: left,
@@ -203,13 +221,47 @@ export function resizeFrame(view: CropView, handle: Handle, delta: Point): CropV
 }
 
 function clampOffset(view: CropView, scale: number, desired: Point): Point {
-  const minX = view.frame.x + view.frame.width - view.picture.width * scale;
-  const minY = view.frame.y + view.frame.height - view.picture.height * scale;
+  const oriented = orientedPicture(view);
+  const minX = view.frame.x + view.frame.width - oriented.width * scale;
+  const minY = view.frame.y + view.frame.height - oriented.height * scale;
 
   return {
     x: clamp(desired.x, Math.min(minX, view.frame.x), view.frame.x),
     y: clamp(desired.y, Math.min(minY, view.frame.y), view.frame.y),
   };
+}
+
+/**
+ * Reorient the picture about the frame's centre, keeping the frame where it
+ * is and raising the scale just enough for the picture to still cover it.
+ */
+export function orientView(view: CropView, action: OrientationAction): CropView {
+  const before = orientedPicture(view);
+  const orientation = applyOrientationAction(view.orientation, action);
+  const after = displaySize(view.picture, orientation);
+  const centre = frameCentre(view);
+  const mapped = orientPoint(ACTION_ORIENTATIONS[action], toSource(view, centre), before);
+  const halfWidth = view.frame.width / 2;
+  const halfHeight = view.frame.height / 2;
+  const reach = Math.max(
+    halfWidth / Math.max(Number.EPSILON, mapped.x),
+    halfWidth / Math.max(Number.EPSILON, after.width - mapped.x),
+    halfHeight / Math.max(Number.EPSILON, mapped.y),
+    halfHeight / Math.max(Number.EPSILON, after.height - mapped.y),
+  );
+  const scale = Math.max(view.scale, reach);
+
+  return {
+    ...view,
+    orientation,
+    scale,
+    offset: { x: centre.x - mapped.x * scale, y: centre.y - mapped.y * scale },
+  };
+}
+
+/** Return the orientation, zoom and frame to a fresh view of the upright picture. */
+export function resetView(view: CropView): CropView {
+  return initialView(view.picture);
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {

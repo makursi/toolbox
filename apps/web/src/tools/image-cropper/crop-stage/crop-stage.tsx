@@ -22,6 +22,7 @@ import {
 import { exportSize } from "../core/export-size";
 import type { CropFrame, Size } from "../core/frame";
 import { cropReadout, zoomInLabel, zoomOutLabel, zoomReadout } from "../core/hints";
+import { orientationTransform } from "../core/orientation";
 import { mimeType, type ImageFormat } from "../core/sniff";
 
 const HANDLE_LABELS: Record<Handle, string> = {
@@ -73,6 +74,7 @@ type Gesture =
 type CropStageProps = {
   file: File;
   format: ImageFormat;
+  grid: boolean;
   name: string;
   view: CropView;
   onViewChange: (view: CropView) => void;
@@ -83,7 +85,7 @@ type CropStageProps = {
  * change the shared crop view: handle drags, picture drags, pinch, wheel and
  * the visible zoom controls.
  */
-export function CropStage({ file, format, name, view, onViewChange }: CropStageProps) {
+export function CropStage({ file, format, grid, name, view, onViewChange }: CropStageProps) {
   const url = useObjectUrl(file, mimeType(format));
   const stage = useRef<HTMLDivElement | null>(null);
   const frame = useRef<HTMLDivElement | null>(null);
@@ -91,15 +93,15 @@ export function CropStage({ file, format, name, view, onViewChange }: CropStageP
   const gesture = useRef<Gesture | null>(null);
 
   const size = exportSize(cropOf(view));
-  const pictureBox = percentBox(
-    {
-      x: view.offset.x,
-      y: view.offset.y,
-      width: view.picture.width * view.scale,
-      height: view.picture.height * view.scale,
-    },
-    view.picture,
-  );
+  const transform = orientationTransform(view.orientation, view.picture);
+  const pictureStyle: CSSProperties = {
+    left: `${((view.offset.x + view.scale * transform.e) / view.picture.width) * 100}%`,
+    top: `${((view.offset.y + view.scale * transform.f) / view.picture.height) * 100}%`,
+    width: `${view.scale * 100}%`,
+    height: `${view.scale * 100}%`,
+    transform: `matrix(${transform.a}, ${transform.b}, ${transform.c}, ${transform.d}, 0, 0)`,
+    transformOrigin: "0 0",
+  };
   const frameBox = percentBox(view.frame, view.picture);
 
   useEffect(() => {
@@ -263,7 +265,7 @@ export function CropStage({ file, format, name, view, onViewChange }: CropStageP
               data-slot="cropper-picture"
               draggable={false}
               src={url}
-              style={pictureBox}
+              style={pictureStyle}
             />
           }
           <div
@@ -286,6 +288,18 @@ export function CropStage({ file, format, name, view, onViewChange }: CropStageP
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 border-2 border-primary"
           />
+          {grid && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              data-slot="cropper-grid"
+            >
+              <span className="absolute top-0 bottom-0 left-1/3 w-px -translate-x-1/2 bg-white mix-blend-difference" />
+              <span className="absolute top-0 bottom-0 left-2/3 w-px -translate-x-1/2 bg-white mix-blend-difference" />
+              <span className="absolute top-1/3 right-0 left-0 h-px -translate-y-1/2 bg-white mix-blend-difference" />
+              <span className="absolute top-2/3 right-0 left-0 h-px -translate-y-1/2 bg-white mix-blend-difference" />
+            </div>
+          )}
           {HANDLES.map((handle) => (
             <span className={`absolute ${HANDLE_PLACEMENT[handle]}`} key={handle}>
               <button

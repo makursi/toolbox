@@ -337,6 +337,50 @@ export async function readPreviewQuadrants(
   }, size);
 }
 
+/** Read the quadrant centres of the preview as it is rendered on the stage. */
+export async function readRenderedQuadrants(page: Page): Promise<number[][]> {
+  const stage = page.locator('[data-slot="cropper-stage-view"]');
+  await stage.scrollIntoViewIfNeeded();
+  const screenshot = await stage.screenshot({ animations: "disabled" });
+  return (await decodeImage(page.context(), screenshot, "image/png")).quadrants;
+}
+
+/** Read the RGBA pixels at the named points of an encoded image. */
+export async function readPixelsAt(
+  context: BrowserContext,
+  bytes: Buffer,
+  mimeType: string,
+  points: readonly { x: number; y: number }[],
+): Promise<number[][]> {
+  const reader = await context.newPage();
+
+  try {
+    return await reader.evaluate(
+      async ({ base64, type, at }) => {
+        const binary = atob(base64);
+        const data = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([data], { type }));
+
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          const context2d = canvas.getContext("2d");
+          if (context2d === null) throw new Error("no 2d context to read the image in");
+
+          context2d.drawImage(bitmap, 0, 0);
+          return at.map(({ x, y }) => [...context2d.getImageData(x, y, 1, 1).data]);
+        } finally {
+          bitmap.close();
+        }
+      },
+      { base64: bytes.toString("base64"), type: mimeType, at: points },
+    );
+  } finally {
+    await reader.close();
+  }
+}
+
 /** The PNG signature and IHDR dimensions, read in Node without the page's code. */
 export function readPngHeader(bytes: Buffer): { width: number; height: number } {
   expect(bytes.subarray(0, 8).toString("hex"), "the download is not a PNG").toBe(PNG_SIGNATURE);

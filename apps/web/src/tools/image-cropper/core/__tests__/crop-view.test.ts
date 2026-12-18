@@ -12,7 +12,9 @@ import {
   initialView,
   maxScale,
   movePicture,
+  orientView,
   pictureCoversFrame,
+  resetView,
   resizeFrame,
   toSource,
   toView,
@@ -23,6 +25,7 @@ import {
   zoomPercent,
   zoomTo,
 } from "../crop-view";
+import { displaySize, orientPoint } from "../orientation";
 
 const PICTURE = { width: 320, height: 200 };
 
@@ -156,6 +159,96 @@ describe("moving the picture under the frame", () => {
     expect(pulledBack.offset.x).toBeCloseTo(-60);
     expect(pictureCoversFrame(overshot)).toBe(true);
     expect(pictureCoversFrame(pulledBack)).toBe(true);
+  });
+});
+
+describe("turning and flipping the picture under the frame", () => {
+  it("turns right about the frame centre, keeping the frame and raising the picture to cover", () => {
+    const view = initialView(PICTURE);
+    const centre = frameCentre(view);
+    const content = toSource(view, centre);
+    const turned = orientView(view, "rotate-right");
+
+    expect(turned.picture).toEqual(view.picture);
+    expect(turned.frame).toEqual(view.frame);
+    expect(turned.orientation).toBe(6);
+    expect(turned.scale).toBeCloseTo(1.6);
+    expect(zoomPercent(turned)).toBe(100);
+    expect(pictureCoversFrame(turned)).toBe(true);
+    expectRect(displayRect(turned), { x: 0, y: -156, width: 320, height: 512 });
+    expect(toSource(turned, frameCentre(turned))).toEqual(orientPoint(6, content, PICTURE));
+    expect(toSource(turned, frameCentre(turned)).x).toBeCloseTo(100);
+    expect(toSource(turned, frameCentre(turned)).y).toBeCloseTo(160);
+    expectRect(cropOf(turned), { x: 0, y: 97.5, width: 200, height: 125 });
+  });
+
+  it("keeps the zoom when a smaller frame is still covered, and raises only as far as covering needs", () => {
+    const shrunk = resizeFrame(initialView(PICTURE), "se", { x: -160, y: -100 });
+    const centre = frameCentre(shrunk);
+    const content = toSource(shrunk, centre);
+    const turned = orientView(shrunk, "rotate-right");
+
+    expect(turned.frame).toEqual(shrunk.frame);
+    expect(turned.orientation).toBe(6);
+    // The 160×100 frame needs 1.6 to be covered by the rotated portrait
+    // picture while the old centre's content stays under the frame centre.
+    expect(turned.scale).toBeCloseTo(1.6);
+    expect(pictureCoversFrame(turned)).toBe(true);
+    expect(toSource(turned, frameCentre(turned)).x).toBeCloseTo(orientPoint(6, content, PICTURE).x);
+    expect(toSource(turned, frameCentre(turned)).y).toBeCloseTo(orientPoint(6, content, PICTURE).y);
+  });
+
+  it("keeps an already sufficient scale on a rotation and a flip", () => {
+    const zoomed = zoomTo(initialView(PICTURE), 2);
+    const turned = orientView(zoomed, "rotate-right");
+
+    expect(turned.scale).toBeCloseTo(2);
+    expect(pictureCoversFrame(turned)).toBe(true);
+    expect(toSource(turned, frameCentre(turned))).toEqual(
+      orientPoint(6, toSource(zoomed, frameCentre(zoomed)), PICTURE),
+    );
+
+    const flipped = orientView(zoomed, "flip-horizontal");
+    expect(flipped.orientation).toBe(2);
+    expect(flipped.frame).toEqual(zoomed.frame);
+    expect(flipped.scale).toBe(2);
+    expect(pictureCoversFrame(flipped)).toBe(true);
+    expect(toSource(flipped, frameCentre(flipped)).x).toBeCloseTo(320 - 160);
+    expect(toSource(flipped, frameCentre(flipped)).y).toBeCloseTo(100);
+  });
+
+  it("flips about the frame centre when the frame is off centre", () => {
+    const view = resizeFrame(initialView(PICTURE), "se", { x: -220, y: -100 });
+    const flipped = orientView(view, "flip-horizontal");
+
+    expect(flipped.frame).toEqual(view.frame);
+    expect(flipped.orientation).toBe(2);
+    expect(flipped.scale).toBeCloseTo(1);
+    expect(flipped.offset).toEqual({ x: -220, y: 0 });
+    expect(pictureCoversFrame(flipped)).toBe(true);
+    expect(toSource(flipped, frameCentre(flipped)).x).toBeCloseTo(270);
+    expect(toSource(flipped, frameCentre(flipped)).y).toBeCloseTo(50);
+  });
+
+  it("composes turns and flips, then resets orientation, zoom and the frame", () => {
+    let view = initialView(PICTURE);
+    for (const action of [
+      "rotate-right",
+      "flip-horizontal",
+      "rotate-left",
+      "flip-vertical",
+    ] as const) {
+      view = orientView(view, action);
+      expect(pictureCoversFrame(view)).toBe(true);
+    }
+    expect(view.orientation).toBe(1);
+    expect(displaySize(view.picture, view.orientation)).toEqual(PICTURE);
+
+    const edited = resizeFrame(zoomTo(orientView(view, "rotate-right"), 1.5), "se", {
+      x: -80,
+      y: -50,
+    });
+    expect(resetView(edited)).toEqual(initialView(PICTURE));
   });
 });
 
