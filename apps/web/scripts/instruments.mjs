@@ -174,7 +174,7 @@ function startRoles(serverPort, cdpPort, profileDirectory, selection) {
         name: "server",
       },
       {
-        command: `node ${INSTRUMENT_BROWSER}`,
+        command: `node ${INSTRUMENT_BROWSER} --no-sandbox --disable-dev-shm-usage`,
         env: {
           CDP_PORT: String(cdpPort),
           INSTRUMENT_PROFILE_DIR: profileDirectory,

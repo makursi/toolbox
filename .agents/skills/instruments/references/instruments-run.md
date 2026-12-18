@@ -47,9 +47,10 @@ grouping, no raw output and no output stream of its own.
 
 `startRoles` names the commands `server`, `browser` and `check`. The server is
 `node .../next start -p ${serverPort}` with the same store environment overlay;
-the browser runs `instrument-browser.mjs` with `CDP_PORT` and the runner's
-`INSTRUMENT_PROFILE_DIR`; the check runs this same file with
-`INSTRUMENT_RUN_MODE=check`, both ports and the validated selection in
+the browser runs `instrument-browser.mjs` with
+`--no-sandbox --disable-dev-shm-usage` (the same Chromium flags CI passes),
+`CDP_PORT` and the runner's `INSTRUMENT_PROFILE_DIR`; the check runs this same
+file with `INSTRUMENT_RUN_MODE=check`, both ports and the validated selection in
 `INSTRUMENT_SELECTION`. The mode and selection travel in the child environment,
 not in a public flag: `runOwned` parses and refuses arguments before a build
 starts.

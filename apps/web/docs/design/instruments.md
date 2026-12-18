@@ -705,8 +705,9 @@ CLI，取值和筛选语义仍由那一侧解析，runner 不另写一套。根�
 前缀跑一次新的生产构建（`next build`），没有额外超时；构建失败直接非零退出，不启动任何角色。构建成功后先检查
 `INSTRUMENT_PORT`（默认 3111）和 `CDP_PORT`（默认 9333）都空闲，才启动恰好三个
 `concurrently`
-角色：`server`（`next start`，服务刚才的构建）、`browser`（`instrument-browser.mjs`）、`check`（同一个
-`instruments.mjs`
+角色：`server`（`next start`，服务刚才的构建）、`browser`（`instrument-browser.mjs --no-sandbox --disable-dev-shm-usage`；与 CI 的 Chromium 参数相同，Windows 下 Turbo 任务里的 Chromium
+sandbox 不加它们会立即以 `0x80000003` 退出，见 `apps/web/docs/design/log.md`
+的 2026-12-18 条）、`check`（同一个 `instruments.mjs`
 的等待再运行模式）。两个端口都可从 shell 覆盖，经 Turbo 严格环境的
 `passThroughEnv` 传到 runner；不动态选端口，不借用 Gate 的
 `PW_PORT`，预检发现占用就在任何角色启动前非零退出，不复用也不杀占用者。预检不是锁，这是已接受的残余风险。
