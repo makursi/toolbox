@@ -24,6 +24,7 @@ export const thirdsLabel = "三分线";
 export const circleAvatarLabel = "圆形头像";
 export const resetCropLabel = "重置裁切";
 export const formatHeading = "导出格式";
+export const exportHeading = "导出";
 export const ratioHeading = "常用比例";
 export const ratioLabels: Record<Ratio, string> = {
   free: "自由",

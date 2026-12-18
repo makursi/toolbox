@@ -36,9 +36,9 @@ export function ExportControls({
   return (
     <section className="flex flex-col gap-4" data-slot="cropper-export-controls">
       <div className="flex flex-col gap-2">
-        <h2 className="text-[18px] leading-[1.45] font-semibold" id="cropper-format-heading">
+        <h3 className="text-[18px] leading-[1.45] font-semibold" id="cropper-format-heading">
           {formatHeading}
-        </h2>
+        </h3>
         <ToggleGroup
           aria-labelledby="cropper-format-heading"
           className="w-full"
