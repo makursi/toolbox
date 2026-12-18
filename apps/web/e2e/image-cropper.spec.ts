@@ -2089,3 +2089,347 @@ test("重置裁切 clears rotation, flips, zoom and the frame while keeping the 
     "yellow",
   ]);
 });
+
+/** A one-pixel screen claim: the pointer helpers' two-pixel slack would not tell zero from one. */
+function expectScreenPixels(actual: number, expected: number, message: string): void {
+  expect(Math.abs(actual - expected), message).toBeLessThanOrEqual(0.75);
+}
+
+function expectFrameNear(
+  actual: { x: number; y: number; width: number; height: number },
+  expected: { x: number; y: number; width: number; height: number },
+  message: string,
+): void {
+  expectScreenPixels(actual.x, expected.x, `${message}: left edge`);
+  expectScreenPixels(actual.y, expected.y, `${message}: top edge`);
+  expectScreenPixels(actual.width, expected.width, `${message}: width`);
+  expectScreenPixels(actual.height, expected.height, `${message}: height`);
+}
+
+const HANDLE_NAMES = [
+  "左上角手柄",
+  "上边手柄",
+  "右上角手柄",
+  "右边手柄",
+  "右下角手柄",
+  "下边手柄",
+  "左下角手柄",
+  "左边手柄",
+] as const;
+
+test("Tab reaches 裁切框 and its arrow keys move the picture one screen pixel, or ten with Shift, while it still covers the frame", async ({
+  page,
+}) => {
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const zoomIn = page.getByRole("button", { name: "放大", exact: true });
+  for (let press = 0; press < 4; press += 1) await zoomIn.click();
+  expect(await readZoomPercent(page)).toBeGreaterThan(100);
+
+  await page.getByRole("button", { name: "移除", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  const frame = page.getByRole("application", { name: "裁切框", exact: true });
+  await expect(frame).toBeFocused();
+
+  const nudge = async (key: string, dx: number, dy: number): Promise<void> => {
+    const before = await cropperBoxes(page);
+    await page.keyboard.press(key);
+    const after = await cropperBoxes(page);
+    expectScreenPixels(
+      after.picture.x - before.picture.x,
+      dx,
+      `${key} moves the picture one horizontal step`,
+    );
+    expectScreenPixels(
+      after.picture.y - before.picture.y,
+      dy,
+      `${key} moves the picture one vertical step`,
+    );
+    expectFrameNear(after.frame, before.frame, `${key} leaves the crop frame in place`);
+    expect(
+      contains(after.picture, after.frame),
+      `${key} leaves the picture covering the frame`,
+    ).toBe(true);
+    await expect(frame).toBeFocused();
+  };
+
+  await nudge("ArrowRight", 1, 0);
+  await nudge("ArrowDown", 0, 1);
+  await nudge("ArrowLeft", -1, 0);
+  await nudge("ArrowUp", 0, -1);
+  await nudge("Shift+ArrowRight", 10, 0);
+  await nudge("Shift+ArrowDown", 0, 10);
+});
+
+type KeyboardHandleMove = {
+  name: (typeof HANDLE_NAMES)[number];
+  key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
+  left?: number;
+  top?: number;
+  right?: number;
+  bottom?: number;
+};
+
+const KEYBOARD_HANDLE_MOVES: readonly KeyboardHandleMove[] = [
+  { name: "左上角手柄", key: "ArrowRight", left: 1 },
+  { name: "上边手柄", key: "ArrowDown", top: 1 },
+  { name: "右上角手柄", key: "ArrowLeft", right: -1 },
+  { name: "右边手柄", key: "ArrowLeft", right: -1 },
+  { name: "右下角手柄", key: "ArrowUp", bottom: -1 },
+  { name: "下边手柄", key: "ArrowUp", bottom: -1 },
+  { name: "左下角手柄", key: "ArrowRight", left: 1 },
+  { name: "左边手柄", key: "ArrowRight", left: 1 },
+];
+
+function arrowResized(
+  before: { x: number; y: number; width: number; height: number },
+  move: KeyboardHandleMove,
+  pixels: number,
+): { x: number; y: number; width: number; height: number } {
+  const left = before.x + (move.left ?? 0) * pixels;
+  const top = before.y + (move.top ?? 0) * pixels;
+  const right = before.x + before.width + (move.right ?? 0) * pixels;
+  const bottom = before.y + before.height + (move.bottom ?? 0) * pixels;
+
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+test("the eight named handles take arrow keys on their own side or corner, one screen pixel or ten with Shift", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+  const whole = await readCropSize(page);
+  const reset = page.getByRole("button", { name: "重置裁切", exact: true });
+
+  for (const move of KEYBOARD_HANDLE_MOVES) {
+    const handle = page.getByRole("button", { name: move.name, exact: true });
+    await handle.focus();
+    await expect(handle, move.name).toBeFocused();
+
+    const boxesBefore = await cropperBoxes(page);
+    await page.keyboard.press(move.key);
+    const afterOne = await cropperBoxes(page);
+    expectFrameNear(
+      frameInStage(afterOne),
+      arrowResized(frameInStage(boxesBefore), move, 1),
+      `${move.name} resizes its own edge by one screen pixel`,
+    );
+    expect(
+      contains(afterOne.picture, afterOne.frame),
+      `${move.name} leaves the picture covering the frame`,
+    ).toBe(true);
+    await expect(handle).toBeFocused();
+
+    await page.keyboard.press(`Shift+${move.key}`);
+    const afterTen = await cropperBoxes(page);
+    expectFrameNear(
+      frameInStage(afterTen),
+      arrowResized(frameInStage(afterOne), move, 10),
+      `${move.name} resizes its own edge by ten screen pixels with Shift`,
+    );
+    expect(
+      contains(afterTen.picture, afterTen.frame),
+      `${move.name} leaves the picture covering the frame after ten pixels`,
+    ).toBe(true);
+    await expect(handle).toBeFocused();
+
+    await reset.click();
+    await expect(page.locator('[data-slot="cropper-crop-readout"]')).toHaveText(
+      `裁切框 ${whole.width} × ${whole.height} 像素`,
+    );
+  }
+});
+
+test("the keyboard alone walks the named controls, changes the frame with an arrow key and exports what it framed", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const frame = page.getByRole("application", { name: "裁切框", exact: true });
+  const remove = page.getByRole("button", { name: "移除", exact: true });
+  await remove.focus();
+  await page.keyboard.press("Tab");
+  await expect(frame).toBeFocused();
+
+  const zoomReadout = page.locator('[data-slot="cropper-zoom-readout"]');
+  await expect(zoomReadout).toHaveAccessibleName("缩放比例");
+  const startZoom = await readZoomPercent(page);
+  await page.keyboard.press("Shift+Equal");
+  await expect.poll(() => readZoomPercent(page)).toBeGreaterThan(startZoom);
+  await page.keyboard.press("Minus");
+  await expect.poll(() => readZoomPercent(page)).toBe(startZoom);
+  await page.keyboard.press("Shift+Equal");
+  await page.keyboard.press("Shift+Equal");
+  await expect.poll(() => readZoomPercent(page)).toBeGreaterThan(startZoom);
+
+  const beforeNudge = await cropperBoxes(page);
+  await page.keyboard.press("Shift+ArrowRight");
+  const afterNudge = await cropperBoxes(page);
+  expectScreenPixels(
+    afterNudge.picture.x - beforeNudge.picture.x,
+    10,
+    "Shift+ArrowRight moves the picture ten screen pixels from the frame",
+  );
+
+  for (const name of HANDLE_NAMES) {
+    await page.keyboard.press("Tab");
+    const handle = page.getByRole("button", { name, exact: true });
+    await expect(handle, name).toBeFocused();
+
+    if (name === "右边手柄") {
+      const beforeResize = await readCropSize(page);
+      await page.keyboard.press("Shift+ArrowLeft");
+      await page.keyboard.press("Shift+ArrowLeft");
+      const afterResize = await readCropSize(page);
+      expect(afterResize, "the focused handle's arrow keys change the crop frame").not.toEqual(
+        beforeResize,
+      );
+    }
+  }
+
+  const zoomOut = page.getByRole("button", { name: "缩小", exact: true });
+  const zoomIn = page.getByRole("button", { name: "放大", exact: true });
+  await page.keyboard.press("Tab");
+  await expect(zoomOut).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(zoomIn).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "自由", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "向左旋转 90°", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "向右旋转 90°", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "水平翻转", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "垂直翻转", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("switch", { name: "三分线", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("switch", { name: "圆形头像", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("导出宽度（像素）", { exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "PNG", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "重置裁切", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("选择图片文件", { exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  const exportButton = page.getByRole("button", { name: "导出裁切图片", exact: true });
+  await expect(exportButton).toBeFocused();
+  await expect(exportButton).toBeEnabled();
+
+  const crop = await readCropSize(page);
+  expect(crop).not.toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
+  const downloading = page.waitForEvent("download");
+  await page.keyboard.press("Enter");
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("photo-裁切.png");
+  const path = await download.path();
+  if (path === null) throw new Error("the keyboard export produced no file to read");
+  expect(readPngHeader(await readFile(path))).toEqual(crop);
+});
+
+test("handle arrow keys keep a fixed ratio and stop at the picture's bounds", async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const right = page.getByRole("button", { name: "右边手柄", exact: true });
+  const wholeBoxes = await cropperBoxes(page);
+  const whole = frameInStage(wholeBoxes);
+  await right.focus();
+
+  // At 100% the frame is already the whole picture, so growing cannot leave it.
+  await page.keyboard.press("Shift+ArrowRight");
+  const unchanged = await cropperBoxes(page);
+  expectFrameNear(frameInStage(unchanged), whole, "a handle cannot grow past the picture");
+  expect(await readCropSize(page)).toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
+
+  await page.keyboard.press("Shift+ArrowLeft");
+  const shrunk = await cropperBoxes(page);
+  expectScreenPixels(
+    frameInStage(shrunk).width,
+    whole.width - 10,
+    "the right handle's Shift+ArrowLeft takes ten screen pixels",
+  );
+
+  for (let press = 0; press < 40; press += 1) await page.keyboard.press("Shift+ArrowRight");
+  const regrown = await cropperBoxes(page);
+  expectFrameNear(frameInStage(regrown), whole, "growing stops again at the picture's right edge");
+  expect(await readCropSize(page)).toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
+  expect(contains(regrown.picture, regrown.frame), "the picture covers the frame").toBe(true);
+
+  const ratios = page.getByRole("radiogroup", { name: "常用比例" });
+  const wide = ratios.getByRole("radio", { name: "16:9 封面", exact: true });
+  await wide.click();
+  await expect(wide).toHaveAttribute("aria-checked", "true");
+  const wideBoxes = await cropperBoxes(page);
+  const wideFrame = frameInStage(wideBoxes);
+  expect(
+    Math.abs(wideFrame.width / wideFrame.height - 16 / 9),
+    "the 16:9 frame starts at its ratio",
+  ).toBeLessThan(0.01);
+
+  await right.focus();
+  await page.keyboard.press("Shift+ArrowLeft");
+  const sideBoxes = await cropperBoxes(page);
+  const sideFrame = frameInStage(sideBoxes);
+  expectScreenPixels(
+    sideFrame.width,
+    wideFrame.width - 10,
+    "a fixed-ratio side handle takes the horizontal step",
+  );
+  expect(
+    Math.abs(sideFrame.width / sideFrame.height - 16 / 9),
+    "a fixed-ratio side handle keeps 16:9",
+  ).toBeLessThan(0.01);
+  expectScreenPixels(
+    sideFrame.y + sideFrame.height / 2,
+    wideFrame.y + wideFrame.height / 2,
+    "a fixed-ratio side handle keeps the frame's vertical centre",
+  );
+  expect(contains(sideBoxes.picture, sideBoxes.frame)).toBe(true);
+  const sideCrop = await readCropSize(page);
+  expect(Math.abs(sideCrop.width / sideCrop.height - 16 / 9)).toBeLessThan(0.02);
+
+  const southEast = page.getByRole("button", { name: "右下角手柄", exact: true });
+  await southEast.focus();
+  const cornerBefore = frameInStage(await cropperBoxes(page));
+  await page.keyboard.press("Shift+ArrowLeft");
+  const cornerBoxes = await cropperBoxes(page);
+  const cornerAfter = frameInStage(cornerBoxes);
+  expect(
+    Math.abs(cornerAfter.width / cornerAfter.height - 16 / 9),
+    "a fixed-ratio corner handle keeps 16:9",
+  ).toBeLessThan(0.01);
+  expectScreenPixels(cornerAfter.width, cornerBefore.width - 10, "the corner takes the step");
+  expectScreenPixels(cornerAfter.x, cornerBefore.x, "the corner keeps its anchored left edge");
+  expectScreenPixels(cornerAfter.y, cornerBefore.y, "the corner keeps its anchored top edge");
+  expect(contains(cornerBoxes.picture, cornerBoxes.frame)).toBe(true);
+
+  for (let press = 0; press < 40; press += 1) await page.keyboard.press("Shift+ArrowRight");
+  const wideAgainBoxes = await cropperBoxes(page);
+  const wideAgain = frameInStage(wideAgainBoxes);
+  expectScreenPixels(
+    wideAgain.width,
+    wideFrame.width,
+    "a fixed-ratio frame stops at the picture's bounds",
+  );
+  expectScreenPixels(
+    wideAgain.height,
+    wideFrame.height,
+    "a fixed-ratio frame stops at the picture's bounds",
+  );
+  expect(contains(wideAgainBoxes.picture, wideAgainBoxes.frame)).toBe(true);
+});
