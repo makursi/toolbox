@@ -117,9 +117,10 @@ besides this spec.
       orientation.
 - [ ] **▣** On a 16:9 frame, 向右旋转 90° keeps 16:9 checked and refits the
       frame around its transformed centre to 200 × 113 inside the 200 × 320
-      turned picture; the export is 200 × 113 with the turned
-      quadrants; 重置裁切 returns 320 × 180, and 向左旋转 90° also gives 200 ×
-      113 with the other turn's quadrants.
+      turned picture; the export is 200 × 113 with the turned quadrants; a
+      second 向右旋转 90° restores the exact 320 × 180 readout and export with
+      the half-turned quadrants; 重置裁切 returns 320 × 180, and 向左旋转 90°
+      also gives 200 × 113 with the other turn's quadrants.
 - [ ] **▣** 三分线 is a switch, on by default; it draws two vertical and two
       horizontal hairlines at the thirds spanning the frame (the Instrument's
       `cropper-geometry` Claim), turning it off removes them, and exported
@@ -266,8 +267,9 @@ items above:
   limits, animation, all eight orientation states and the EXIF reader, frame
   moving and clamping, handle resizing with and without a ratio lock, frame
   mapping through every orientation action, the exact region for 1:1 / 180° /
-  flips, the fixed non-square 90°/270° refit, ratio reshape, reset, `cropOf`,
-  keyboard delta and arrow-choice wrap, fresh-import defaults, import-generation
+  flips, the fixed non-square 90°/270° refit, the pre-refit frame carried
+  through consecutive quarter turns, ratio reshape, reset, `cropOf`, keyboard
+  delta and arrow-choice wrap, fresh-import defaults, import-generation
   cancellation, export size and guards, circle, formats, naming, invalidation
   with equivalent export plans, BMP header validation and the visitor sentences)
   and `__tests__/meta.test.ts`.

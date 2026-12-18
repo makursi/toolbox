@@ -804,6 +804,14 @@ const CROPPER_GEOMETRY = `(() => {
   });
 })()`;
 
+const CROPPER_SETTINGS_GROUPS = [
+  { key: "ratios", selector: '[data-slot="cropper-ratios"]', label: "常用比例" },
+  { key: "orientation", selector: '[data-slot="cropper-orientation"]', label: "旋转与翻转" },
+  { key: "thirds", selector: '[data-slot="cropper-thirds"]', label: "三分线" },
+  { key: "circle", selector: '[data-slot="cropper-circle"]', label: "圆形头像" },
+  { key: "export", selector: '[data-slot="cropper-export"]', label: "导出" },
+];
+
 const CROPPER_WORKBENCH = `(() => {
   const round = (value) => Math.round(value * 100) / 100;
   const box = (el) => {
@@ -830,16 +838,10 @@ const CROPPER_WORKBENCH = `(() => {
   if (settings === null) return JSON.stringify({ missing: "cropper-settings" });
   const groups = {};
   const missing = [];
-  for (const [name, selector] of [
-    ["ratios", '[data-slot="cropper-ratios"]'],
-    ["orientation", '[data-slot="cropper-orientation"]'],
-    ["thirds", '[data-slot="cropper-thirds"]'],
-    ["circle", '[data-slot="cropper-circle"]'],
-    ["export", '[data-slot="cropper-export"]'],
-  ]) {
+  for (const { key, selector } of ${JSON.stringify(CROPPER_SETTINGS_GROUPS)}) {
     const element = document.querySelector(selector);
     if (element === null) missing.push(selector);
-    else groups[name] = box(element);
+    else groups[key] = box(element);
   }
   if (missing.length > 0) return JSON.stringify({ missing: missing.join(", ") });
   const settingsStyle = getComputedStyle(settings);
@@ -3271,6 +3273,7 @@ export {
   clearRichTextDocument,
   CONVERT_MENU_NATURAL,
   CONVERT_MENU_ROWS,
+  CROPPER_SETTINGS_GROUPS,
   CROPPER_STAGE_MIN_WIDTH,
   CROPPER_WORKBENCH,
   DROPZONE,

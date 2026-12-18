@@ -15,13 +15,16 @@ export type Point = { x: number; y: number };
 
 /**
  * The crop view: the upright picture, its orientation, the crop frame in the
- * oriented picture's pixels, and the frame's ratio.
+ * oriented picture's pixels, the frame's ratio, and the unrefitted frame
+ * carried across consecutive quarter-turns of a fixed non-square ratio.
  */
 export type CropView = {
   picture: Size;
   orientation: PictureOrientation;
   frame: CropFrame;
   ratio: Ratio;
+  /** The unrefitted frame in the current oriented picture's pixels. */
+  turnFrame?: CropFrame;
 };
 
 export type Handle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
@@ -47,8 +50,15 @@ export function orientedPicture(view: CropView): Size {
 /** Select a ratio for the frame, reshaping a fixed one around its centre and area. */
 export function applyRatio(view: CropView, ratio: Ratio): CropView {
   if (view.ratio === ratio) return view;
-  if (ratioAspects[ratio] === null) return { ...view, ratio };
-  return { ...view, ratio, frame: reshapeFrame(view.frame, ratio, frameBounds(view)) };
+  if (ratioAspects[ratio] === null) {
+    return { picture: view.picture, orientation: view.orientation, frame: view.frame, ratio };
+  }
+  return {
+    picture: view.picture,
+    orientation: view.orientation,
+    frame: reshapeFrame(view.frame, ratio, frameBounds(view)),
+    ratio,
+  };
 }
 
 /** The oriented picture's pixel box: the whole area the crop frame may occupy. */
@@ -127,8 +137,10 @@ export function resizeFrame(view: CropView, handle: Handle, delta: Point): CropV
   }
 
   return {
-    ...view,
+    picture: view.picture,
+    orientation: view.orientation,
     frame: { x: left, y: top, width: right - left, height: bottom - top },
+    ratio: view.ratio,
   };
 }
 
@@ -208,7 +220,7 @@ function withFrame(view: CropView, frame: CropFrame): CropView {
   ) {
     return view;
   }
-  return { ...view, frame };
+  return { picture: view.picture, orientation: view.orientation, frame, ratio: view.ratio };
 }
 
 /** Move the frame by an oriented-picture-pixel delta, clamped inside the picture bounds. */
@@ -225,23 +237,37 @@ export function moveFrame(view: CropView, delta: Point): CropView {
     bounds.y + Math.max(0, bounds.height - view.frame.height),
   );
   if (x === view.frame.x && y === view.frame.y) return view;
-  return { ...view, frame: { ...view.frame, x, y } };
+  return {
+    picture: view.picture,
+    orientation: view.orientation,
+    frame: { ...view.frame, x, y },
+    ratio: view.ratio,
+  };
 }
 
-/** Turn or flip the frame with the picture, refitting a swapped fixed-ratio frame to its ratio inside the picture. */
+/**
+ * Turn or flip the frame with the picture, carrying the unrefitted frame through
+ * consecutive quarter-turns so a half turn maps the original region exactly.
+ */
 export function orientView(view: CropView, action: OrientationAction): CropView {
   const before = orientedPicture(view);
   const orientation = applyOrientationAction(view.orientation, action);
   const after = displaySize(view.picture, orientation);
   const transform = ACTION_ORIENTATIONS[action];
-  const mapped = orientFrame(view.frame, transform, before);
   const aspect = ratioAspects[view.ratio];
-  const frame =
-    swapsSides(transform) && aspect !== null && aspect !== 1
-      ? reshapeFrame(mapped, view.ratio, { x: 0, y: 0, width: after.width, height: after.height })
-      : mapped;
+  const refits = swapsSides(transform) && aspect !== null && aspect !== 1;
+  const mapped = orientFrame(
+    refits ? (view.turnFrame ?? view.frame) : view.frame,
+    transform,
+    before,
+  );
+  const frame = refits
+    ? reshapeFrame(mapped, view.ratio, { x: 0, y: 0, width: after.width, height: after.height })
+    : mapped;
+  const next: CropView = { picture: view.picture, orientation, frame, ratio: view.ratio };
+  if (refits) next.turnFrame = mapped;
 
-  return { ...view, orientation, frame };
+  return next;
 }
 
 /** The axis-aligned box one frame maps to under an orientation's pixel transform. */

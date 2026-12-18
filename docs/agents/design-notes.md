@@ -3406,173 +3406,6 @@ None.
 
 ---
 
-# The instrument run — one owned command for the touch-target measurement (2026-12-17)
-
-## The question
-
-The owner asked to add `concurrently` as a development tool. The first reading
-was a dependency in search of a command: `pnpm dev` runs one persistent task.
-The owner named the two costs that were actually missing — several processes
-writing into one terminal and processes left behind without linked cleanup. The
-tree settled on an opt-in `pnpm instruments` run that owns a production build, a
-server, the instrument browser and one `touch-targets` invocation. `pnpm dev`
-stays a single interactive `next dev`. The spec is issue **#385**; this note
-records the design, and the command has not landed yet.
-
-## Settled branches
-
-1. **The deliverable is an opt-in instrument run, not a new dev command.**
-   `pnpm dev` remains `turbo run dev` → `next dev`. `concurrently` is added for
-   one named workflow that has real parallel processes; it does not become a
-   second orchestrator in the default development loop.
-2. **The workflow is the touch-target instrument on a production build.** A
-   fresh production build, its own server, the instrument browser and one
-   `touch-targets` run. It supports the default sweep, `--falsify`, and
-   repeatable `--claim` / `--case` filters. It covers only one `touch-targets`
-   invocation: `fingerprint` (two builds with an edit between them and one
-   browser session), `pnpm e2e` (its own Playwright `webServer`, build and
-   environment) and `next dev` stay out.
-3. **Build is a phase before the concurrent roles.** The runner runs
-   `next build` first, logs its output as `[build]`, and puts no timeout on it.
-   Only after the build succeeds does it preflight the ports and start `server`,
-   `browser` and `check`. The 60-second readiness wait therefore never includes
-   build time.
-4. **The three concurrent roles.** `server` serves the build just made with
-   `next start` and no build of its own; `browser` is `instrument-browser`;
-   `check` is the same runner in a wait-then-run mode. `check` starts with the
-   other two, polls the site URL and CDP's `/json/version` through native
-   `fetch` for at most 60 seconds, then spawns `touch-targets` with the
-   forwarded flags and passes its exit code through. These are the only three
-   commands `concurrently` sees; the waiter is not a fourth command.
-5. **The root entry and its arguments.** `pnpm instruments` is a root script
-   delegating through `turbo run instruments` to the App's `instruments` task,
-   which runs the runner. The interface is
-   `pnpm instruments -- [--falsify] [--claim <name>]... [--case <width|x>]...`.
-   The `--` is required because Turbo consumes it; without it an argument goes
-   to Turbo itself. The runner strips one leading `--` if the App script is
-   invoked directly, constructs the site URL from `INSTRUMENT_PORT`, and refuses
-   a positional URL or unknown argument.
-6. **The runner is a small governed script.** It is
-   `apps/web/scripts/run-instruments.mjs`, uses `concurrently` programmatically,
-   and adds no `wait-on`. It joins `apps/web/scripts/instruments.manifest.json`
-   as a seventh script, so the instruments design module and skill own its rules
-   and it carries no comments. `concurrently` is a single-consumer development
-   dependency with a literal range in `apps/web/package.json`, not a catalog
-   entry. No new automated test seam is added for this change.
-7. **Logs are one terminal with four fixed source names.** `[build]`,
-   `[server]`, `[browser]` and `[check]` prefix the output; colors stay
-   `concurrently`'s default. Lines from different processes may interleave.
-   There are no separate log files and no grouped-output mode. `check`'s waiting
-   messages and the instrument's own lines both appear under `[check]`.
-8. **`check` is the only success authority and its exit is the signal.**
-   `concurrently` is configured with `successCondition: command-check`,
-   `killOthersOn: ["success", "failure"]`, the default `SIGTERM`, and a 5-second
-   `killTimeout` before force killing. Any command's first exit — zero or not —
-   ends the other two. A server or browser that exits early kills `check` before
-   it can pass, so it cannot produce a false success; an instrument failure ends
-   the run nonzero. There are no restarts.
-9. **A clean run exits zero only when the check passed and cleanup finished.**
-   The runner creates the per-run temporary profile directory and gives its path
-   to the browser launcher; the launcher accepts it. The runner deletes it only
-   after every child has exited, and checks that no owned child remains and that
-   both ports are released. A cleanup failure is a failed run: it names what is
-   left and exits nonzero even if the instrument passed. Ctrl+C is cleaned the
-   same way and exits nonzero.
-10. **Readiness waits are the runner's, not the instrument's.** Server and
-    browser readiness share one 60-second budget. The instrument's own
-    `connect()` stays fail-fast so a browser lost mid-run is still a loud
-    failure. A readiness timeout fails `check`, which tears down the other
-    roles.
-11. **Ports stay explicit and fixed by default.** The site uses 3111 overridable
-    by `INSTRUMENT_PORT`; the browser uses 9333 overridable by the existing
-    `CDP_PORT`. Nothing is chosen dynamically and an occupied port is never
-    reused. Both ports are checked free before any role starts; a conflict fails
-    the run. The gate's `PW_PORT` is not borrowed. The `instruments` task in
-    `turbo.json` passes `INSTRUMENT_PORT` and `CDP_PORT` through strict mode so
-    those overrides reach the runner.
-12. **The run supplies its own store environment.** Build and server both
-    receive `BLOB_FAKE=1` and an explicitly empty `NEXT_PUBLIC_BLOB_HOST`, so
-    they use the directory-backed fake and same-origin image paths regardless of
-    a developer's shell or `.env.local`. Other environment values keep Next's
-    normal rules. This is not the gate's placeholder public host.
-13. **Evidence is manual for now.** Before the change is called finished, the
-    following paths are actually exercised and recorded, and `pnpm gate` passes:
-    a default run exits zero with no child, port or profile left; the root
-    command's `--` passes `--falsify` and filters through; a failing check exits
-    nonzero and still cleans; Ctrl+C exits nonzero and cleans; killing either
-    server or browser alone ends the run nonzero and cleans the other; an
-    occupied 3111 or 9333 fails before starting anything, without reusing or
-    killing the existing service. No automated process-level test and no new CI
-    step are required for this change.
-
-## Open branches
-
-No design decision remains open. These are accepted risks or future work, not
-questions waiting for an answer:
-
-- **Preflight is not a lock.** A foreign process could take 3111 or 9333 between
-  the free-port check and our children binding. The checked case — the port
-  already occupied before the run — fails before anything starts. If this race
-  ever shows up, unique ports or proof of ownership would be its own tree.
-- **A force-killed supervisor cannot clean up after itself.** The acceptance
-  covers normal exit, a failing or finished child, a killed sibling and Ctrl+C.
-  Killing the runner itself with `SIGKILL` or losing the machine can still leave
-  a profile directory; no stale-directory sweep is part of this change.
-- **The process proof is Windows-first.** The command must be cross-platform,
-  but the required evidence is taken on this Windows machine; CI's checks do not
-  start the orchestration. A Linux-only regression would need its own evidence
-  if this becomes real.
-- **`fingerprint` is outside the first command.** Covering its two-build,
-  one-browser method is a separate design tree, not a later flag added to this
-  one without deciding the method again.
-
-## Rejected branches, and why
-
-- **Wrapping `pnpm dev` in `concurrently`.** Today it has one persistent task,
-  and `next dev` is not a valid target for measurement; the command belongs to
-  an opt-in verification run, not the interactive loop.
-- **Including `fingerprint`, `pnpm e2e` or `next dev`.** Fingerprint spans two
-  builds with an edit between them and keeps one browser; the gate already owns
-  its build and environment; the dev server can withhold hydration.
-- **Leaving the two terminals manual, or only adding a dependency.** That keeps
-  the interleaving and the independent process lifetimes the owner named as the
-  actual problems.
-- **A `wait-on` dependency.** It brings `axios`, `joi`, `lodash` and `rxjs` for
-  two HTTP readiness checks, and the runner already exists to own the profile
-  directory. Native `fetch` in the runner does the waiting.
-- **`concurrently` CLI with `wait-on` and a separate profile helper.** It means
-  more process layers, shell quoting and ways to pass a path and an exit code
-  between them; the one small runner is the smaller whole.
-- **A runner outside the manifest and its design module.** Its port, readiness
-  and cleanup rules would then have a second home, and the instruments' own
-  documents would not own the script that runs them.
-- **Real port reassignment, dynamic ports, or reusing an existing server / the
-  gate's `PW_PORT`.** Reuse can test the wrong build or make cleanup kill
-  somebody else's process; dynamic ports need a new handoff protocol; the gate
-  variable has a different owner.
-- **Build inside the `server` role, without a handshake.** `concurrently` starts
-  every command at once, so the 60-second readiness clock would run through the
-  build and turn a slow build into a false readiness timeout.
-- **Unprefixed build output.** Every real source has a name; leaving the first
-  phase raw would recreate the attribution problem the owner asked to solve.
-- **The first or last process deciding success, or `all`.** A support process
-  exiting zero early is not a passing measurement, and a passing check must
-  still tear the support processes down. Only the named `check` decides.
-- **`--kill-others-on-fail` alone.** A successful check would leave the server
-  and browser running, which is the residue this tree exists to remove.
-- **Retrying inside `connect()`.** It would hide a browser lost mid-run; the
-  waiter belongs in the outer role and the instrument stays fail-fast.
-- **Trusting the launcher's signal handler for profile deletion.** A process
-  tree kill on Windows need not give that handler its turn; the runner owns the
-  directory and deletes it after the children are gone.
-- **Letting cleanup be best-effort once the instrument passes.** A report of
-  success while a port or profile is left behind sets up the next run to fail.
-- **A process-level test in CI now.** The contract is Windows process-tree and
-  signal behaviour; Linux CI would not prove it. The six-path manual evidence is
-  the acceptance for this change.
-
----
-
 # Image cropper — fixed picture and a wider workbench (2026-12-18)
 
 ## The question
@@ -3597,11 +3430,12 @@ three rounds on the same day. Its spec is **#390** and its tickets are
    Tab order and the focus ring do not change.
 2. **Zoom is removed, not just its row.** The bottom 缩小 / percentage
    / 放大 row, pinch, Ctrl/⌘ + wheel, `+` / `−` shortcuts and the zoom state all
-   go. The view loses scale and offset and holds only the picture, orientation,
-   frame in oriented picture pixels and ratio. The stage shows the fitted
-   picture at one size; the picture cannot be dragged or panned, and a plain
-   wheel still scrolls the page. The 裁切框 W × H 像素 readout remains under the
-   stage.
+   go. The view loses scale and offset and holds the picture, orientation, frame
+   in oriented picture pixels, ratio, and — only between consecutive
+   quarter-turns of a fixed non-square ratio — the unrefitted frame those turns
+   map from. The stage shows the fitted picture at one size; the picture cannot
+   be dragged or panned, and a plain wheel still scrolls the page. The 裁切框 W
+   × H 像素 readout remains under the stage.
 3. **Ratio and reset keep their old rules.** A ratio switch keeps the centre and
    area and shrinks only when it must fit; 自由 releases the lock without
    resizing. 重置裁切 clears rotation and flips and returns the frame to the
@@ -3614,7 +3448,10 @@ three rounds on the same day. Its spec is **#390** and its tickets are
    and its ratio. A 90°/270° turn of a non-square fixed ratio would swap that
    frame's width and height; the ratio lock wins: after the turn the frame is
    refitted around its transformed centre to the active fixed ratio. The
-   selected content then changes, the ratio does not.
+   selected content then changes, the ratio does not. Consecutive quarter-turns
+   map that unrefitted frame cumulatively, so a 180° half turn restores the
+   exact selected region and four turns restore the original frame; a flip, a
+   real frame edit, a ratio switch or reset drops it.
 5. **Every desktop Tool page fills the main area.** The shared ToolPage's 960px
    cap is removed from 1280px (`xl`) up; the category sidebar stays, and page
    content fills the main area to its right. All Tool pages inherit the width.

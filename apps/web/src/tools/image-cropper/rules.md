@@ -15,8 +15,11 @@
   解码摆正的位图。`picture.width × picture.height`
   就是界面上的「原图」，不是文件里存储的宽高；EXIF 的 5–8 会换边。
 - **舞台（stage）**：`[data-slot="cropper-stage-view"]`，按当前方向下图片的宽高比（`orientedPicture(view)`）画出的盒子；一个舞台单位是正像原图在显示尺寸下的一个像素。视图里的裁切框以正像原图像素存，渲染时按百分比落进舞台。
-- **视图（CropView）**：一次取景的全部状态：图片尺寸、方向、裁切框与比例。预览与导出都只读它和导出设置；它没有
-  `scale` 或 `offset`。
+- **视图（CropView）**：一次取景的全部状态：图片尺寸、方向、裁切框、比例，以及固定非正方形比例连续四分之一转期间携带的未重定框
+  `turnFrame`。`turnFrame`
+  以当前正像原图像素存，只在连续 90°/270° 转之间存在；预览与导出只读
+  `picture`、`orientation`、`frame`、`ratio` 和导出设置；视图没有 `scale` 或
+  `offset`。
 - **裁切框（frame）**：`CropFrame { x, y, width, height }`，正像原图像素中的一个矩形。`cropOf(view)`
   把它夹进正像原图边界，导出取的就是这个矩形，界面读出的也是它。
 - **常用比例**：八个单选项：自由加七个固定比例。`free` 不约束宽高。
@@ -79,7 +82,8 @@
 ## 取景模型
 
 - **一个视图，一个框**：图片固定在舞台上；裁切框在图片上移动、由八枚手柄改大小，永远留在图片里。框的形状跟比例走，不是「在整张图上另画一个框」。`CropView`
-  的字段是 `picture`、`orientation`、`frame`、`ratio`，都是纯数字。
+  的字段是 `picture`、`orientation`、`frame`、`ratio`，以及可选的
+  `turnFrame`（只在固定非正方形比例的连续四分之一转期间存在，见「方向」）。
 
 - **初态**：`initialView(picture)`
   是方向 1、`frame = { 0, 0, picture.width, picture.height }`、比例 自由。整张图在舞台里、框就是整张图。`freshImport`
@@ -114,20 +118,26 @@
 - **方向**：`ACTION_ORIENTATIONS` 把四个按钮映射到
   `rotate-right = 6`、`rotate-left = 8`、`flip-horizontal = 2`、`flip-vertical = 4`，`applyOrientationAction`
   用矩阵把动作合成到当前状态上，八状态闭合。`orientView(view, action)`
-  先把裁切框四角按动作的 `orientationTransform` /
-  `orientPoint`（以当前正像图的宽高为基准）映到新方向，得到轴对齐的 `mapped`
-  框；新方向由 `displaySize(view.picture, orientation)`
-  给出。若动作是 90°/270° 换边（`swapsSides(transform)`）且当前是固定非正方形比例（`aspect !== null && aspect !== 1`），再用
+  先把要映射的框四角按动作的 `orientationTransform` /
+  `orientPoint`（以当前正像图的宽高为基准）映到新方向，得到轴对齐的框；新方向由
+  `displaySize(view.picture, orientation)`
+  给出。若动作是 90°/270° 换边（`swapsSides(transform)`）且当前是固定非正方形比例（`aspect !== null && aspect !== 1`），映射的是
+  `view.turnFrame ?? view.frame`：没有携带框时取当前框，有携带框时取上一次转之前的未重定框；再用
   `reshapeFrame(mapped, view.ratio, 新方向的整图矩形)`
-  围绕**变换后的框中心**按当前比例重新定框（保持比例，必要时缩小并夹进新图）；否则框就是
-  `mapped`。所以
-  **1:1、180° 与两种翻转保持完全相同的选中区域与比例**；固定非正方形比例在
-  **90°/270° 时让比例胜出**，选中内容改变而比例不变。舞台按 `after`
-  的宽高重排（90°/270° 交换宽高）。预览的 CSS `matrix(...)`
+  围绕**变换后的框中心**按当前比例重新定框（保持比例，必要时缩小并夹进新图），并把
+  `mapped` 记回
+  `turnFrame`。所以连续的 90°/270° 转始终从最初的未重定框累计映射：累计到 180° 时选中区域按半转精确映射（例如 320
+  × 200 图上满宽的 16:9 框 320 × 180 同向转两次仍是 320 × 180，不是 200 ×
+  112.5），转四次回到原框；单次 90°/270° 仍按比例重定框。**1:1、180° 与两种翻转保持完全相同的选中区域与比例**；固定非正方形比例在
+  **90°/270° 时让比例胜出**，选中内容改变而比例不变。翻转、真的移动或改大小、换比例和重置都丢掉
+  `turnFrame`；夹紧后没有变化的移动或改大小、重选同一比例是无操作，携带框保留。舞台按
+  `after` 的宽高重排（90°/270° 交换宽高）。预览的 CSS `matrix(...)`
   与导出的 canvas 变换都出自同一个 `orientationTransform`，裁切矩形都出自同一个
   `cropOf`。
 
-- **重置裁切**：`resetView(view) = applyRatio(initialView(view.picture), view.ratio)`。它把方向和裁切框清回初始视图，再套上当前比例：固定比例下得到的是「整张图能装下的、同比例、居中的最大框」，自由下就是整张图。比例本身、圆形头像、格式、宽度、质量和三分线开关都不在
+- **重置裁切**：`resetView(view) = applyRatio(initialView(view.picture), view.ratio)`。它把方向、裁切框和携带的
+  `turnFrame`
+  清回初始视图，再套上当前比例：固定比例下得到的是「整张图能装下的、同比例、居中的最大框」，自由下就是整张图。比例本身、圆形头像、格式、宽度、质量和三分线开关都不在
   `CropView`
   里，因此保持不动；视图里也没有缩放或偏移可清。圆形头像开着时重置仍是 1:1 的圆，画框与圆形不变。
 
@@ -268,8 +278,10 @@
 - **失效的唯一规则**：`core/invalidation.ts` 的 `OutputState` 是
   `{ picture, view, format, quality, width, circle }`。`sameOutput`
   逐项比较：`picture` 按**对象身份**（同名同尺寸的新图也是新图）；`view` 比
-  `orientation`、`ratio`、`picture.width/height`、`frame.x/y/width/height`（没有缩放或偏移字段）；宽度不比原始字符串，而是用
-  `cropOf(view)` 与 `exportPlan(crop, width)`
+  `orientation`、`ratio`、`picture.width/height`、`frame.x/y/width/height`（没有缩放或偏移字段）；`turnFrame`
+  不参与比较，它只决定下一次转动的映射，当前导出只读
+  `cropOf(view)`；宽度不比原始字符串，而是用 `cropOf(view)` 与
+  `exportPlan(crop, width)`
   比实质输出（计划尺寸的宽高与原因都相同才算相同：`""`、`" 320 "`、`"0320"`
   与裁切宽 320 时的 `"320"` 等价；改变尺寸或可用性才失效）；再比
   `format`、`quality` 与 `circle`。`useExport` 有一个 effect 盯
@@ -395,7 +407,7 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
   覆盖所有纯层：嗅探、准入顺序与两道限制、解码尺寸复查、APNG
   / 动画 WebP、八值方向与 EXIF 读法、取景算术（移动与夹紧、带与不带比例锁的手柄、八状态方向映射与 1:1
   / 180°
-  / 翻转的精确区域、固定非正方形比例 90°/270° 围绕变换后重定框、比例重塑、重置、`cropOf`）、键盘步长与方向键选择回绕、新图默认值、导出尺寸与守卫、圆与底色、格式表与质量映射、命名、失效比较、每句访客原文；`__tests__/meta.test.ts`
+  / 翻转的精确区域、固定非正方形比例 90°/270° 围绕变换后重定框、连续四分之一转携带未重定框（半转与任意固定框精确还原）、比例重塑、重置、`cropOf`）、键盘步长与方向键选择回绕、新图默认值、导出尺寸与守卫、圆与底色、格式表与质量映射、命名、失效比较、每句访客原文；`__tests__/meta.test.ts`
   盯身份与封面。复审补的单测盯住：宽度等价拼写的失效比较、BMP 头字段校验、比例 / 格式共用的方向键回绕、`core/import-generation.ts`
   的代次取消。
 

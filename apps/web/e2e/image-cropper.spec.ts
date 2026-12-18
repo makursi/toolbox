@@ -1458,7 +1458,6 @@ test("a handle resize is clamped and dragging inside the frame moves it over the
     expect(pixel[3], "a crop corner is not transparent").toBe(255);
   }
 
-  // Growing the handle past the picture stops at its edges.
   await dragBy(page, southEast, 420, 300);
   const regrown = await cropperBoxes(page);
   const back = frameInStage(regrown);
@@ -1495,26 +1494,7 @@ test("a handle resize is clamped and dragging inside the frame moves it over the
     beforeDrag.frame.height,
     "dragging inside the frame keeps its height",
   );
-  expectScreenPixels(
-    moved.picture.x,
-    beforeDrag.picture.x,
-    "the picture stays fixed during a frame drag",
-  );
-  expectScreenPixels(
-    moved.picture.y,
-    beforeDrag.picture.y,
-    "the picture stays fixed during a frame drag",
-  );
-  expectScreenPixels(
-    moved.picture.width,
-    beforeDrag.picture.width,
-    "the picture stays fixed during a frame drag",
-  );
-  expectScreenPixels(
-    moved.picture.height,
-    beforeDrag.picture.height,
-    "the picture stays fixed during a frame drag",
-  );
+  expectPictureFixed(beforeDrag, moved, "the picture stays fixed during a frame drag");
   expect(contains(moved.picture, moved.frame), "the moved frame stays inside the picture").toBe(
     true,
   );
@@ -1524,7 +1504,6 @@ test("a handle resize is clamped and dragging inside the frame moves it over the
     height: Math.max(1, Math.round((moved.frame.height / moved.stage.height) * PHOTO_HEIGHT)),
   });
 
-  // A drag past the picture's edge clamps the frame to the edge, and dragging back follows at once.
   await dragBy(page, frame, 420, 300);
   const clamped = await cropperBoxes(page);
   expectScreenPixels(
@@ -1553,16 +1532,7 @@ test("a handle resize is clamped and dragging inside the frame moves it over the
     -20,
     "dragging back follows the pointer without a jump",
   );
-  expectScreenPixels(
-    pulledBack.picture.x,
-    clamped.picture.x,
-    "the picture stays fixed while dragging back",
-  );
-  expectScreenPixels(
-    pulledBack.picture.y,
-    clamped.picture.y,
-    "the picture stays fixed while dragging back",
-  );
+  expectPictureFixed(clamped, pulledBack, "the picture stays fixed while dragging back");
   expect(contains(pulledBack.picture, pulledBack.frame)).toBe(true);
 
   await page.locator('[data-slot="cropper-stage-view"]').scrollIntoViewIfNeeded();
@@ -1595,26 +1565,7 @@ test("a handle resize is clamped and dragging inside the frame moves it over the
     beforeOutside.frame.height,
     "an outside drag leaves the frame's height alone",
   );
-  expectScreenPixels(
-    afterOutside.picture.x,
-    beforeOutside.picture.x,
-    "an outside drag leaves the picture alone",
-  );
-  expectScreenPixels(
-    afterOutside.picture.y,
-    beforeOutside.picture.y,
-    "an outside drag leaves the picture alone",
-  );
-  expectScreenPixels(
-    afterOutside.picture.width,
-    beforeOutside.picture.width,
-    "an outside drag leaves the picture alone",
-  );
-  expectScreenPixels(
-    afterOutside.picture.height,
-    beforeOutside.picture.height,
-    "an outside drag leaves the picture alone",
-  );
+  expectPictureFixed(beforeOutside, afterOutside, "an outside drag leaves the picture alone");
   expect(await readCropSize(page)).toEqual(beforeOutsideCrop);
 });
 
@@ -1777,18 +1728,7 @@ test.describe("on a touch screen", () => {
       before.frame.height,
       "a pinch does not resize the frame",
     );
-    expectScreenPixels(after.picture.x, before.picture.x, "a pinch does not pan the picture");
-    expectScreenPixels(after.picture.y, before.picture.y, "a pinch does not pan the picture");
-    expectScreenPixels(
-      after.picture.width,
-      before.picture.width,
-      "a pinch does not scale the picture",
-    );
-    expectScreenPixels(
-      after.picture.height,
-      before.picture.height,
-      "a pinch does not scale the picture",
-    );
+    expectPictureFixed(before, after, "a pinch does not pan or scale the picture");
     await expect(page.locator('[data-slot="cropper-zoom-readout"]')).toHaveCount(0);
     await expect(page.getByRole("button", { name: "缩小", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "放大", exact: true })).toHaveCount(0);
@@ -2081,8 +2021,7 @@ test("a free-ratio frame turns with the picture, the stage reflows, and the same
     beforeStep.frame.height,
     "the arrow key keeps the frame",
   );
-  expectScreenPixels(afterStep.picture.x, beforeStep.picture.x, "the picture stays fixed");
-  expectScreenPixels(afterStep.picture.width, beforeStep.picture.width, "the picture stays fixed");
+  expectPictureFixed(beforeStep, afterStep);
 
   const frameBox = await frameLocator.boundingBox();
   if (frameBox === null) throw new Error("the turned frame has no box to drag");
@@ -2105,8 +2044,7 @@ test("a free-ratio frame turns with the picture, the stage reflows, and the same
   );
   expectScreenPixels(afterDrag.frame.width, afterStep.frame.width, "the drag keeps the frame");
   expectScreenPixels(afterDrag.frame.height, afterStep.frame.height, "the drag keeps the frame");
-  expectScreenPixels(afterDrag.picture.x, afterStep.picture.x, "the picture stays fixed");
-  expectScreenPixels(afterDrag.picture.y, afterStep.picture.y, "the picture stays fixed");
+  expectPictureFixed(afterStep, afterDrag);
   expect(
     contains(afterDrag.picture, afterDrag.frame),
     "the dragged frame stays inside the turned picture",
@@ -2196,7 +2134,7 @@ test("a 1:1 frame keeps the same selected region through quarter turns, a half t
   ]);
 });
 
-test("a quarter turn of a fixed non-square ratio refits the frame around its centre and keeps the ratio", async ({
+test("a quarter turn of a fixed non-square ratio refits the frame around its centre and a half turn restores the exact region", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -2248,6 +2186,24 @@ test("a quarter turn of a fixed non-square ratio refits the frame around its cen
     "red",
     "yellow",
     "green",
+  ]);
+
+  await right.click();
+  await expect(cover).toHaveAttribute("aria-checked", "true");
+  expect(
+    await readCropSize(page),
+    "the second quarter turn restores the exact 16:9 region",
+  ).toEqual({
+    width: 320,
+    height: 180,
+  });
+  const halfTurned = await downloadExport(page);
+  expect(readPngHeader(halfTurned.bytes)).toEqual({ width: 320, height: 180 });
+  expectOrientations((await decodePng(page.context(), halfTurned.bytes)).quadrants, [
+    "yellow",
+    "blue",
+    "green",
+    "red",
   ]);
 
   await page.getByRole("button", { name: "重置裁切", exact: true }).click();
@@ -2422,6 +2378,17 @@ function expectFrameNear(
   expectScreenPixels(actual.height, expected.height, `${message}: height`);
 }
 
+function expectPictureFixed(
+  before: { picture: CropperBox },
+  after: { picture: CropperBox },
+  message = "the picture stays fixed",
+): void {
+  expectScreenPixels(after.picture.x, before.picture.x, message);
+  expectScreenPixels(after.picture.y, before.picture.y, message);
+  expectScreenPixels(after.picture.width, before.picture.width, message);
+  expectScreenPixels(after.picture.height, before.picture.height, message);
+}
+
 const HANDLE_NAMES = [
   "左上角手柄",
   "上边手柄",
@@ -2465,18 +2432,7 @@ test("Tab reaches 裁切框 and its arrow keys move the frame one screen pixel, 
     );
     expectScreenPixels(after.frame.width, before.frame.width, `${key} keeps the frame's width`);
     expectScreenPixels(after.frame.height, before.frame.height, `${key} keeps the frame's height`);
-    expectScreenPixels(after.picture.x, before.picture.x, `${key} leaves the picture fixed`);
-    expectScreenPixels(after.picture.y, before.picture.y, `${key} leaves the picture fixed`);
-    expectScreenPixels(
-      after.picture.width,
-      before.picture.width,
-      `${key} leaves the picture fixed`,
-    );
-    expectScreenPixels(
-      after.picture.height,
-      before.picture.height,
-      `${key} leaves the picture fixed`,
-    );
+    expectPictureFixed(before, after, `${key} leaves the picture fixed`);
     expect(contains(after.picture, after.frame), `${key} keeps the frame inside the picture`).toBe(
       true,
     );
@@ -2624,26 +2580,7 @@ test("the keyboard alone walks the named controls, moves the resized frame and e
     beforeNudge.frame.height,
     "the move keeps the frame's height",
   );
-  expectScreenPixels(
-    afterNudge.picture.x,
-    beforeNudge.picture.x,
-    "the picture stays fixed under the keyboard move",
-  );
-  expectScreenPixels(
-    afterNudge.picture.y,
-    beforeNudge.picture.y,
-    "the picture stays fixed under the keyboard move",
-  );
-  expectScreenPixels(
-    afterNudge.picture.width,
-    beforeNudge.picture.width,
-    "the picture stays fixed under the keyboard move",
-  );
-  expectScreenPixels(
-    afterNudge.picture.height,
-    beforeNudge.picture.height,
-    "the picture stays fixed under the keyboard move",
-  );
+  expectPictureFixed(beforeNudge, afterNudge, "the picture stays fixed under the keyboard move");
   await expect(frame).toBeFocused();
 
   for (const name of HANDLE_NAMES) {

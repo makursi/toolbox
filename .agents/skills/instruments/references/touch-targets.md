@@ -607,9 +607,11 @@ is not on the page, or when the switch never reaches `aria-checked="true"`.
 
 The loaded Image cropper's wide workbench at 1280×900 and 1440×900 (#395), read
 directly by `cropper-workbench` through `ctx.read`. One synchronous expression
-returns the stage view box with its computed `max-height`, the picture's natural
-size, the settings area's box and computed `display` / `grid-template-columns`
-tracks, the boxes and computed visibility of the five groups
+interpolates `CROPPER_SETTINGS_GROUPS` — the one exported roster of the five
+groups' key, selector and Chinese label — and returns the stage view box with
+its computed `max-height`, the picture's natural size, the settings area's box
+and computed `display` / `grid-template-columns` tracks, the boxes and computed
+visibility of the five groups
 — 常用比例, 旋转与翻转, 三分线, 圆形头像 and 导出 — the page's horizontal
 overflow, and the counts of 缩小 / 放大 controls and
 `[data-slot="cropper-zoom-readout"]` readouts. The Claim requires: the stage is
@@ -623,7 +625,8 @@ right column; there are zero zoom controls and zero zoom readouts; and
 horizontal overflow is at most zero. The falsification entries at 1280 and 1440
 shrink the stage below the floor or cap it at 604px, cap its height at 400px,
 collapse the settings tracks to 1fr, hide 圆形头像 with `display: none`, and
-force the workbench 1200px wide.
+force the workbench 1200px wide. The Claim's judge loop and printed line read
+that same exported roster, so the expression and the claim cannot drift apart.
 
 ### `SELECTION_CLEARANCE`
 
@@ -785,10 +788,13 @@ rather than assuming them, so the printed line says where the difference between
 
 `contentWidth` is the box width minus padding and border in the same
 expression's arithmetic, so the column and the card are measured the same way.
-`layout` is `<main>`'s width, the width the column fills since #395 (the shared
-Tool page drops its 960px cap from 1280px up, and below that the main area is
-already narrower than 960px in the measured cases); the column's width must
-equal that reading, with a platform scrollbar part of what is read.
+`layout` is `<main>`'s width. Since #395 the shared Tool page drops its 960px
+cap from 1280px up and fills the main area; below 1280px the column is
+`min(960px, main width)`. In the measured 768 and 1024 expanded cases the main
+area is narrower than 960px, and the 1024 collapsed main area is 961px — the
+960px cap is therefore 1px away and passes only through the ±1px tolerance the
+Claim applies; the column's width must equal that reading within 1px, with a
+platform scrollbar part of what is read.
 
 ### `IMAGE_MEASURE`
 

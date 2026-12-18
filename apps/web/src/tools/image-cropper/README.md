@@ -160,12 +160,13 @@ how many places use it — the place that counts consumers is `packages/*`.
 3. **Put the picture in the stage and the frame on top of it.** A `CropView`
    holds the upright picture's size, an orientation from the eight quarter-turn
    and flip states, the crop frame in oriented picture pixels, and the ratio. It
-   holds no scale or offset. The stage draws the picture fitted to the stage
-   width at the current orientation's aspect ratio: its box is
-   `orientedPicture(view).width / height`, and a stage unit is one oriented
-   picture pixel at that display size. At a fresh view the picture fills the
-   stage and the frame is the whole picture. The picture itself cannot be
-   dragged or panned, and the stage has no wheel or pinch listener: a plain
+   also carries the unrefitted frame through consecutive quarter-turns of a
+   fixed non-square ratio. It holds no scale or offset. The stage draws the
+   picture fitted to the stage width at the current orientation's aspect ratio:
+   its box is `orientedPicture(view).width / height`, and a stage unit is one
+   oriented picture pixel at that display size. At a fresh view the picture
+   fills the stage and the frame is the whole picture. The picture itself cannot
+   be dragged or panned, and the stage has no wheel or pinch listener: a plain
    wheel scrolls the page, and a second pointer cancels the gesture instead of
    zooming.
 
@@ -201,9 +202,15 @@ how many places use it — the place that counts consumers is `packages/*`.
    transformed frame keeps the exact selected region. For a 90°/270° turn of a
    non-square fixed ratio, the ratio lock wins: the mapped frame is refitted
    around its transformed centre to the active fixed ratio inside the turned
-   picture, so the selected content changes while the ratio does not. The
-   preview draws its CSS matrix and the export draws its canvas transform from
-   the same `orientationTransform`, and both take their rectangle from `cropOf`.
+   picture, so the selected content changes while the ratio does not. The view
+   keeps the pre-refit frame across consecutive quarter-turns and maps it
+   cumulatively, so turning right twice — a 180° turn — restores the exact
+   region: a full-width 16:9 frame on a 320 × 200 picture returns to 320 × 180,
+   and four quarter turns restore the original frame. A flip, a real move or
+   resize, a ratio switch and reset drop the carried frame; a clamped move that
+   changes nothing and reselecting the same ratio keep it. The preview draws its
+   CSS matrix and the export draws its canvas transform from the same
+   `orientationTransform`, and both take their rectangle from `cropOf`.
 
 5. **Circle and the guide grid.** 圆形头像 saves the ratio in force, applies 1:1
    through the same centre-and-area reshape and disables the whole ratio row
@@ -292,10 +299,10 @@ row, zoom readout and shortcuts, plain-wheel scrolling and a no-op pinch; the
 ratio reshape and the release to 自由; circle locking and the transparent or
 white circle export; the thirds grid and its absence from the export; rotation
 and flips reflowing the stage and keeping the selected region (with the
-fixed-ratio 90°/270° refit), reset; every width refusal; PNG, JPEG and WebP
-output read back from the downloaded bytes; quality; the keyboard path moving
-the frame and resizing through the handles; and the result row's content,
-invalidation, in-flight run and failure. Since #383
+fixed-ratio 90°/270° refit and the half-turn restoration), reset; every width
+refusal; PNG, JPEG and WebP output read back from the downloaded bytes; quality;
+the keyboard path moving the frame and resizing through the handles; and the
+result row's content, invalidation, in-flight run and failure. Since #383
 `apps/web/e2e/cover-generator.spec.ts` shares the PNG header reader in
 `apps/web/e2e/png-header.ts`; the gate no longer asserts equal format-item
 widths, ratio columns, circle radii, handle bounds or grid hairline positions,
@@ -350,15 +357,17 @@ APNG and animated WebP detection; all eight orientation maps and the EXIF
 reader; the framing arithmetic (frame move and clamp over the oriented picture,
 handle resize with and without a ratio lock, mapping a frame through all eight
 orientation states and four actions, exact region for 1:1 / 180° / flips,
-non-square 90°/270° refit around its transformed centre, ratio reshape, reset,
-cropOf), the keyboard step and arrow-key choice wrap, fresh-import defaults; the
-export size and its guards; BMP header validation; import-generation
-cancellation; the circle mask and backdrop; the format table and quality
-mapping; naming; invalidation including equivalent width plans; and the exact
-wording of every visitor sentence. What no machine here can confirm — a real
-screen reader, touch dragging on a real device, the visual quality of
-resampling, and the browsers' own decoders on real files — is the unmarked list
-in [`qa-checklist.md`](./qa-checklist.md). The instrument baselines and the
+non-square 90°/270° refit around its transformed centre, the carried pre-refit
+frame across consecutive quarter-turns (a half turn restores the exact region
+and four turns restore the original frame), ratio reshape, reset, cropOf), the
+keyboard step and arrow-key choice wrap, fresh-import defaults; the export size
+and its guards; BMP header validation; import-generation cancellation; the
+circle mask and backdrop; the format table and quality mapping; naming;
+invalidation including equivalent width plans; and the exact wording of every
+visitor sentence. What no machine here can confirm — a real screen reader, touch
+dragging on a real device, the visual quality of resampling, and the browsers'
+own decoders on real files — is the unmarked list in
+[`qa-checklist.md`](./qa-checklist.md). The instrument baselines and the
 recorded run evidence live outside this Tool:
 `apps/web/docs/design/instruments.md` and `apps/web/docs/design/log.md`.
 
