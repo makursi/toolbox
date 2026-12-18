@@ -1,0 +1,395 @@
+# image-cropper · 设计规则（工具级）
+
+> **管什么**：这个 Tool 自己的设计与规则——取景模型、输入与准入、导出面、圆形头像与透明、三分线、重置、键盘与指针、访客文案、量具声明。**只约束 image-cropper；站点级规则**（外壳、设计语言、CSP、组件层、Tool 契约）在
+> `apps/web/docs/design.md` 与
+> `apps/web/docs/design/`，两者不互相重复。站点文档只装站点级规则，一个工具的私有规则住在这里，见
+> `docs/adr/0014-tool-scoped-rules-live-with-the-tool.md`。**和它一起读**：`README.md`（怎么工作）、`qa-checklist.md`（门禁与手工清单）、`docs/agents/design-notes.md`
+> 的 `Image cropper`
+> 树（2026-12-17；规格 #370 的产出，已定与已否分支的来由在那里，约束仍以本文件与站点文档为准）。
+
+## 词汇
+
+站点术语表（`CONTEXT.md`）只定义站点词；下面几个是本工具的领域词，本站其它文档不继承它们的含义：
+
+- **图片 / 原图**：一次导入的、已按浏览器 `from-image`
+  解码摆正的位图。`picture.width × picture.height`
+  就是界面上的「原图」，不是文件里存储的宽高；EXIF 的 5–8 会换边。
+- **舞台（stage）**：`[data-slot="cropper-stage-view"]`，按图片自身宽高比画出的盒子；一个舞台单位是正像原图在 100% 下的一个像素。裁切框、缩放与偏移都用舞台单位存。
+- **视图（CropView）**：一次取景的全部状态：图片尺寸、方向、裁切框、比例、`scale`
+  和 `offset`。预览与导出都只读它和导出设置。
+- **裁切框（frame）**：`CropFrame { x, y, width, height }`，舞台单位中的一个矩形。`cropOf(view)`
+  把它换算成正像原图里的像素矩形，导出取的就是这个矩形，界面读出的也是它。
+- **常用比例**：八个单选项：自由加七个固定比例。`free` 不约束宽高。
+- **方向（orientation）**：编辑造成的八状态方位群，与 EXIF 的 1–8 编号同形。初始是 1；四个动作分别对应 8、6、2、4，任意顺序合成。它与导入时读取 EXIF 标签是两件事：导入的方向由浏览器应用，`CropView.orientation`
+  从 1 开始，只由四个按钮改。
+- **缩放比例**：`scale ÷ coverScale`，四舍五入成整数百分比。100% 表示图片此刻恰好盖住裁切框。
+- **圆形头像**：把裁切框锁成 1:1，并把框、框外蒙版与三分线画成内切圆的开关；不改导出格式。
+- **三分线**：裁切框内 1/3、2/3 处的两根竖线与两根横线。它只是参考，不进导出，也不属于
+  `OutputState`。
+- **导出 / 结果**：一次成功生成的一个 Blob，连同文件名、像素尺寸、字节数与生成时的输出快照。自动下载与结果行的 下载 链接是同一份字节。
+
+## 页面结构
+
+- **空态** `cropper-empty`：整宽虚线框，里面是 选择图片 按钮与 `dropHint`
+  那句提示。按钮打开页面里唯一一个隐藏的 `input[type=file]`；输入框**没有
+  `accept`，也没有 `multiple`**，其无障碍名是 选择图片文件，每次改完清空
+  `value`，所以同一文件可以再选一次。拖放与粘贴监听挂在 `window`
+  上，空态和载入态都全页可用。
+- **文件行**
+  `cropper-file-row`：文件名（`picture.name`，超长截断）、`原图 {width} × {height}`、换一张 与 移除。换一张 打开的是同一个隐藏输入框。
+- **消息行** `cropper-message`：常驻的 `aria-live="polite"`
+  区域，显示 正在读取… 或最近一次拒绝 / 多文件提示。它不属于输出状态。
+- **工作台**
+  `cropper-workbench`：从 1280px（`xl`）起两栏。舞台列（`cropper-stage-column`）占满剩余宽度，设置栏（`cropper-settings`）固定 300px，两栏间距 24px；在站点的 960 列内，928px 内宽留给舞台约 604px。低于 1280px 是单栏，舞台在前，设置栏在后。这是站点宽度规则的一个实例，量具按页声明锚点，不在本文另立断点。
+- **舞台** `cropper-stage`：先是 `cropper-stage-view`，按
+  `aspectRatio: picture.width / picture.height`
+  画出，宽不超过 604px，外围 6px 内边距让 44px 的手柄留在视口内、不碰下方的缩放行。里面有：绝对定位的裁切遮罩层（`cropper-picture`
+  图片、`cropper-frame-mask` 框外暗化）、可聚焦的裁切框
+  `cropper-frame`（`role="application"`、`tabIndex=0`、无障碍名 裁切框），框内是
+  `cropper-frame-outline`、可选的三分线
+  `cropper-grid`、八枚手柄按钮。舞台下是缩放行：缩小、`output`（无障碍名 缩放比例、`aria-live="polite"`）、放大；右侧是
+  `cropper-crop-readout`。
+- **设置栏的顺序**就是作业顺序：常用比例 → 旋转与翻转 → 三分线 → 圆形头像 → 导出（导出宽度、导出格式、质量），导出段最后是 重置裁切。常用比例与导出格式都是 vendored
+  `ToggleGroup` 的单选模式（`radiogroup` /
+  `radio`），比例两列、格式三项等宽；旋转与翻转是四枚只有图标、用 `aria-label`
+  与 `title` 命名的按钮；三分线与圆形头像各是一个带 `<label for>`
+  的 Switch；质量是原生
+  `input[type=range]`，标签 质量。重置裁切 是文字按钮，放在导出段内。
+- **结果行**
+  `cropper-result`：`sticky bottom-0`，每时每刻都渲染。第一行是 导出裁切图片 按钮以及当时的禁用理由（无图时是 先选择图片。，宽度不合法时是那句宽度 / 边长 / 像素原因）；第二行是一个
+  `aria-live="polite"`
+  区域，放失败句或结果句加 下载 链接。结果行是唯一的导出入口，也是空态的「还缺什么」提示。
+- 标题、`metadata` 与分类页上的 Tool Card 是站点级 `ToolPage`
+  外壳与分类页的，不在本文件职权内。
+
+## 取景模型
+
+- **一个视图，一个框**：裁切框固定在舞台上；图片在它下面移动、缩放，永远盖住它。框的形状跟比例走，框的八个手柄改框；不是「在整张图上拖一个选区」。`CropView`
+  的字段是
+  `picture`、`orientation`、`frame`、`ratio`、`scale`、`offset`，都是纯数字。
+
+- **初态**：`initialView(picture)`
+  是方向 1、`frame = { 0, 0, picture.width, picture.height }`、比例 自由、`scale = 1`、`offset = { 0, 0 }`。整张图在舞台里、框就是整张图，缩放读数 100%。`freshImport`
+  在此基础上另把导出设置归零。
+
+- **盖住的底线**：`orientedPicture(view)` 是先按方向换边后的尺寸；图片显示矩形是
+  `{ offset.x, offset.y, oriented.width × scale, oriented.height × scale }`。`coverScale = max(frame.width ÷ oriented.width, frame.height ÷ oriented.height)`，`scale`
+  永远不小于它，`zoomOf = scale ÷ coverScale`，读数
+  `Math.round(zoomOf × 100)`。所以「缩小」最多退到 100%，再缩就会露出带。`maxScale(view) = min(8, picture.width, picture.height)`
+  是缩放大限：8 倍，并且任何一轴都不让裁切框小到不足一个源像素。
+
+- **缩放**：`zoomTo(view, targetZoom, anchor = frameCentre(view))` 把目标乘上
+  `coverScale` 后夹在
+  `[coverScale, max(coverScale, maxScale(view))]`；保持锚点下的源像素不动，再把偏移夹回盖住。缩小 / 放大 与
+  `+`/`=`、`-` 每按一次乘除 `ZOOM_STEP = 1.1`；捏合把两指起始距离比乘到起始
+  `zoomOf` 上，锚点是起始中点。Ctrl/⌘ + 滚轮只在舞台元素上用 `preventDefault`
+  改缩放，增量非零才动，向上放大；没有修饰键的滚轮不拦，照常滚页面。缩放以框中心为默认锚点；夹紧后若回到同一
+  `view`，就不算输出变化。
+
+- **移动**：在裁切框里按下并拖动，图片跟着指针移动（`movePicture`
+  加上舞台单位的位移）；在框外按下不动。位移的屏幕像素按
+  `picture.width ÷ 舞台渲染宽度` 换回舞台单位；`offset` 夹在
+  `[frame.right − 显示宽, frame.x]`
+  与同类 y 区间里，因此图片任何时候都盖着框，一次拖过头也不会积累「欠账」（拖回时立即跟随）。
+
+- **八个手柄**：`HANDLES` 的顺序（也就是按钮顺序）是
+  `nw, n, ne, e, se, s, sw, w`，无障碍名依次是 左上角手柄、上边手柄、右上角手柄、右边手柄、右下角手柄、下边手柄、左下角手柄、左边手柄。自由比例下，左右手柄只动对应边、上下手柄只动对应边、角手柄两轴一起动；固定比例下，对边或对角锚定，边手柄保持另一轴的中心，角手柄按两轴中较大的变化定新尺寸，始终维持比例。可选范围是
+  `frameBounds(view)`：舞台 `[0, picture.width] × [0, picture.height]`
+  与当前显示矩形的交集；任何一边不得小于
+  `view.scale`，也就是一个源像素。夹紧后回到同一 `view` 就不算变化。
+
+- **比例切换**：`applyRatio(view, ratio)` 选同一个比例是空操作；选 自由 只换
+  `ratio`，不改框；选固定比例用
+  `reshapeFrame(frame, ratio, frameBounds(view))`：保持框的中心与面积，宽 =
+  √(面积 × 宽高比)，高 =
+  √(面积 ÷ 宽高比)；新框超出可见画面时先等比缩到能放下（乘
+  `min(1, bounds.width ÷ width, bounds.height ÷ height)`），再夹回边界。能放下时中心不动；边界不允许时中心会被夹到允许的位置。**区域小于整张图（放大后或已被手柄改小）时，边界是当前的
+  `frameBounds`，不是整张图。**
+
+- **方向**：`ACTION_ORIENTATIONS` 把四个按钮映射到
+  `rotate-right = 6`、`rotate-left = 8`、`flip-horizontal = 2`、`flip-vertical = 4`，`applyOrientationAction`
+  用矩阵把动作合成到当前状态上，八状态闭合。`orientView`
+  以裁切框中心为轴：先把框中心下的源点按动作映射到新方向（`orientationTransform`
+  /
+  `orientPoint`），再把新图片放到让这个点仍落在框中心的比例与偏移上；框本身、比例和它的位置一格不动，`scale = max(旧 scale, 刚好盖住所需的最小 scale)`。所以翻转一张已经盖满的图通常不增加缩放，四分之一转会恰好把图升到盖住为止，读数又回到 100%。预览的 CSS
+  `matrix(...)` 与导出的 canvas 变换都出自同一个
+  `orientationTransform`，裁切矩形都出自同一个 `cropOf`。
+
+- **重置裁切**：`resetView(view) = applyRatio(initialView(view.picture), view.ratio)`。它把方向、缩放、偏移和裁切框清回初始视图，再套上当前比例：固定比例下得到的是「整张图能装下的、同比例、居中的最大框」，自由下就是整张图。比例本身、圆形头像、格式、宽度、质量和三分线开关都不在
+  `CropView` 里，因此保持不动。圆形头像开着时重置仍是 1:1 的圆，画框与圆形不变。
+
+- **预览与导出共用几何**：`cropOf(view)` 把框的四角从舞台单位换回正像源像素
+  `(舞台坐标 − offset) ÷ scale`，再夹进
+  `[0, oriented.width] × [0, oriented.height]`，返回
+  `CropFrame`。舞台下的读数、宽度占位与导出都用 `exportSize(cropOf(view))` 或
+  `exportPlan`，导出画布再由 `orientationTransform`
+  与这个矩形画出，所以预览不可能和文件各说一套。
+
+## 输入与准入
+
+- **只看字节**：`sniffByteLength = 96`。JPEG 看
+  `FF D8 FF`，PNG 看八字节签名，WebP 看 `RIFF` + `WEBP`。AVIF（brand `avif` /
+  `avis` /
+  `avio`）、HEIC（`heic`、`heix`、`hevc`、`hevx`、`heim`、`heis`、`hevm`、`hevs`、`mif1`、`msf1`）、GIF（`GIF87a`
+  / `GIF89a`）与 BMP（`BM`）被认成「认识但不收」，其它字节是
+  `null`，即不是图片。文件扩展名、`File.type` 与输入框的 `accept`
+  从不参与决定（也没有 `accept`）。
+- **四句拒绝**（`core/refusal.ts`，一句一类，互相不同，均有单测）：`null`
+  → 这个文件不是图片，换一个再试。；认识的其它格式 → 这个格式的图片暂时不支持，请换成 JPEG、PNG 或 WebP 的图片。；认得出的图片但头部读不完、解不出来 → 这张图片已经损坏，读不出来，换一张再试。；动图 → 这张图是动图，只能裁静态图。GIF 归「格式不支持」，不归「动图」：它根本不在三种输入里。
+- **两道量**：`MAX_IMAGE_MEGABYTES = 20`，`MAX_IMAGE_BYTES = 20 × 1024 × 1024`（MB 是 MiB，句子印 20
+  MB）；`MAX_IMAGE_PIXELS = 40_000_000`。两边都是闭上限：恰好 20
+  MB、恰好 4000 万像素都收。文件过大句点名文件自己的字节数换算的 MB（**向上取到 0.1**：`Math.ceil`）；像素过大句点名正像的
+  `宽 × 高`（先按 EXIF 换边）与「4000 万」。数字是数据，句子结构固定。
+- **判决顺序**（`core/admission.ts` 的
+  `admitFile`）：不是图片 → 不支持的格式 → 字节超过 20 MB
+  → 动图 → 头部为空 / 损坏 → 正像像素数超过 40 M。前两层由 `sniff`
+  的返回值分；GIF 等「认识但不收」只到第二层，不读后面的字节数。
+- **头部**（`core/image-header.ts`）：JPEG 走段头找 `SOF` 拿存储宽高，并从
+  `APP1/Exif` 读 1–8 的方向（读不出、越界、不是 Exif 都按 1）；PNG 读
+  `IHDR`；WebP 读第一个 chunk（`VP8X`、`VP8 ` 或
+  `VP8L`）。PNG 与 WebP 没有本工具读取的方向，按直立算。宽度或高度为零、段在给出尺寸前断掉，返回
+  `null`。**动画也读字节**：APNG 沿 PNG chunk 找到 `acTL`
+  为止；动画 WebP 沿 RIFF chunk 找 `ANIM`，或 `VP8X` 的动画标志位
+  `0x02`。JPEG 不看动画。两者都在解码前拒绝，绝不悄悄取第一帧。
+- **解码**：通过准入后，`usePictureImport` 用
+  `createImageBitmap(blob, { imageOrientation: "from-image" })`
+  解一次，浏览器按 EXIF 把位图摆正；解码后的 `bitmap.width × bitmap.height` 再让
+  `admitDecodedSize` 查一次 40 M（头部可能说谎）。随后
+  `bitmap.close()`，`Picture` 存文件名、原
+  `File`、解码后的宽高与格式。解码抛错一律回到损坏句。
+- **一张图**：输入的多个文件只检查第一个。第一个被收下且一次来了多个，消息是 一次只能裁一张，已取第一张。；第一个被拒就只显示它的拒绝句，不再试后面的。读取是串行的
+  `queue`，`pending`
+  计数归零才把 正在读取… 收起。被拒的替换图不碰当前图片、视图、导出设置与已生成的结果；只有消息变。被收下的替换图走
+  `freshImport`：比例 自由、框 = 整张新图、方向 1、缩放 1、偏移 0、圆形头像关、格式 PNG、宽度空、质量 90；`ratioBeforeCircle`
+  也回到 自由。**三分线开关不在其中**，换图、移除、重置都保持它原来的值（见下节）。
+- 移除 清掉图片与消息，并把编辑器置于
+  `EMPTY_EDITOR`（视图空、PNG、90、宽度空、圆形头像关）；三分线也算它的「原来的值」。
+
+## 导出面
+
+- **格式表**（`core/formats.ts`）：`exportFormats = ["png", "jpeg", "webp"]`，界面标签 PNG
+  / JPEG / WebP，MIME 是 `image/png` / `image/jpeg` / `image/webp`，扩展名是
+  `png` / `jpeg` / `webp`（JPEG 不是 `.jpg`）。`alpha`
+  只有 PNG 与 WebP 为真，`quality`
+  只有 JPEG 与 WebP 为真。`DEFAULT_FORMAT = "png"`。质量范围 0–100，步长 1，默认 90；`encoderQuality = quality ÷ 100`；`flattenBackground = "#ffffff"`。
+- **宽度**：输入框
+  `inputMode="numeric"`、无障碍名 导出宽度（像素）、提示 留空用裁切框的原尺寸。，占位是当前裁切的原始像素宽（`exportSize(crop).width`）。`exportPlan(crop, widthInput)`
+  先 `trim`：
+  - 空串：`exportSize(crop)` 用裁切自己的像素，宽高各自
+    `max(1, round(裁切边长))`，然后照样过下面的尺寸守卫。
+  - 非空：必须全数字（`/^\d+$/`）、是安全整数且在 1–8192，否则
+    `size = null`、`reason = 宽度要在 1 到 8192 之间。`。合法宽度直接用，宽高比跟裁切，`height = max(1, round(width × crop.height ÷ crop.width))`；允许放大，不警告。
+  - 守卫：先看最长边是否超过 8192，是则
+    `导出图的边长不能超过 8192 像素。`；再看总像素是否超过 40,000,000，是则
+    `导出图不能超过 4000 万像素。`；两者都过才给出
+    `size`。边长守卫先说话；空宽度的原始裁切同样受这两道守卫。
+  - 界面：`widthProblem = plan?.reason ?? null`。有图时把它显示在按钮旁；输入框同时
+    `aria-invalid`，`aria-describedby`
+    指向提示与带 id 的原因（有原因时）。无图时显示 先选择图片。；导出按钮在
+    `picture === null`、`plan.size === null` 或导出进行中时禁用。
+- **格式与质量**：导出格式是单选
+  `ToggleGroup`，三项等宽（`flex-1`），默认 PNG；左右 / 上下方向键移动焦点并改选择、首尾回绕，选择状态与
+  `aria-checked` 跟着走。质量是带 `<label for>` 的原生
+  `input[type=range]`，只给 JPEG 与 WebP 画；PNG 下那一行**根本不渲染**。质量值在格式之间保留；新图把它重置回 90。原生 range 是记录在案的路径：vendor 的 Slider 单个 thumb 没有可访问名。
+- **一次导出**：`useExport.start` 先看 `running`，只容一次运行；状态置
+  `exporting`、清旧结果。重新从 `source.file` 切出 Blob，以 `from-image`
+  解成新位图；`encodeImage` 用 `exportSize(frame, width)`
+  的新 canvas（`size.width × size.height`），取 2D
+  context；是否先填白由下一节的底色规则决定；开圆就 `arc` 内切圆并 `clip`。然后
+  `setTransform` 把 `orientationTransform(orientation, bitmap.width/height)` 与
+  `scaleX = size.width ÷ frame.width`、`scaleY = size.height ÷ frame.height`、再减去
+  `frame.x/y` 合在一起，`drawImage(bitmap, 0, 0)`；最后
+  `canvas.toBlob(resolve, spec.mime, spec.quality ? quality ÷ 100 : undefined)`。整个写出只用浏览器自己的 canvas 编码器，**没有 Worker、WASM 或新依赖**。`toBlob`
+  返回 `null` 时抛错并走失败路径。
+- **失败**：`toBlob` 抛错 / 返回 `null`、解码抛错，都进 `catch`：原始错误只
+  `console.error`，界面显示 导出失败，请再试一次。，没有下载、没有「已生成」，按钮回到 导出裁切图片 并可重试。失败状态与结果状态都在结果行的
+  `aria-live="polite"` 区里。
+- **进行中**：状态 `exporting` 时按钮文案换成 正在导出… 且 `disabled`，`running`
+  再挡一次程序化点击。输出改变时 `generation`
+  自增：这次运行最后拿到的位图若已过期，就不设结果、不自动下载；`finally` 里清
+  `running`，代次不符时把状态收回
+  `idle`。进行中选当前已选的比例不算变化（UI 层直接返回），运行照常落地。
+
+## 圆形头像、透明与三分线
+
+- **开关**：`changeCircle(true)` 先把当前 `view.ratio` 记进
+  `ratioBeforeCircle`，再用 `applyRatio(view, "1:1")`
+  走同一套保中心、保面积的重塑，最后把 `circle` 置真。`RatioRow` 得到
+  `disabled={circle}`，八项全部禁用且 1:1 被选中。`changeCircle(false)`
+  用记下的比例再 `applyRatio` 一次，然后 `circle`
+  置假；它恢复的是**比例选项**，不是开圆之前的那个框的形状或位置（比如原来是 自由，关掉后仍是当前的方框，只是宽高不再联动）。开关从不改格式，JPEG 可以开圆，PNG 也可以不开。
+- **画**：圆开着时，裁切框的无障碍名与位置仍是方框，八个手柄仍在方框的边上；`cropper-frame-outline`、`cropper-frame-mask`
+  用 `borderRadius: 50%`，`cropper-grid` 用圆角加 `overflow: hidden`
+  裁进圆里。框的绘制与手柄不是一套尺寸：手柄永远按**方框**的边摆，圆只改轮廓与蒙版。
+- **导出**：`circleMask(size)` 给
+  `{ cx: width ÷ 2, cy: height ÷ 2, radius: min(width, height) ÷ 2 }`；因为圆锁 1:1，半径就是半边长。`circleBackdrop(format)`
+  对有 alpha 的格式返回 `null`（框外透明），对没有 alpha 的返回
+  `#ffffff`。`encodeImage`
+  的判断只有一条：`circle ? circleBackdrop(format) : spec.alpha ? null : flattenBackground`；非
+  `null` 就先 `fillRect` 整张画布纯白，开圆再
+  `clip`。所以：PNG 与 WebP 的圆外透明；JPEG 的圆外是纯白；JPEG 不论开不开圆，透明像素与半透明像素都压到纯白上；PNG 与 WebP 的圆内（以及非圆时全图）保留原 alpha。圆的边缘由 canvas 的裁剪抗锯齿，门禁读到了半透明的像素。透明压白是访客文件自己的像素，不是站点表面颜色，不受站点「禁纯黑纯白」的约束（与 Image
+  to PDF 的 `rules.md` 同一条）。
+- **三分线**：`grid` 是 `ImageCropper` 自己的 React 状态，初值
+  `true`；`ThirdsGrid` 是带 `<label for>`
+  的 Switch，名为 三分线，位于 旋转与翻转 与 圆形头像 之间。它在框里画四个
+  `span`：两条竖线在宽 1/3、2/3，两条横线在高 1/3、2/3，颜色是
+  `bg-white mix-blend-difference` 的 1px 发丝线。开圆时被圆角裁切。它**不进
+  `OutputState`、不进编码、不触发结果失效**，换图、移除、重置也只沿用原值，不归默认。
+
+## 命名、结果与失效
+
+- **文件名**：`outputName(sourceName, extension)` 取最后一个 `.`
+  作分隔；点在位置 0（无扩展名或纯点开头）时把整个名字当 stem；结果是
+  `stem + "-裁切." + extension`（extension 去掉前导点）。源名字的大小写和中间的
+  `.` 保留，旧扩展名被替换。没有文件名输入框。
+- **结果**：成功后 `useExport` 存
+  `{ name, blob, width, height, bytes: blob.size, output }`，状态
+  `done`；`download(blob, name)` 用临时 `<a download>`
+  自动开始一次下载并在一秒后撤销临时 URL。结果行显示
+  `generatedLine(...)`：`已生成 {name}，{width} × {height} 像素，{KB} KB。`，其中 KB 是
+  `max(1, round(bytes ÷ 1024))`；旁边是 下载，一个真的
+  `<a download>`，链接用同一 Blob 的 object URL。结果行的 live
+  region 会把结果句读出来。没有图片时是 先选择图片。，不显示结果。
+- **失效的唯一规则**：`core/invalidation.ts` 的 `OutputState` 是
+  `{ picture, view, format, quality, width, circle }`。`sameOutput`
+  逐项比较：`picture` 按**对象身份**（同名同尺寸的新图也是新图）；`view` 比
+  `orientation`、`ratio`、`scale`、`picture.width/height`、`frame.x/y/width/height`、`offset.x/y`；再比
+  `format`、`quality`、`width`（原始字符串）与 `circle`。`useExport`
+  有一个 effect 盯 `output`：`sameOutput` 为假就更新 `previous`、`generation`
+  加一、`setResult(null)`，并且不在运行时把状态收回 `idle`；渲染时
+  `currentResult` 再用一次 `sameOutput`
+  过滤。所以改变图片、裁切框、比例、方向、缩放、翻转、圆、格式、宽度或质量都会让下载链接与「已生成」句立刻消失并重新武装按钮；重选当前比例 / 格式、把框拖到夹紧处不动、切三分线都不是输出变化，结果照旧。输出改变发生在运行中时，那次运行最终既不设结果也不下载。
+- **两条来源**：`result.output` 是 `start` 当时传进去的旧快照；`output`
+  是每渲染重算的当前快照。它的失效不靠组件记得调用
+  `reset()`，只靠这扇唯一的比较门。
+
+## 键盘与指针
+
+- **裁切框**：`role="application"`、`tabIndex=0`、无障碍名 裁切框。方向键在框自己（`event.target === event.currentTarget`）上移动图片：`arrowDelta(key, shift, picture.width, 舞台渲染宽度)`
+  把 1 屏幕像素（Shift 是 10）换成舞台单位，再走 `movePicture`
+  的夹紧；焦点留在框上。`ctrl` / `meta` / `alt` 组合与 `defaultPrevented` 不走。
+- **手柄**：八枚都是真
+  `<button type="button">`，无障碍名就是上文的八个名字，箭头键在自己的
+  `onKeyDown` 里走
+  `resizeFrame`，同样 1 或 10 屏幕像素，固定比例下仍锁比例、仍夹在 `frameBounds`
+  内；事件 `stopPropagation`，焦点留在这枚按钮上。它们的可点击区域靠
+  `.touch-target` 扩到 44px，类挂在自己身上，不挂外层 `span`。
+- **全页缩放键**：`window` 上的 `keydown` 在已有图片时接管 `+` / `=`（放大）与
+  `-` / `_` / `−`（缩小）；目标在 `input` / `textarea` / `select` /
+  `contentEditable` 里时不抢，带 `ctrl` / `meta` / `alt`
+  或已被处理时也不抢。焦点在宽度输入或质量滑块里时按键属于控件。
+- **滚轮**：舞台元素上的 `wheel` 是非 passive 监听；只有 `ctrlKey` 或 `metaKey`
+  才 `preventDefault` 并缩放，`deltaY < 0` 放大、`> 0` 缩小、`0`
+  不动。普通滚轮不拦，页面照常滚动。
+- **指针与捏合**：指针事件挂在 `cropper-stage-view`（舞台本体带
+  `touch-none select-none`）。鼠标只认左键；每次 `pointerdown` 做
+  `setPointerCapture`，握着的指针超过两枚时不再开始手势。两个指针同时在舞台上就进入捏合：以两者起始距离为基准（最小 1）、起始中点为锚点
+  `zoomTo`，并把中点位移交给
+  `movePicture`。单个指针若按在手柄上就是改框，按在框内就是移动图片，框外什么都不开始。`pointerup`
+  / `pointercancel` 收起相应手势。手柄的 `touch-action`
+  是 none，舞台也是 none：手指在图上不会滚页面。
+- **Tab 顺序**（门禁逐项走过）：移除 → 裁切框 → 八枚手柄 → 缩小 → 放大 → 常用比例里选中项（组内一个停点，方向键换）→ 四枚旋转 / 翻转 → 三分线 → 圆形头像 → 导出宽度 → 导出格式里选中项（同样一个停点）→ 重置裁切 → 隐藏输入框（无障碍名 选择图片文件）→ 导出裁切图片。`output`
+  的缩放读数不是可聚焦控件，但有 `aria-label="缩放比例"` 与
+  `aria-live="polite"`。
+
+## 文案
+
+以下原文都在代码里，`core/hints.ts`、`core/limits.ts`、`core/refusal.ts`
+的由各自单测盯住；手柄名在 `crop-stage/crop-stage.tsx`，隐藏输入框的
+`aria-label` 在 `ImageCropper.tsx`。数字是数据（比如示例里的 320 × 200 或 142
+KB），句子结构固定；访客可见文案不用长破折号、短破折号或中点（`hints.test.ts`
+明确检查这一点）。
+
+- 入口与文件：选择图片；拖入图片，或粘贴剪贴板里的图片。；选择图片文件；换一张；移除；正在读取…；一次只能裁一张，已取第一张。
+- 区域与控件名：常用比例；旋转与翻转；三分线；圆形头像；导出；导出格式；质量；裁切框；缩放比例；缩小；放大；重置裁切；导出裁切图片；正在导出…；下载。
+- 比例：自由；1:1 头像；3:4 小红书；4:3 横图；16:9 封面；9:16 竖屏；2:3 海报；5:7 证件。
+- 方向：向左旋转 90°；向右旋转 90°；水平翻转；垂直翻转。
+- 手柄：左上角手柄；上边手柄；右上角手柄；右边手柄；右下角手柄；下边手柄；左下角手柄；左边手柄。
+- 宽度：导出宽度（像素）；留空用裁切框的原尺寸。；宽度要在 1 到 8192 之间。；导出图的边长不能超过 8192 像素。；导出图不能超过 4000 万像素。
+- 状态与结果：先选择图片。；导出失败，请再试一次。；原图 {width} ×
+  {height}；裁切框 {width} × {height} 像素；{percent}%；已生成 {name}，{width} ×
+  {height} 像素，{kilobytes} KB。。
+- 拒绝与上限：这个文件不是图片，换一个再试。；这个格式的图片暂时不支持，请换成 JPEG、PNG 或 WebP 的图片。；这张图片已经损坏，读不出来，换一张再试。；这张图是动图，只能裁静态图。；这个文件有 {megabytes}
+  MB，上限是 20 MB。；这张图有 {width} ×
+  {height} 像素，上限是 4000 万。；一次只能裁一张，已取第一张。
+- 站点身份（`meta.ts`）：标题 图片裁切；描述 裁切图片，调整比例与方向，导出 PNG、JPEG 或 WebP。；分类 媒体工具。
+
+## 量具与门禁
+
+- **命中区量具**（`apps/web/scripts/touch-targets.mjs` 的 `PAGES`）：`fileInput`
+  是隐藏的 `input[type=file]`，先把共享 fixture 交给它再量载入态。`controls`
+  按名声明：换一张、移除、八枚手柄、缩小、放大、八条比例、四枚方向、PNG / JPEG /
+  WebP、重置裁切、导出裁切图片，加上外壳控件。**选择图片**只在空态存在，**质量**只在 JPEG
+  / WebP 存在（抓取态是默认 PNG），所以这两个名字不在 `controls`
+  里；导出宽度输入、三分线、圆形头像只由 `<label for>` 命名，`LABEL`
+  读不到，所以放在
+  `carriers`：`#cropper-export-width`、`#cropper-thirds-grid`、`#cropper-circle-avatar`（每个都必须带
+  `.touch-target`）。`outgoing: ["body"]` 做整页无出站层扫描；`resultRow: true`
+  让页面级 Claim 读结果行。
+- **Claim
+  `pinned-result-row`**（#383）：只在窄例上的 image-cropper 跑。`PINNED_RESULT_ROW`
+  把 `[data-slot="cropper-result"]`
+  在文档顶部、滚动一半、底部三个位置的上下沿、`scrollY`
+  与视口高度读出来；**页面必须真的滚得动（滚动余量 >
+  40px）**，否则报红而不是沉默。框要在三个位置都在视口内，顶部与正中的底沿要在视口底边（±2px），底部只要求仍在视口内（Tool 页的
+  `py-10` 留了 40px 的流内位置）。证伪：390×900 上把
+  `[data-slot="cropper-result"]` 的 `position` 注入成
+  `static`，行随页滚走，顶部 / 正中读在视口下方。它是页面级 `pinned-result-row`
+  的注入条目，默认值和读数在 `apps/web/docs/design/instruments.md` 与
+  `.agents/skills/instruments/references/touch-target-claims.md`。
+- **指纹**（`apps/web/scripts/ui-fingerprint.mjs`）：`fileInput`
+  给共享 fixture 后，`anchors` 声明载入态：`tool-page` 与外壳锚点，再加上
+  `cropper-file-row`、`cropper-message`、`cropper-workbench`、`cropper-stage-column`、`cropper-stage`、`cropper-stage-view`、`cropper-picture`、`cropper-frame-mask`、`cropper-frame`、`cropper-frame-outline`、`cropper-grid`、`cropper-zoom-readout`、`cropper-crop-readout`、`cropper-settings`、`cropper-ratios`、`cropper-orientation`、`cropper-thirds`、`cropper-circle`、`cropper-export`、`cropper-export-controls`、`cropper-result`。空态只有
+  `cropper-empty`，由 `emptyAnchors`
+  在放文件之前单独读（页面级读一次）；它不放进
+  `anchors`，否则每个文件后的视图都会把它读成缺锚点。`cropper-grid`
+  在默认三分线开着时存在，指纹拍的正是这个默认状态。
+- **其它门禁**：`apps/web/e2e/image-cropper.spec.ts` 断言 `qa-checklist.md`
+  里的 ▣ 项（路由、目录卡、sitemap、导入、拒绝、方向、框、比例、重置、导出、结果与键盘）；`apps/web/e2e/no-outbound-requests.spec.ts`
+  另跑一次本页的导入与导出，断言零跨源请求、零 console 噪音与零未捕获错误；`apps/web/e2e/accessibility.spec.ts`
+  在 `/tools/image-cropper`
+  的浅色与深色各跑一遍 axe（1280×900）；`site-shell.spec.ts` 与
+  `categories.spec.ts` 从共享的 `TOOLS`
+  读本页的路径、标题、描述和分类。阈值与数量的变动以站点文档和量具为准，本文不重复它们的阈值。
+- **单测**：`core/__tests__/`
+  覆盖所有纯层：嗅探、准入顺序与两道限制、解码尺寸复查、APNG
+  / 动画 WebP、八值方向与 EXIF 读法、取景算术（盖住、缩放夹紧、移动、手柄、固定比例、重塑、重置）、键盘步长、导出尺寸与守卫、圆与底色、格式表与质量映射、命名、失效比较、每句访客原文；`__tests__/meta.test.ts`
+  盯身份与封面。
+
+## 已知风险
+
+- **移动端 canvas 面积上限**低于 4000 万像素（约 1670 万）：在限制内但超过手机 canvas 上限的 PNG
+  /
+  WebP 会在解码或导出时由浏览器自己失败。这里记录了风险，没有另立更小的上限去拒绝桌面能处理的图；真机的手工检查在
+  `qa-checklist.md`。
+- **浏览器自己的 EXIF 行为**：导入与导出都靠
+  `createImageBitmap(..., { imageOrientation: "from-image" })`
+  摆正；门禁只在 Chromium 上用一张合成方向的 JPEG 验过（值是 6），八个值的映射与 EXIF 读法有单测，真实手机照片、镜像值（2、4、5、7）与其它浏览器是手工项。
+- **编码器是浏览器的**：JPEG /
+  WebP 的质量曲线、WebP 在某个浏览器是否可编码、超大 canvas 的失败方式都由
+  `canvas.toBlob`
+  决定，门禁读的是 Chromium 的输出；别的浏览器与真实大图在手工清单里。
+- **头部不是承诺**：像素数在准入时按头部算一次（JPEG SOF、PNG
+  IHDR、WebP 首个 chunk），解码后按位图再查一次；两次都查过不代表浏览器不会在更大的图上先耗尽内存。
+- **EXIF 只用于摆正**：来源 EXIF、GPS 与其它元数据不写回；导出是一次重编码，只有 canvas 编码器自己的输出。
+- **缩放与重采样的观感**由 `drawImage`
+  的平滑算法决定，没有任何滤镜或锐化；画质是手工项。
+
+## 不在范围内
+
+- 撤销 / 重做、更多比例、背景填充、更多参考线、处理历史、批量裁切；更多输入格式（AVIF、BMP、GIF、HEIC）；任意角度旋转或拉直；滤镜与修图；动画裁切；保留源元数据；文件名字段；账号、云存储或持久化；新依赖、WASM 编解码器、Worker 池；没有这些平台 canvas
+  API 的旧浏览器；参考站的营销、导航与登录。
+
+## 指向
+
+- 设计树：`docs/agents/design-notes.md` 的 `Image cropper`
+  一节（2026-12-17；规格 #370，票 #371–#384）。一节记已定与已否的分支和原因，它是记录，不是绑定规则；约束以本文件与站点文档为准。
+- 规格与票：issue #370；本 Tool 的票是 #371–#384。
+- 浏览器门禁：`apps/web/e2e/image-cropper.spec.ts` 与同目录的
+  `image-cropper-page.ts`；无出站用例在
+  `apps/web/e2e/no-outbound-requests.spec.ts`；axe 路由在
+  `apps/web/e2e/accessibility.spec.ts`。
+- 量具：`apps/web/scripts/touch-targets.mjs`、`apps/web/scripts/ui-fingerprint.mjs`，说明在
+  `apps/web/docs/design/instruments.md` 与
+  `.agents/skills/instruments/references/`。
+- 运行证据：`apps/web/docs/design/log.md`（条目标注归属与时间）；指纹基线是本地文件，不在仓库里。
