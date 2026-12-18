@@ -75,9 +75,11 @@ The entries, and what each declaration is for:
 - **image-cropper** — the fifth Tool's page. `fileInput` hands the shared
   fixture to its hidden input, and `anchors` are the loaded workbench's: the
   file row, message, workbench, stage column, stage view, picture, frame mask,
-  frame, outline and grid, the zoom and crop readouts, the settings rail and its
-  ratio / orientation / thirds / circle / export sections, the export controls
-  and the result row, plus `tool-page` and the shell. `emptyAnchors` is
+  frame, outline and grid, the crop readout, the settings area and its ratio /
+  orientation / thirds / circle / export sections, the export controls and the
+  result row, plus `tool-page` and the shell. The old zoom readout anchor was
+  removed in #395 with the zoom row, and the remaining workbench anchors cover
+  the wide two-column settings layout and its five groups. `emptyAnchors` is
   `cropper-empty`, the one region the page carries only before the file is set.
 - **cover** — the editor and canvas columns, the preview pane, the tabs and the
   row (`cover-tabs`, `cover-tab-row`, `cover-tab`), and only the default panel

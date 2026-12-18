@@ -118,7 +118,6 @@ const PAGES = [
       "cropper-frame",
       "cropper-frame-outline",
       "cropper-grid",
-      "cropper-zoom-readout",
       "cropper-crop-readout",
       "cropper-settings",
       "cropper-ratios",
