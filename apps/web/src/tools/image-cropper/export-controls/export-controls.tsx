@@ -50,7 +50,7 @@ export function ExportControls({
         >
           {exportFormats.map((choice) => (
             <ToggleGroupItem
-              className="touch-target h-11 flex-1 data-[state=on]:border-primary data-[state=on]:font-semibold data-[state=on]:hover:text-foreground"
+              className="touch-target h-11 flex-1 data-[state=on]:border-primary data-[state=on]:font-semibold data-[state=on]:hover:text-foreground xl:px-1"
               key={choice}
               value={choice}
             >

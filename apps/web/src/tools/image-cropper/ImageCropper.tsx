@@ -280,13 +280,19 @@ export function ImageCropper() {
           </div>
 
           <div
-            className="flex w-full shrink-0 flex-col gap-8 xl:w-[300px]"
+            className="flex w-full shrink-0 flex-col gap-8 xl:grid xl:w-[320px] xl:grid-cols-2 xl:gap-x-4 xl:gap-y-8"
             data-slot="cropper-settings"
           >
-            <RatioRow disabled={circle} onRatioChange={changeRatio} ratio={view.ratio} />
-            <OrientationControls onAction={applyOrientation} />
-            <ThirdsGrid onThirdsChange={setGrid} thirds={grid} />
-            <CircleAvatar circle={circle} onCircleChange={changeCircle} />
+            <div className="xl:col-span-2">
+              <RatioRow disabled={circle} onRatioChange={changeRatio} ratio={view.ratio} />
+            </div>
+            <div className="xl:col-span-2">
+              <OrientationControls onAction={applyOrientation} />
+            </div>
+            <div className="flex flex-col gap-8">
+              <ThirdsGrid onThirdsChange={setGrid} thirds={grid} />
+              <CircleAvatar circle={circle} onCircleChange={changeCircle} />
+            </div>
 
             <section
               aria-labelledby="cropper-export-heading"
