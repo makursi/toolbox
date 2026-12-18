@@ -427,3 +427,102 @@ for (const source of [
     }
   });
 }
+
+test("导出宽度 scales the PNG to the entered width and explains every refused size", async ({
+  page,
+  baseURL,
+}) => {
+  if (baseURL === undefined) throw new Error("the config sets no baseURL to compare against");
+  const offSite = watchOffOrigin(page, new URL(baseURL).origin);
+  const crashes: string[] = [];
+  page.on("pageerror", (error) => crashes.push(error.message));
+
+  await open(page);
+  const width = page.getByLabel("导出宽度（像素）", { exact: true });
+  const hint = page.getByText("留空用裁切框的原尺寸。", { exact: true });
+  const exportButton = page.getByRole("button", { name: "导出裁切图片", exact: true });
+
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  await expect(width).toBeVisible();
+  await expect(width).toHaveAttribute("inputmode", "numeric");
+  await expect(width).toHaveAttribute("placeholder", "320");
+  await expect(width).toHaveValue("");
+  await expect(hint).toBeVisible();
+  await expect(exportButton).toBeEnabled();
+
+  // A width larger than the crop upscales without a warning.
+  await width.fill("640");
+  await expect(exportButton).toBeEnabled();
+  const downloading = page.waitForEvent("download");
+  await exportButton.click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("photo-裁切.png");
+  const path = await download.path();
+  if (path === null) throw new Error("the download produced no file to read");
+  const bytes = await readFile(path);
+  expect(readPngHeader(bytes)).toEqual({ width: 640, height: 400 });
+
+  const decoded = await decodePng(page.context(), bytes);
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: 640, height: 400 });
+  const [red, green, blue, yellow] = decoded.quadrants;
+  if (red === undefined || green === undefined || blue === undefined || yellow === undefined) {
+    throw new Error("the decoded PNG had no quadrants to read");
+  }
+  expectQuadrant(red, "red");
+  expectQuadrant(green, "green");
+  expectQuadrant(blue, "blue");
+  expectQuadrant(yellow, "yellow");
+  await expect(page.locator('[data-slot="cropper-result"]')).toContainText(
+    "已生成 photo-裁切.png，640 × 400 像素，",
+  );
+
+  // 123 × 200 ÷ 320 = 76.875, so the height follows the crop's shape and rounds to 77.
+  await width.fill("123");
+  const downloadingRounded = page.waitForEvent("download");
+  await exportButton.click();
+  const rounded = await downloadingRounded;
+  const roundedPath = await rounded.path();
+  if (roundedPath === null) throw new Error("the scaled download produced no file to read");
+  expect(readPngHeader(await readFile(roundedPath))).toEqual({ width: 123, height: 77 });
+
+  for (const invalid of ["12.5", "0", "-4", "8193", "wide"]) {
+    await width.fill(invalid);
+    await expect(exportButton, invalid).toBeDisabled();
+    await expect(page.getByText("宽度要在 1 到 8192 之间。", { exact: true })).toBeVisible();
+    await expect(width).toHaveAttribute("aria-invalid", "true");
+  }
+
+  await width.fill("8192");
+  await expect(exportButton).toBeDisabled();
+  await expect(page.getByText("导出图不能超过 4000 万像素。", { exact: true })).toBeVisible();
+  await expect(page.getByText("宽度要在 1 到 8192 之间。", { exact: true })).toHaveCount(0);
+
+  await width.fill("");
+  await expect(exportButton).toBeEnabled();
+  await expect(page.getByText("导出图不能超过 4000 万像素。", { exact: true })).toHaveCount(0);
+
+  expect(offSite, "requests off this origin").toEqual([]);
+  expect(crashes, "uncaught errors and unhandled rejections").toEqual([]);
+});
+
+test("导出宽度 refuses an output whose side would pass 8192 pixels", async ({ page }) => {
+  await open(page);
+  const photo = await jpeg(page.context(), { width: 200, height: 320 });
+  await chooseWithButton(page, photo);
+
+  const width = page.getByLabel("导出宽度（像素）", { exact: true });
+  const exportButton = page.getByRole("button", { name: "导出裁切图片", exact: true });
+  await expect(width).toHaveAttribute("placeholder", "200");
+
+  // 8192 × 320 ÷ 200 = 13107.2 pixels high, past the side limit.
+  await width.fill("8192");
+  await expect(exportButton).toBeDisabled();
+  await expect(page.getByText("导出图的边长不能超过 8192 像素。", { exact: true })).toBeVisible();
+  await expect(page.getByText("导出图不能超过 4000 万像素。", { exact: true })).toHaveCount(0);
+
+  await width.fill("300");
+  await expect(exportButton).toBeEnabled();
+  await expect(page.getByText("导出图的边长不能超过 8192 像素。", { exact: true })).toHaveCount(0);
+});

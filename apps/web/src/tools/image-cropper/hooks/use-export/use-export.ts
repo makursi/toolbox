@@ -26,7 +26,12 @@ export function useExport() {
   const running = useRef(false);
 
   const start = useCallback(
-    async (source: ExportSource, frame: CropFrame, settings: ExportSettings) => {
+    async (
+      source: ExportSource,
+      frame: CropFrame,
+      width: number | undefined,
+      settings: ExportSettings,
+    ) => {
       if (running.current) return;
       running.current = true;
       setStatus("exporting");
@@ -35,7 +40,7 @@ export function useExport() {
       let bitmap: ImageBitmap | null = null;
 
       try {
-        const size = exportSize(frame);
+        const size = exportSize(frame, width);
         bitmap = await createImageBitmap(source.file);
         const blob = await encodeImage(bitmap, frame, size, settings);
         const name = outputName(source.name, exportFormatSpecs[settings.format].extension);

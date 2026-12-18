@@ -3,8 +3,11 @@
 import { useCallback, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
+import { exportPlan, exportSize } from "./core/export-size";
 import { DEFAULT_FORMAT, DEFAULT_QUALITY, type ExportFormat } from "./core/formats";
 import { initialFrame, type CropFrame } from "./core/frame";
 import {
@@ -16,12 +19,15 @@ import {
   needPicture,
   originalSize,
   pickLabel,
+  widthHint,
+  widthLabel,
 } from "./core/hints";
 import { ExportControls } from "./export-controls/export-controls";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
 
 /**
- * The Image cropper page: one picture in, an image in the chosen format out.
+ * The Image cropper page: one picture in, an image in the chosen format at its
+ * own pixel size or a requested width out.
  *
  * The picture is decoded once for its upright size and again for the export, so
  * the preview (`<img>`) and the exported pixels both start from the same frame
@@ -42,6 +48,7 @@ export function ImageCropper() {
   const input = useRef<HTMLInputElement | null>(null);
   const [picture, setPicture] = useState<Picture | null>(null);
   const [frame, setFrame] = useState<CropFrame | null>(null);
+  const [widthInput, setWidthInput] = useState("");
   const [format, setFormat] = useState<ExportFormat>(DEFAULT_FORMAT);
   const [quality, setQuality] = useState(DEFAULT_QUALITY);
   const { status, result, start, reset } = useExport();
@@ -86,6 +93,11 @@ export function ImageCropper() {
   );
 
   const exporting = status === "exporting";
+  const crop = frame ?? (picture === null ? null : initialFrame(picture));
+  const plan = crop === null ? null : exportPlan(crop, widthInput);
+  const widthProblem = plan?.reason ?? null;
+  const canExport =
+    picture !== null && crop !== null && plan !== null && plan.size !== null && !exporting;
 
   return (
     <div className="mt-10 flex flex-col gap-8 sm:mt-12">
@@ -114,7 +126,33 @@ export function ImageCropper() {
             </p>
           </section>
 
-          <Stage frame={frame ?? initialFrame(picture)} picture={picture} />
+          <Stage frame={crop ?? initialFrame(picture)} picture={picture} />
+
+          <section className="flex w-full max-w-[300px] flex-col gap-2">
+            <Label htmlFor="cropper-export-width">{widthLabel}</Label>
+            <Input
+              aria-describedby={
+                widthProblem === null
+                  ? "cropper-export-width-hint"
+                  : "cropper-export-width-hint cropper-export-width-reason"
+              }
+              aria-invalid={widthProblem !== null}
+              autoComplete="off"
+              className="touch-target h-11"
+              id="cropper-export-width"
+              inputMode="numeric"
+              onChange={(event) => setWidthInput(event.currentTarget.value)}
+              placeholder={String(exportSize(crop ?? initialFrame(picture)).width)}
+              spellCheck={false}
+              value={widthInput}
+            />
+            <p
+              className="text-sm leading-[1.45] text-muted-foreground"
+              id="cropper-export-width-hint"
+            >
+              {widthHint}
+            </p>
+          </section>
 
           <ExportControls
             format={format}
@@ -150,17 +188,24 @@ export function ImageCropper() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button
             className="action-full-width touch-target h-[42px] border border-transparent px-[22px] text-base leading-4 font-semibold"
-            disabled={picture === null || frame === null || exporting}
+            disabled={!canExport}
             onClick={() => {
-              if (picture !== null && frame !== null) {
-                void start(picture, frame, { format, quality });
+              if (picture !== null && crop !== null && plan !== null && plan.size !== null) {
+                void start(picture, crop, plan.width ?? undefined, { format, quality });
               }
             }}
           >
             {exporting ? exportingLabel : exportLabel}
           </Button>
-          {picture === null && (
+          {picture === null ? (
             <p className="text-sm leading-[1.45] text-muted-foreground">{needPicture}</p>
+          ) : widthProblem === null ? null : (
+            <p
+              className="text-sm leading-[1.45] text-muted-foreground"
+              id="cropper-export-width-reason"
+            >
+              {widthProblem}
+            </p>
           )}
         </div>
 
