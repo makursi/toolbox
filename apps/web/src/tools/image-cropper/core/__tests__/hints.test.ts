@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   changePictureLabel,
+  cropFrameLabel,
   cropReadout,
   downloadLabel,
   dropHint,
@@ -34,6 +35,7 @@ import {
   zoomInLabel,
   zoomOutLabel,
   zoomReadout,
+  zoomReadoutLabel,
 } from "../hints";
 import { fileTooLargeSentence, imageTooManyPixelsSentence } from "../limits";
 import {
@@ -101,6 +103,11 @@ describe("the Image cropper's visitor copy", () => {
     expect(zoomReadout(125)).toBe("125%");
   });
 
+  it("names the focusable crop frame and the zoom percentage readout", () => {
+    expect(cropFrameLabel).toBe("裁切框");
+    expect(zoomReadoutLabel).toBe("缩放比例");
+  });
+
   it("rounds the byte count to the nearest KB and never says 0 KB", () => {
     expect(generatedLine("a-裁切.png", 10, 10, 512)).toBe(
       "已生成 a-裁切.png，10 × 10 像素，1 KB。",
@@ -131,6 +138,8 @@ describe("the Image cropper's visitor copy", () => {
       generatedLine("photo-裁切.png", 1628, 1053, 142 * 1024),
       zoomOutLabel,
       zoomInLabel,
+      zoomReadoutLabel,
+      cropFrameLabel,
       zoomReadout(100),
       cropReadout(1628, 1053),
       orientationHeading,
