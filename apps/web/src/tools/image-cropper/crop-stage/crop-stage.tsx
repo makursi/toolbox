@@ -22,6 +22,7 @@ import {
 import { exportSize } from "../core/export-size";
 import type { CropFrame, Size } from "../core/frame";
 import { cropReadout, zoomInLabel, zoomOutLabel, zoomReadout } from "../core/hints";
+import { mimeType, type ImageFormat } from "../core/sniff";
 
 const HANDLE_LABELS: Record<Handle, string> = {
   nw: "左上角手柄",
@@ -71,6 +72,7 @@ type Gesture =
 
 type CropStageProps = {
   file: File;
+  format: ImageFormat;
   name: string;
   view: CropView;
   onViewChange: (view: CropView) => void;
@@ -81,8 +83,8 @@ type CropStageProps = {
  * change the shared crop view: handle drags, picture drags, pinch, wheel and
  * the visible zoom controls.
  */
-export function CropStage({ file, name, view, onViewChange }: CropStageProps) {
-  const url = useObjectUrl(file, file.type || "image/jpeg");
+export function CropStage({ file, format, name, view, onViewChange }: CropStageProps) {
+  const url = useObjectUrl(file, mimeType(format));
   const stage = useRef<HTMLDivElement | null>(null);
   const frame = useRef<HTMLDivElement | null>(null);
   const pointers = useRef(new Map<number, Point>());

@@ -1,19 +1,36 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  changePictureLabel,
   cropReadout,
   downloadLabel,
+  dropHint,
   exportFailed,
   exportLabel,
+  exportPixelLimit,
+  exportSideLimit,
   exportingLabel,
   generatedLine,
+  multipleFilesNotice,
   needPicture,
   originalSize,
   pickLabel,
+  readingLabel,
+  removeLabel,
+  widthHint,
+  widthLabel,
+  widthRange,
   zoomInLabel,
   zoomOutLabel,
   zoomReadout,
 } from "../hints";
+import { fileTooLargeSentence, imageTooManyPixelsSentence } from "../limits";
+import {
+  animatedImageSentence,
+  damagedImageSentence,
+  notAnImageSentence,
+  unsupportedFormatSentence,
+} from "../refusal";
 
 describe("the Image cropper's visitor copy", () => {
   it("uses the approved control labels and reasons", () => {
@@ -25,6 +42,16 @@ describe("the Image cropper's visitor copy", () => {
     expect(exportFailed).toBe("导出失败，请再试一次。");
     expect(zoomOutLabel).toBe("缩小");
     expect(zoomInLabel).toBe("放大");
+    expect(changePictureLabel).toBe("换一张");
+    expect(removeLabel).toBe("移除");
+    expect(dropHint).toBe("拖入图片，或粘贴剪贴板里的图片。");
+    expect(readingLabel).toBe("正在读取…");
+    expect(multipleFilesNotice).toBe("一次只能裁一张，已取第一张。");
+    expect(widthLabel).toBe("导出宽度（像素）");
+    expect(widthHint).toBe("留空用裁切框的原尺寸。");
+    expect(widthRange).toBe("宽度要在 1 到 8192 之间。");
+    expect(exportSideLimit).toBe("导出图的边长不能超过 8192 像素。");
+    expect(exportPixelLimit).toBe("导出图不能超过 4000 万像素。");
   });
 
   it("reads the original size with the multiplication sign and its spaces", () => {
@@ -60,12 +87,28 @@ describe("the Image cropper's visitor copy", () => {
       downloadLabel,
       needPicture,
       exportFailed,
+      widthLabel,
+      widthHint,
+      widthRange,
+      exportSideLimit,
+      exportPixelLimit,
       originalSize(2284, 1280),
       generatedLine("photo-裁切.png", 1628, 1053, 142 * 1024),
       zoomOutLabel,
       zoomInLabel,
       zoomReadout(100),
       cropReadout(1628, 1053),
+      changePictureLabel,
+      removeLabel,
+      dropHint,
+      readingLabel,
+      multipleFilesNotice,
+      unsupportedFormatSentence,
+      notAnImageSentence,
+      damagedImageSentence,
+      animatedImageSentence,
+      fileTooLargeSentence(25 * 1024 * 1024),
+      imageTooManyPixelsSentence(2284, 1280),
     ];
 
     for (const sentence of copy) {

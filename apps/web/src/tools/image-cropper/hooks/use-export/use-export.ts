@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { exportSize } from "../../core/export-size";
 import type { CropFrame } from "../../core/frame";
 import { outputName } from "../../core/naming";
+import { mimeType, type ImageFormat } from "../../core/sniff";
 import { encodePng } from "../../export/encode-png";
 
 export type ExportStatus = "idle" | "exporting" | "done" | "failed";
@@ -17,14 +18,14 @@ export type ExportResult = {
   bytes: number;
 };
 
-export type ExportSource = { file: File; name: string };
+export type ExportSource = { file: File; name: string; format: ImageFormat };
 
 export function useExport() {
   const [status, setStatus] = useState<ExportStatus>("idle");
   const [result, setResult] = useState<ExportResult | null>(null);
   const running = useRef(false);
 
-  const start = useCallback(async (source: ExportSource, frame: CropFrame) => {
+  const start = useCallback(async (source: ExportSource, frame: CropFrame, width?: number) => {
     if (running.current) return;
     running.current = true;
     setStatus("exporting");
@@ -33,8 +34,9 @@ export function useExport() {
     let bitmap: ImageBitmap | null = null;
 
     try {
-      const size = exportSize(frame);
-      bitmap = await createImageBitmap(source.file);
+      const size = exportSize(frame, width);
+      const sourceBlob = source.file.slice(0, source.file.size, mimeType(source.format));
+      bitmap = await createImageBitmap(sourceBlob, { imageOrientation: "from-image" });
       const blob = await encodePng(bitmap, frame, size);
       const name = outputName(source.name, "png");
 

@@ -1,4 +1,9 @@
 export const pickLabel = "选择图片";
+export const dropHint = "拖入图片，或粘贴剪贴板里的图片。";
+export const changePictureLabel = "换一张";
+export const removeLabel = "移除";
+export const readingLabel = "正在读取…";
+export const multipleFilesNotice = "一次只能裁一张，已取第一张。";
 export const exportLabel = "导出裁切图片";
 export const exportingLabel = "正在导出…";
 export const downloadLabel = "下载";
@@ -6,6 +11,11 @@ export const needPicture = "先选择图片。";
 export const exportFailed = "导出失败，请再试一次。";
 export const zoomOutLabel = "缩小";
 export const zoomInLabel = "放大";
+export const widthLabel = "导出宽度（像素）";
+export const widthHint = "留空用裁切框的原尺寸。";
+export const widthRange = "宽度要在 1 到 8192 之间。";
+export const exportSideLimit = "导出图的边长不能超过 8192 像素。";
+export const exportPixelLimit = "导出图不能超过 4000 万像素。";
 
 /** The file row's reading of the picture's original, upright pixel size. */
 export function originalSize(width: number, height: number): string {
