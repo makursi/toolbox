@@ -5,10 +5,12 @@ import {
   exportFailed,
   exportLabel,
   exportingLabel,
+  formatHeading,
   generatedLine,
   needPicture,
   originalSize,
   pickLabel,
+  qualityLabel,
 } from "../hints";
 
 describe("the Image cropper's visitor copy", () => {
@@ -19,6 +21,8 @@ describe("the Image cropper's visitor copy", () => {
     expect(downloadLabel).toBe("下载");
     expect(needPicture).toBe("先选择图片。");
     expect(exportFailed).toBe("导出失败，请再试一次。");
+    expect(formatHeading).toBe("导出格式");
+    expect(qualityLabel).toBe("质量");
   });
 
   it("reads the original size with the multiplication sign and its spaces", () => {
@@ -48,6 +52,8 @@ describe("the Image cropper's visitor copy", () => {
       downloadLabel,
       needPicture,
       exportFailed,
+      formatHeading,
+      qualityLabel,
       originalSize(2284, 1280),
       generatedLine("photo-裁切.png", 1628, 1053, 142 * 1024),
     ];

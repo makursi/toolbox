@@ -3,9 +3,10 @@
 import { useCallback, useRef, useState } from "react";
 
 import { exportSize } from "../../core/export-size";
+import { exportFormatSpecs, type ExportSettings } from "../../core/formats";
 import type { CropFrame } from "../../core/frame";
 import { outputName } from "../../core/naming";
-import { encodePng } from "../../export/encode-png";
+import { encodeImage } from "../../export/encode-image";
 
 export type ExportStatus = "idle" | "exporting" | "done" | "failed";
 
@@ -24,32 +25,35 @@ export function useExport() {
   const [result, setResult] = useState<ExportResult | null>(null);
   const running = useRef(false);
 
-  const start = useCallback(async (source: ExportSource, frame: CropFrame) => {
-    if (running.current) return;
-    running.current = true;
-    setStatus("exporting");
-    setResult(null);
+  const start = useCallback(
+    async (source: ExportSource, frame: CropFrame, settings: ExportSettings) => {
+      if (running.current) return;
+      running.current = true;
+      setStatus("exporting");
+      setResult(null);
 
-    let bitmap: ImageBitmap | null = null;
+      let bitmap: ImageBitmap | null = null;
 
-    try {
-      const size = exportSize(frame);
-      bitmap = await createImageBitmap(source.file);
-      const blob = await encodePng(bitmap, frame, size);
-      const name = outputName(source.name, "png");
+      try {
+        const size = exportSize(frame);
+        bitmap = await createImageBitmap(source.file);
+        const blob = await encodeImage(bitmap, frame, size, settings);
+        const name = outputName(source.name, exportFormatSpecs[settings.format].extension);
 
-      setResult({ name, blob, width: size.width, height: size.height, bytes: blob.size });
-      setStatus("done");
-      download(blob, name);
-    } catch (error) {
-      // oxlint-disable-next-line no-console -- a failed export is worth one line; the interface has only the sentence.
-      console.error(error);
-      setStatus("failed");
-    } finally {
-      bitmap?.close();
-      running.current = false;
-    }
-  }, []);
+        setResult({ name, blob, width: size.width, height: size.height, bytes: blob.size });
+        setStatus("done");
+        download(blob, name);
+      } catch (error) {
+        // oxlint-disable-next-line no-console -- a failed export is worth one line; the interface has only the sentence.
+        console.error(error);
+        setStatus("failed");
+      } finally {
+        bitmap?.close();
+        running.current = false;
+      }
+    },
+    [],
+  );
 
   const reset = useCallback(() => {
     setStatus("idle");

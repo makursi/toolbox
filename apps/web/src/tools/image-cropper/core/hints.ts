@@ -4,6 +4,8 @@ export const exportingLabel = "正在导出…";
 export const downloadLabel = "下载";
 export const needPicture = "先选择图片。";
 export const exportFailed = "导出失败，请再试一次。";
+export const formatHeading = "导出格式";
+export const qualityLabel = "质量";
 
 /** The file row's reading of the picture's original, upright pixel size. */
 export function originalSize(width: number, height: number): string {

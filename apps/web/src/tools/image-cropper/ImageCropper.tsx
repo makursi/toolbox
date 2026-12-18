@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
+import { DEFAULT_FORMAT, DEFAULT_QUALITY, type ExportFormat } from "./core/formats";
 import { initialFrame, type CropFrame } from "./core/frame";
 import {
   downloadLabel,
@@ -16,10 +17,11 @@ import {
   originalSize,
   pickLabel,
 } from "./core/hints";
+import { ExportControls } from "./export-controls/export-controls";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
 
 /**
- * The Image cropper page: one picture in, a PNG of the whole picture out.
+ * The Image cropper page: one picture in, an image in the chosen format out.
  *
  * The picture is decoded once for its upright size and again for the export, so
  * the preview (`<img>`) and the exported pixels both start from the same frame
@@ -40,6 +42,8 @@ export function ImageCropper() {
   const input = useRef<HTMLInputElement | null>(null);
   const [picture, setPicture] = useState<Picture | null>(null);
   const [frame, setFrame] = useState<CropFrame | null>(null);
+  const [format, setFormat] = useState<ExportFormat>(DEFAULT_FORMAT);
+  const [quality, setQuality] = useState(DEFAULT_QUALITY);
   const { status, result, start, reset } = useExport();
 
   const accept = useCallback(
@@ -52,6 +56,8 @@ export function ImageCropper() {
 
         setPicture({ name: file.name, file, width, height });
         setFrame(initialFrame({ width, height }));
+        setFormat(DEFAULT_FORMAT);
+        setQuality(DEFAULT_QUALITY);
         reset();
       } catch (error) {
         // oxlint-disable-next-line no-console -- the decode error is the only reason the console can hold.
@@ -59,6 +65,24 @@ export function ImageCropper() {
       }
     },
     [reset],
+  );
+
+  const changeFormat = useCallback(
+    (next: ExportFormat) => {
+      if (next === format) return;
+      setFormat(next);
+      reset();
+    },
+    [format, reset],
+  );
+
+  const changeQuality = useCallback(
+    (next: number) => {
+      if (next === quality) return;
+      setQuality(next);
+      reset();
+    },
+    [quality, reset],
   );
 
   const exporting = status === "exporting";
@@ -91,6 +115,13 @@ export function ImageCropper() {
           </section>
 
           <Stage frame={frame ?? initialFrame(picture)} picture={picture} />
+
+          <ExportControls
+            format={format}
+            onFormatChange={changeFormat}
+            onQualityChange={changeQuality}
+            quality={quality}
+          />
         </>
       )}
 
@@ -121,7 +152,9 @@ export function ImageCropper() {
             className="action-full-width touch-target h-[42px] border border-transparent px-[22px] text-base leading-4 font-semibold"
             disabled={picture === null || frame === null || exporting}
             onClick={() => {
-              if (picture !== null && frame !== null) void start(picture, frame);
+              if (picture !== null && frame !== null) {
+                void start(picture, frame, { format, quality });
+              }
             }}
           >
             {exporting ? exportingLabel : exportLabel}
@@ -167,7 +200,7 @@ function Stage({ picture, frame }: { picture: Picture; frame: CropFrame }) {
 }
 
 function ResultLine({ result }: { result: ExportResult }) {
-  const url = useObjectUrl(result.blob, "image/png");
+  const url = useObjectUrl(result.blob, result.blob.type);
 
   return (
     <>
