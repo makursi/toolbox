@@ -37,6 +37,7 @@ import {
   widthHint,
   widthLabel,
 } from "./core/hints";
+import type { OutputState } from "./core/invalidation";
 import type { OrientationAction } from "./core/orientation";
 import { DEFAULT_RATIO, type Ratio } from "./core/ratios";
 import { CropStage } from "./crop-stage/crop-stage";
@@ -60,7 +61,8 @@ export function ImageCropper() {
   const [grid, setGrid] = useState(true);
   const [circle, setCircle] = useState(false);
   const ratioBeforeCircle = useRef<Ratio>(DEFAULT_RATIO);
-  const { status, result, start, reset } = useExport();
+  const output: OutputState = { picture, view, format, quality, width: widthInput, circle };
+  const { status, result, start } = useExport(output);
   const hasView = view !== null;
 
   useEffect(() => {
@@ -102,49 +104,44 @@ export function ImageCropper() {
         if (accepted === null) return;
         setFormat(DEFAULT_FORMAT);
         setQuality(DEFAULT_QUALITY);
-        reset();
         setCircle(false);
         ratioBeforeCircle.current = DEFAULT_RATIO;
         setView(initialView(accepted));
       });
     },
-    [importFiles, reset],
+    [importFiles],
   );
 
   const changeFormat = useCallback(
     (next: ExportFormat) => {
       if (next === format) return;
       setFormat(next);
-      reset();
     },
-    [format, reset],
+    [format],
   );
 
   const changeQuality = useCallback(
     (next: number) => {
       if (next === quality) return;
       setQuality(next);
-      reset();
     },
-    [quality, reset],
+    [quality],
   );
 
   const changeRatio = useCallback(
     (next: Ratio) => {
       if (circle || view === null || view.ratio === next) return;
       setView(applyRatio(view, next));
-      reset();
     },
-    [circle, reset, view],
+    [circle, view],
   );
 
   const discard = useCallback(() => {
     remove();
-    reset();
     setCircle(false);
     ratioBeforeCircle.current = DEFAULT_RATIO;
     setView(null);
-  }, [remove, reset]);
+  }, [remove]);
 
   const applyOrientation = useCallback((action: OrientationAction) => {
     setView((current) => (current === null ? current : orientView(current, action)));
@@ -164,9 +161,8 @@ export function ImageCropper() {
         setView(applyRatio(view, ratioBeforeCircle.current));
       }
       setCircle(next);
-      reset();
     },
-    [circle, reset, view],
+    [circle, view],
   );
 
   useEffect(() => {
@@ -409,6 +405,7 @@ export function ImageCropper() {
                     quality,
                   },
                   circle,
+                  output,
                 );
               }
             }}
