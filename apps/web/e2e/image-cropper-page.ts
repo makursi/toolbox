@@ -1,4 +1,4 @@
-import { expect, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 /**
  * How the gate drives the Image cropper Tool.
@@ -119,6 +119,8 @@ export type DecodedPng = {
   height: number;
   /** The centre of each quadrant, in reading order: top-left, top-right, bottom-left, bottom-right. */
   quadrants: number[][];
+  /** The four corner pixels, in reading order: top-left, top-right, bottom-left, bottom-right. */
+  corners: number[][];
 };
 
 /** Decode a downloaded PNG in a blank page's canvas and read its quadrant centres. */
@@ -152,6 +154,12 @@ export async function decodePng(context: BrowserContext, bytes: Buffer): Promise
             at(quarterWidth, bitmap.height - quarterHeight),
             at(bitmap.width - quarterWidth, bitmap.height - quarterHeight),
           ],
+          corners: [
+            at(0, 0),
+            at(bitmap.width - 1, 0),
+            at(0, bitmap.height - 1),
+            at(bitmap.width - 1, bitmap.height - 1),
+          ],
         };
       } finally {
         bitmap.close();
@@ -160,4 +168,81 @@ export async function decodePng(context: BrowserContext, bytes: Buffer): Promise
   } finally {
     await reader.close();
   }
+}
+
+export type CropperBox = { x: number; y: number; width: number; height: number };
+
+/** The rendered boxes of the stage, the crop frame and the displayed picture. */
+export async function cropperBoxes(
+  page: Page,
+  options: { scroll?: boolean } = {},
+): Promise<{ stage: CropperBox; frame: CropperBox; picture: CropperBox }> {
+  const measure = async (slot: string): Promise<CropperBox> => {
+    const locator = page.locator(`[data-slot="${slot}"]`);
+    if (options.scroll !== false) await locator.scrollIntoViewIfNeeded();
+    await expect(locator).toBeVisible();
+    const box = await locator.boundingBox();
+    if (box === null) throw new Error(`the ${slot} has no box to measure`);
+    return box;
+  };
+
+  return {
+    stage: await measure("cropper-stage-view"),
+    frame: await measure("cropper-frame"),
+    picture: await measure("cropper-picture"),
+  };
+}
+
+/** The crop readout's width and height in upright source pixels. */
+export async function readCropSize(page: Page): Promise<{ width: number; height: number }> {
+  const text = (await page.locator('[data-slot="cropper-crop-readout"]').innerText()).trim();
+  const match = /^裁切框 (\d+) × (\d+) 像素$/.exec(text);
+  if (match === null) throw new Error(`the crop readout did not parse: ${text}`);
+  return { width: Number(match[1]), height: Number(match[2]) };
+}
+
+/** The zoom readout as a whole percentage. */
+export async function readZoomPercent(page: Page): Promise<number> {
+  const text = (await page.locator('[data-slot="cropper-zoom-readout"]').innerText()).trim();
+  const match = /^(\d+)%$/.exec(text);
+  if (match === null) throw new Error(`the zoom readout did not parse: ${text}`);
+  return Number(match[1]);
+}
+
+/** Drag a locator's centre by a viewport delta with the real mouse. */
+export async function dragBy(
+  page: Page,
+  locator: Locator,
+  deltaX: number,
+  deltaY: number,
+): Promise<void> {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error("the handle or frame to drag has no box");
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const viewport = page.viewportSize();
+  if (
+    viewport !== null &&
+    (point.x < 0 || point.y < 0 || point.x >= viewport.width || point.y >= viewport.height)
+  ) {
+    throw new Error(
+      `the drag starts at ${Math.round(point.x)},${Math.round(point.y)}, outside the ${viewport.width}×${viewport.height} viewport`,
+    );
+  }
+
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.move(point.x + deltaX, point.y + deltaY, { steps: 12 });
+  await page.mouse.up();
+}
+
+/** Whether one box contains another, with the one-pixel slack of a rendered hairline. */
+export function contains(outer: CropperBox, inner: CropperBox): boolean {
+  const slack = 1;
+  return (
+    inner.x >= outer.x - slack &&
+    inner.y >= outer.y - slack &&
+    inner.x + inner.width <= outer.x + outer.width + slack &&
+    inner.y + inner.height <= outer.y + outer.height + slack
+  );
 }

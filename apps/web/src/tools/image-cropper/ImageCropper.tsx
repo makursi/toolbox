@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
-import { initialFrame, type CropFrame } from "./core/frame";
+import { cropOf, initialView, zoomIn, zoomOut, type CropView } from "./core/crop-view";
 import {
   downloadLabel,
   exportFailed,
@@ -16,14 +16,14 @@ import {
   originalSize,
   pickLabel,
 } from "./core/hints";
+import { CropStage } from "./crop-stage/crop-stage";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
 
 /**
- * The Image cropper page: one picture in, a PNG of the whole picture out.
+ * The Image cropper page: one picture in, a crop of it out.
  *
- * The picture is decoded once for its upright size and again for the export, so
- * the preview (`<img>`) and the exported pixels both start from the same frame
- * rectangle. Everything stays in the tab.
+ * The CropStage owns the view the preview draws from and the export reads the
+ * same crop view. Everything stays in the tab.
  */
 
 type Picture = {
@@ -39,8 +39,42 @@ const SECONDARY_ACTION =
 export function ImageCropper() {
   const input = useRef<HTMLInputElement | null>(null);
   const [picture, setPicture] = useState<Picture | null>(null);
-  const [frame, setFrame] = useState<CropFrame | null>(null);
+  const [view, setView] = useState<CropView | null>(null);
   const { status, result, start, reset } = useExport();
+  const hasView = view !== null;
+
+  useEffect(() => {
+    if (!hasView) return undefined;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      ) {
+        return;
+      }
+
+      const direction =
+        event.key === "+" || event.key === "="
+          ? "in"
+          : event.key === "-" || event.key === "_" || event.key === "−"
+            ? "out"
+            : null;
+      if (direction === null) return;
+
+      event.preventDefault();
+      setView((current) => {
+        if (current === null) return current;
+        return direction === "in" ? zoomIn(current) : zoomOut(current);
+      });
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [hasView]);
 
   const accept = useCallback(
     async (file: File) => {
@@ -51,7 +85,7 @@ export function ImageCropper() {
         bitmap.close();
 
         setPicture({ name: file.name, file, width, height });
-        setFrame(initialFrame({ width, height }));
+        setView(initialView({ width, height }));
         reset();
       } catch (error) {
         // oxlint-disable-next-line no-console -- the decode error is the only reason the console can hold.
@@ -90,7 +124,9 @@ export function ImageCropper() {
             </p>
           </section>
 
-          <Stage frame={frame ?? initialFrame(picture)} picture={picture} />
+          {view !== null && (
+            <CropStage file={picture.file} name={picture.name} onViewChange={setView} view={view} />
+          )}
         </>
       )}
 
@@ -119,9 +155,9 @@ export function ImageCropper() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button
             className="action-full-width touch-target h-[42px] border border-transparent px-[22px] text-base leading-4 font-semibold"
-            disabled={picture === null || frame === null || exporting}
+            disabled={picture === null || view === null || exporting}
             onClick={() => {
-              if (picture !== null && frame !== null) void start(picture, frame);
+              if (picture !== null && view !== null) void start(picture, cropOf(view));
             }}
           >
             {exporting ? exportingLabel : exportLabel}
@@ -139,30 +175,6 @@ export function ImageCropper() {
         </div>
       </div>
     </div>
-  );
-}
-
-function Stage({ picture, frame }: { picture: Picture; frame: CropFrame }) {
-  const url = useObjectUrl(picture.file, picture.file.type || "image/jpeg");
-
-  return (
-    <section className="flex justify-center" data-slot="cropper-stage">
-      <div
-        className="relative w-full max-w-[604px] overflow-hidden bg-card ring-1 ring-border"
-        data-slot="cropper-frame"
-        style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
-      >
-        {
-          // oxlint-disable-next-line nextjs/no-img-element -- the source is a `blob:` URL minted in this tab, so there is no optimizer that could fetch it.
-          <img
-            alt={picture.name}
-            className="block size-full object-cover"
-            draggable={false}
-            src={url}
-          />
-        }
-      </div>
-    </section>
   );
 }
 
