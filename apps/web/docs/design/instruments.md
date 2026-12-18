@@ -735,6 +735,8 @@ mode。`concurrently` 的 `successCondition` 只有 `command-check`，`killOther
 launcher；launcher 使用它作为 `--user-data-dir`
 且不删除，单独调用 launcher 时没有该变量仍保持自己创建并清理一次性 profile。等所有角色都退出后，runner 删除这个目录、核对没有所属子进程仍存活、确认两个端口都释放；任一项失败都是非零退出并点名留下的路径、PID 或端口。只有 check 通过且清理全部完成才退出 0。强杀 supervisor 的残余 profile 无人清理是已接受的残余风险，没有陈旧目录清扫。
 
+**运行环境的前提**：这条命令要求项目钉住的 pnpm 至少 12.8.0。更早的 pnpm 在 Windows 按 Ctrl+C 时不等待被中断的脚本退出，runner 来不及清理；2026-12-18 实测 12.3.4 留下 profile，12.8.0 完成清理。
+
 ## 无障碍：门禁里的 axe 检查（#306）
 
 **这一节记的是门禁的一步，不是量具**：`apps/web/e2e/accessibility.spec.ts`

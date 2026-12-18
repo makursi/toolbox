@@ -26,6 +26,10 @@ The selected argv is serialized into `INSTRUMENT_SELECTION` for the check role.
 those arguments, so an empty selection is the default sweep and a non-empty one
 reaches the existing CLI unchanged.
 
+The run relies on the repository's pnpm 12.8.0 pin for Ctrl+C cleanup: on
+Windows the earlier pnpm did not wait for the interrupted script, so the runner
+was gone before it could clean. pnpm 12.8 waits for its script to shut down.
+
 ## The two phases
 
 `startBuild` gives `concurrently` one command named `build`:
