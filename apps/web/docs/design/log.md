@@ -1578,3 +1578,13 @@ listener 仍在运行，测试停止它后端口空闲。**两轴复核修复**�
 `.turbo/gate-temp` 作为 TEMP/TMP/TMPDIR 跑
 `node scripts/gate.mjs`，**15步全绿**（fmt:check、文档与 falsify、lint、typecheck、Vitest
 **744 passed / 78 文件**）。
+
+**修复后的最终复核（2026-12-18，commit 863d4bb）**：根 `pnpm instruments`
+的完整默认扫描 exit 0、`ALL PASS`、555.7s、cleanup complete；根
+`pnpm instruments -- --falsify --claim desktop-shell --case 1440` exit
+0、`ALL FALSIFIED`、89.6s；根无效 Claim exit
+1、8.1s；只杀 server 与只杀 browser 各 exit 1、cleanup complete；占用 3111 /
+9333 时分别 5.7s / 5.8s 后 exit
+1、原 listener 仍在；真实 Windows 伪控制台 Ctrl+C 在 pnpm 12.8.0 下 exit 1，打印
+`interrupted; exiting nonzero after cleanup` 与 cleanup
+complete。终态 3111/9333 空闲，没有 `toolbox-instruments-run-*` 留下。
