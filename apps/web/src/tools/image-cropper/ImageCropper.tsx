@@ -11,7 +11,6 @@ import { CircleAvatar } from "./circle-avatar/circle-avatar";
 import {
   applyRatio,
   cropOf,
-  initialView,
   orientView,
   resetView,
   zoomIn,
@@ -19,7 +18,8 @@ import {
   type CropView,
 } from "./core/crop-view";
 import { exportPlan, exportSize } from "./core/export-size";
-import { DEFAULT_FORMAT, DEFAULT_QUALITY, type ExportFormat } from "./core/formats";
+import { type ExportFormat } from "./core/formats";
+import { EMPTY_EDITOR, freshImport, type EditorState } from "./core/fresh-import";
 import {
   changePictureLabel,
   downloadLabel,
@@ -38,7 +38,7 @@ import {
   widthLabel,
 } from "./core/hints";
 import type { OrientationAction } from "./core/orientation";
-import { DEFAULT_RATIO, type Ratio } from "./core/ratios";
+import { type Ratio } from "./core/ratios";
 import { CropStage } from "./crop-stage/crop-stage";
 import { ExportControls } from "./export-controls/export-controls";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
@@ -53,15 +53,24 @@ export function ImageCropper() {
   const input = useRef<HTMLInputElement | null>(null);
   const { picture, reading, message, importFiles, remove } = usePictureImport();
   const [dragging, setDragging] = useState(false);
-  const [view, setView] = useState<CropView | null>(null);
-  const [widthInput, setWidthInput] = useState("");
-  const [format, setFormat] = useState<ExportFormat>(DEFAULT_FORMAT);
-  const [quality, setQuality] = useState(DEFAULT_QUALITY);
+  const [view, setView] = useState<CropView | null>(EMPTY_EDITOR.view);
+  const [widthInput, setWidthInput] = useState(EMPTY_EDITOR.width);
+  const [format, setFormat] = useState<ExportFormat>(EMPTY_EDITOR.format);
+  const [quality, setQuality] = useState(EMPTY_EDITOR.quality);
   const [grid, setGrid] = useState(true);
-  const [circle, setCircle] = useState(false);
-  const ratioBeforeCircle = useRef<Ratio>(DEFAULT_RATIO);
+  const [circle, setCircle] = useState(EMPTY_EDITOR.circle);
+  const ratioBeforeCircle = useRef<Ratio>(EMPTY_EDITOR.ratioBeforeCircle);
   const { status, result, start, reset } = useExport();
   const hasView = view !== null;
+
+  const adopt = useCallback((state: EditorState) => {
+    setView(state.view);
+    setFormat(state.format);
+    setQuality(state.quality);
+    setWidthInput(state.width);
+    setCircle(state.circle);
+    ratioBeforeCircle.current = state.ratioBeforeCircle;
+  }, []);
 
   useEffect(() => {
     if (!hasView) return undefined;
@@ -100,15 +109,11 @@ export function ImageCropper() {
     (files: readonly File[]) => {
       void importFiles(files).then((accepted) => {
         if (accepted === null) return;
-        setFormat(DEFAULT_FORMAT);
-        setQuality(DEFAULT_QUALITY);
+        adopt(freshImport(accepted));
         reset();
-        setCircle(false);
-        ratioBeforeCircle.current = DEFAULT_RATIO;
-        setView(initialView(accepted));
       });
     },
-    [importFiles, reset],
+    [adopt, importFiles, reset],
   );
 
   const changeFormat = useCallback(
@@ -141,10 +146,8 @@ export function ImageCropper() {
   const discard = useCallback(() => {
     remove();
     reset();
-    setCircle(false);
-    ratioBeforeCircle.current = DEFAULT_RATIO;
-    setView(null);
-  }, [remove, reset]);
+    adopt(EMPTY_EDITOR);
+  }, [adopt, remove, reset]);
 
   const applyOrientation = useCallback((action: OrientationAction) => {
     setView((current) => (current === null ? current : orientView(current, action)));

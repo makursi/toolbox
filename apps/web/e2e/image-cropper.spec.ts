@@ -502,6 +502,266 @@ test("drag, 换一张, 移除 and paste load and clear the picture by the same p
   await expect(page.locator('[data-slot="cropper-picture"]')).toBeVisible();
 });
 
+type EditorSnapshot = {
+  crop: { width: number; height: number };
+  zoom: number;
+  ratio: string;
+  circle: string | null;
+  format: string;
+  width: string;
+  quality: string;
+  frame: CropperBox;
+  picture: CropperBox;
+  result: string;
+};
+
+async function readEditorSnapshot(page: Page): Promise<EditorSnapshot> {
+  const boxes = await cropperBoxes(page);
+  const relative = (box: CropperBox): CropperBox => ({
+    x: box.x - boxes.stage.x,
+    y: box.y - boxes.stage.y,
+    width: box.width,
+    height: box.height,
+  });
+
+  return {
+    crop: await readCropSize(page),
+    zoom: await readZoomPercent(page),
+    ratio: await page
+      .getByRole("radiogroup", { name: "常用比例" })
+      .getByRole("radio", { checked: true })
+      .innerText(),
+    circle: await page
+      .getByRole("switch", { name: "圆形头像", exact: true })
+      .getAttribute("aria-checked"),
+    format: await page
+      .getByRole("radiogroup", { name: "导出格式" })
+      .getByRole("radio", { checked: true })
+      .innerText(),
+    width: await page.getByLabel("导出宽度（像素）", { exact: true }).inputValue(),
+    quality: await page.getByLabel("质量", { exact: true }).inputValue(),
+    frame: relative(boxes.frame),
+    picture: relative(boxes.picture),
+    result: await page.locator('[data-slot="cropper-result"]').innerText(),
+  };
+}
+
+async function expectFreshPicture(
+  page: Page,
+  picture: { name: string; width: number; height: number },
+): Promise<void> {
+  await expect(page.getByText(picture.name, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(`原图 ${picture.width} × ${picture.height}`, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("radiogroup", { name: "常用比例" })
+      .getByRole("radio", { name: "自由", exact: true }),
+  ).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("switch", { name: "圆形头像", exact: true })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await expect(
+    page
+      .getByRole("radiogroup", { name: "导出格式" })
+      .getByRole("radio", { name: "PNG", exact: true }),
+  ).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByLabel("质量", { exact: true })).toHaveCount(0);
+
+  const width = page.getByLabel("导出宽度（像素）", { exact: true });
+  await expect(width).toHaveValue("");
+  await expect(width).toHaveAttribute("placeholder", String(picture.width));
+
+  expect(await readCropSize(page)).toEqual({ width: picture.width, height: picture.height });
+  expect(await readZoomPercent(page)).toBe(100);
+  expectOrientations(await readRenderedQuadrants(page), ["red", "green", "blue", "yellow"]);
+
+  const boxes = await cropperBoxes(page);
+  expectNear(boxes.picture.x, boxes.stage.x, "a fresh picture starts at the stage's left");
+  expectNear(boxes.picture.y, boxes.stage.y, "a fresh picture starts at the stage's top");
+  expectNear(boxes.picture.width, boxes.stage.width, "a fresh picture fills the stage's width");
+  expectNear(boxes.picture.height, boxes.stage.height, "a fresh picture fills the stage's height");
+  expectNear(boxes.frame.x, boxes.stage.x, "a fresh frame starts at the picture's left");
+  expectNear(boxes.frame.y, boxes.stage.y, "a fresh frame starts at the picture's top");
+  expectNear(boxes.frame.width, boxes.stage.width, "a fresh frame is the whole picture's width");
+  expectNear(boxes.frame.height, boxes.stage.height, "a fresh frame is the whole picture's height");
+
+  await expect(
+    page.locator('[data-slot="cropper-result"]').getByRole("link", { name: "下载", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator('[data-slot="cropper-result"]')).not.toContainText("已生成");
+}
+
+test("an accepted replacement starts clean: every edit returns to its default", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const ratios = page.getByRole("radiogroup", { name: "常用比例" });
+  const formats = page.getByRole("radiogroup", { name: "导出格式" });
+  const width = page.getByLabel("导出宽度（像素）", { exact: true });
+  const quality = page.getByLabel("质量", { exact: true });
+  const circle = page.getByRole("switch", { name: "圆形头像", exact: true });
+
+  await ratios.getByRole("radio", { name: "3:4 小红书", exact: true }).click();
+  await dragBy(page, page.getByRole("button", { name: "右下角手柄", exact: true }), -48, -28);
+  await page.getByRole("button", { name: "向右旋转 90°", exact: true }).click();
+  await page.getByRole("button", { name: "水平翻转", exact: true }).click();
+  for (let press = 0; press < 2; press += 1) {
+    await page.getByRole("button", { name: "放大", exact: true }).click();
+  }
+  await dragBy(page, page.locator('[data-slot="cropper-frame"]'), 18, 10);
+  await circle.click();
+  await formats.getByRole("radio", { name: "JPEG", exact: true }).click();
+  await width.fill("640");
+  await quality.fill("40");
+
+  await expect(circle).toHaveAttribute("aria-checked", "true");
+  await expect(ratios.getByRole("radio", { name: "1:1 头像", exact: true })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await expect(formats.getByRole("radio", { name: "JPEG", exact: true })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await expect(width).toHaveValue("640");
+  await expect(quality).toHaveValue("40");
+  expect(await readZoomPercent(page)).toBeGreaterThan(100);
+
+  await downloadExport(page);
+  const resultLink = page
+    .locator('[data-slot="cropper-result"]')
+    .getByRole("link", { name: "下载", exact: true });
+  await expect(resultLink).toBeVisible();
+
+  const replacement = await jpeg(page.context(), {
+    width: 240,
+    height: 180,
+    name: "clean.jpg",
+  });
+  await chooseWithButton(page, replacement, "换一张");
+  await expectFreshPicture(page, { name: "clean.jpg", width: 240, height: 180 });
+
+  // PNG hides the quality row; switching to JPEG shows the default 90.
+  await formats.getByRole("radio", { name: "JPEG", exact: true }).click();
+  await expect(page.getByLabel("质量", { exact: true })).toHaveValue("90");
+
+  // A dropped and a pasted replacement are accepted imports too, and also start clean.
+  await width.fill("500");
+  const dropped = await jpeg(page.context(), { width: 96, height: 72, name: "dropped-again.jpg" });
+  await dropFiles(page, [dropped]);
+  await expectFreshPicture(page, { name: "dropped-again.jpg", width: 96, height: 72 });
+
+  await page.getByLabel("导出宽度（像素）", { exact: true }).fill("500");
+  const pasted = await jpeg(page.context(), { width: 120, height: 90, name: "pasted-again.jpg" });
+  await pasteFiles(page, [pasted]);
+  await expectFreshPicture(page, { name: "pasted-again.jpg", width: 120, height: 90 });
+});
+
+test("a refused replacement leaves every edit and its result untouched, and 移除 starts the next picture clean", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await open(page);
+  const photo = await jpeg(page.context(), { name: "kept.jpg" });
+  await chooseWithButton(page, photo);
+
+  const ratios = page.getByRole("radiogroup", { name: "常用比例" });
+  const formats = page.getByRole("radiogroup", { name: "导出格式" });
+  const width = page.getByLabel("导出宽度（像素）", { exact: true });
+  const circle = page.getByRole("switch", { name: "圆形头像", exact: true });
+
+  await ratios.getByRole("radio", { name: "3:4 小红书", exact: true }).click();
+  await dragBy(page, page.getByRole("button", { name: "右下角手柄", exact: true }), -40, -24);
+  await page.getByRole("button", { name: "向右旋转 90°", exact: true }).click();
+  await page.getByRole("button", { name: "垂直翻转", exact: true }).click();
+  for (let press = 0; press < 2; press += 1) {
+    await page.getByRole("button", { name: "放大", exact: true }).click();
+  }
+  await dragBy(page, page.locator('[data-slot="cropper-frame"]'), 18, 10);
+  await circle.click();
+  await formats.getByRole("radio", { name: "WebP", exact: true }).click();
+  await width.fill("640");
+  await page.getByLabel("质量", { exact: true }).fill("35");
+
+  await downloadExport(page);
+  const resultLink = page
+    .locator('[data-slot="cropper-result"]')
+    .getByRole("link", { name: "下载", exact: true });
+  await expect(resultLink).toBeVisible();
+
+  const before = await readEditorSnapshot(page);
+  const beforeQuadrants = await readRenderedQuadrants(page);
+  const message = page.locator('[data-slot="cropper-message"]');
+
+  const kept = async (sentence: string): Promise<void> => {
+    await expect(message).toHaveText(sentence);
+    expect(await readEditorSnapshot(page)).toEqual(before);
+  };
+
+  await dropFiles(page, [
+    { name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not an image", "utf8") },
+  ]);
+  await kept("这个文件不是图片，换一个再试。");
+
+  await dropFiles(page, [
+    { name: "loop.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a\0\0\0\0", "latin1") },
+  ]);
+  await kept("这个格式的图片暂时不支持，请换成 JPEG、PNG 或 WebP 的图片。");
+
+  await dropFiles(page, [{ name: "broken.png", mimeType: "image/png", buffer: pngHeader(10, 10) }]);
+  await kept("这张图片已经损坏，读不出来，换一张再试。");
+
+  await dropFiles(page, [
+    { name: "panorama.png", mimeType: "image/png", buffer: pngHeader(10_000, 5000) },
+  ]);
+  await kept("这张图有 10000 × 5000 像素，上限是 4000 万。");
+
+  await dropFiles(page, [{ name: "loop.png", mimeType: "image/png", buffer: apng() }]);
+  await kept("这张图是动图，只能裁静态图。");
+
+  await dropFiles(page, [{ name: "loop.webp", mimeType: "image/webp", buffer: animatedWebp() }]);
+  await kept("这张图是动图，只能裁静态图。");
+
+  const huge = Buffer.concat([photo.buffer, Buffer.alloc(21 * 1024 * 1024 - photo.buffer.length)]);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "huge.jpg", mimeType: "image/jpeg", buffer: huge });
+  await kept("这个文件有 21 MB，上限是 20 MB。");
+
+  expect(
+    await readRenderedQuadrants(page),
+    "the refusals left the preview's orientation as it was",
+  ).toEqual(beforeQuadrants);
+
+  await page.getByRole("button", { name: "移除", exact: true }).click();
+  await expect(page.getByRole("button", { name: "选择图片", exact: true })).toBeVisible();
+  await expect(page.getByText("先选择图片。", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "导出裁切图片", exact: true })).toBeDisabled();
+  await expect(
+    page.locator('[data-slot="cropper-result"]').getByRole("link", { name: "下载", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator('[data-slot="cropper-result"]')).not.toContainText("已生成");
+  await expect(page.getByText("kept.jpg", { exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-slot="cropper-stage"]')).toHaveCount(0);
+
+  const afterRemove = await png(page.context(), {
+    width: 120,
+    height: 80,
+    name: "after-remove.png",
+  });
+  await pasteFiles(page, [afterRemove]);
+  await expectFreshPicture(page, { name: "after-remove.png", width: 120, height: 80 });
+  await formats.getByRole("radio", { name: "JPEG", exact: true }).click();
+  await expect(page.getByLabel("质量", { exact: true })).toHaveValue("90");
+});
+
 test("several dropped or pasted files take the first and say so; a refused first hides the rest", async ({
   page,
 }) => {
