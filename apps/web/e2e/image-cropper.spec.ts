@@ -22,6 +22,7 @@ import {
   readImageHeader,
   readPixelsAt,
   readPreviewQuadrants,
+  readRenderedPixelsAt,
   readRenderedQuadrants,
   readPngHeader,
   readZoomPercent,
@@ -784,6 +785,150 @@ test("导出宽度 refuses an output whose side would pass 8192 pixels", async (
   await expect(page.getByText("导出图的边长不能超过 8192 像素。", { exact: true })).toHaveCount(0);
 });
 
+const RATIO_LABELS = [
+  "自由",
+  "1:1 头像",
+  "3:4 小红书",
+  "4:3 横图",
+  "16:9 封面",
+  "9:16 竖屏",
+  "2:3 海报",
+  "5:7 证件",
+] as const;
+
+test("常用比例 is one single-select ToggleGroup of two columns with the seven fixed ratios beside 自由", async ({
+  page,
+}) => {
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const group = page.getByRole("radiogroup", { name: "常用比例" });
+  await expect(group).toBeVisible();
+  const radios = group.getByRole("radio");
+  await expect(radios).toHaveCount(RATIO_LABELS.length);
+
+  const boxes = await Promise.all(
+    RATIO_LABELS.map(async (label, index) => {
+      const radio = group.getByRole("radio", { name: label, exact: true });
+      await expect(radio, label).toBeVisible();
+      await expect(radio, label).toHaveAttribute("aria-checked", index === 0 ? "true" : "false");
+      const box = await radio.boundingBox();
+      if (box === null) throw new Error(`${label} has no box to measure`);
+      return box;
+    }),
+  );
+
+  for (let row = 0; row < 4; row += 1) {
+    const left = boxes[row * 2];
+    const right = boxes[row * 2 + 1];
+    if (left === undefined || right === undefined) throw new Error("a ratio row is missing a cell");
+    expect(
+      Math.abs(left.y - right.y),
+      "a ratio row's two items sit side by side",
+    ).toBeLessThanOrEqual(1);
+    expect(right.x, "the second ratio column is to the right of the first").toBeGreaterThan(left.x);
+    if (row > 0) {
+      const previous = boxes[(row - 1) * 2];
+      if (previous === undefined) throw new Error("a previous ratio row is missing");
+      expect(left.y, "each ratio pair makes a new row").toBeGreaterThan(previous.y + 10);
+      expect(Math.abs(left.x - boxes[0]!.x), "the first column aligns").toBeLessThanOrEqual(1);
+      expect(Math.abs(right.x - boxes[1]!.x), "the second column aligns").toBeLessThanOrEqual(1);
+    }
+  }
+
+  // The checked item is the group's one Tab stop, and the arrows move the choice and wrap.
+  await group.getByRole("radio", { name: "自由", exact: true }).focus();
+  await page.keyboard.press("ArrowLeft");
+  const last = group.getByRole("radio", { name: "5:7 证件", exact: true });
+  await expect(last).toHaveAttribute("aria-checked", "true");
+  await expect(last).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  const free = group.getByRole("radio", { name: "自由", exact: true });
+  await expect(free).toHaveAttribute("aria-checked", "true");
+  await expect(free).toBeFocused();
+});
+
+test("a ratio choice reshapes the frame and its export around the same centre and area, and 自由 keeps that size", async ({
+  page,
+}) => {
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const group = page.getByRole("radiogroup", { name: "常用比例" });
+  const free = group.getByRole("radio", { name: "自由", exact: true });
+  const portrait = group.getByRole("radio", { name: "3:4 小红书", exact: true });
+  const landscape = group.getByRole("radio", { name: "4:3 横图", exact: true });
+
+  expect(await readCropSize(page)).toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
+
+  await portrait.click();
+  await expect(portrait).toHaveAttribute("aria-checked", "true");
+  await expect(free).toHaveAttribute("aria-checked", "false");
+  expect(await readCropSize(page)).toEqual({ width: 150, height: 200 });
+
+  const portraitFrame = await page.locator('[data-slot="cropper-frame"]').boundingBox();
+  const stage = await page.locator('[data-slot="cropper-stage-view"]').boundingBox();
+  if (portraitFrame === null || stage === null) throw new Error("the stage or frame has no box");
+  expect(
+    Math.abs(portraitFrame.width / portraitFrame.height - 3 / 4),
+    "the stage draws the 3:4 frame",
+  ).toBeLessThan(0.01);
+  expect(
+    Math.abs(
+      (portraitFrame.x + portraitFrame.width / 2 - (stage.x + stage.width / 2)) /
+        (stage.width / PHOTO_WIDTH),
+    ),
+    "the ratio switch keeps the frame's centre",
+  ).toBeLessThan(1);
+
+  const portraitExport = await downloadExport(page);
+  expect(portraitExport.name).toBe("photo-裁切.png");
+  expect(readPngHeader(portraitExport.bytes)).toEqual({ width: 150, height: 200 });
+  const portraitDecoded = await decodePng(page.context(), portraitExport.bytes);
+  expectQuadrants(portraitDecoded.quadrants);
+
+  await landscape.click();
+  await expect(landscape).toHaveAttribute("aria-checked", "true");
+  expect(await readCropSize(page)).toEqual({ width: 200, height: 150 });
+
+  const landscapeFrame = await page.locator('[data-slot="cropper-frame"]').boundingBox();
+  if (landscapeFrame === null) throw new Error("the landscape frame has no box");
+  expect(
+    Math.abs(landscapeFrame.width / landscapeFrame.height - 4 / 3),
+    "the stage draws the 4:3 frame",
+  ).toBeLessThan(0.01);
+  expect(
+    Math.abs(
+      (landscapeFrame.x + landscapeFrame.width / 2 - (stage.x + stage.width / 2)) /
+        (stage.width / PHOTO_WIDTH),
+    ),
+    "the 4:3 switch keeps the centre and its area",
+  ).toBeLessThan(1);
+
+  const landscapeExport = await downloadExport(page);
+  expect(readPngHeader(landscapeExport.bytes)).toEqual({ width: 200, height: 150 });
+  const landscapeDecoded = await decodePng(page.context(), landscapeExport.bytes);
+  expectQuadrants(landscapeDecoded.quadrants);
+
+  await free.click();
+  await expect(free).toHaveAttribute("aria-checked", "true");
+  expect(await readCropSize(page)).toEqual({ width: 200, height: 150 });
+  const freedFrame = await page.locator('[data-slot="cropper-frame"]').boundingBox();
+  if (freedFrame === null) throw new Error("the freed frame has no box");
+  expect(
+    Math.abs(freedFrame.width - landscapeFrame.width) <= 1 &&
+      Math.abs(freedFrame.height - landscapeFrame.height) <= 1 &&
+      Math.abs(freedFrame.x - landscapeFrame.x) <= 1 &&
+      Math.abs(freedFrame.y - landscapeFrame.y) <= 1,
+    "自由 releases the link without resizing the frame",
+  ).toBe(true);
+
+  const freeExport = await downloadExport(page);
+  expect(readPngHeader(freeExport.bytes)).toEqual({ width: 200, height: 150 });
+});
+
 type HandleMove = {
   name: string;
   dx: number;
@@ -1290,12 +1435,12 @@ test("三分线 starts on as a switch, draws two hairlines each way inside the f
   await expect(lines).toHaveCount(4);
 
   const boxes = await cropperBoxes(page);
-  const lineBoxes = await lines.evaluateAll((elements) =>
-    elements.map((element) => {
-      const box = element.getBoundingClientRect();
-      return { x: box.x, y: box.y, width: box.width, height: box.height };
-    }),
-  );
+  const lineBoxes: CropperBox[] = [];
+  for (let index = 0; index < 4; index += 1) {
+    const box = await lines.nth(index).boundingBox();
+    if (box === null) throw new Error(`grid line ${index} has no box to measure`);
+    lineBoxes.push(box);
+  }
   const vertical = lineBoxes.filter((box) => box.width <= 2 && box.height > 2);
   const horizontal = lineBoxes.filter((box) => box.height <= 2 && box.width > 2);
   expect(vertical).toHaveLength(2);
@@ -1357,13 +1502,19 @@ test("三分线 starts on as a switch, draws two hairlines each way inside the f
   ).toEqual(sourcePixels);
 });
 
-test("重置裁切 clears rotation, flips, zoom and the frame while keeping the export settings", async ({
+test("重置裁切 clears rotation, flips, zoom and the frame while keeping the ratio and export settings", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   await open(page);
   const photo = await jpeg(page.context());
   await chooseWithButton(page, photo);
+
+  const ratios = page.getByRole("radiogroup", { name: "常用比例" });
+  const portrait = ratios.getByRole("radio", { name: "3:4 小红书", exact: true });
+  await portrait.click();
+  await expect(portrait).toHaveAttribute("aria-checked", "true");
+  expect(await readCropSize(page)).toEqual({ width: 150, height: 200 });
 
   const southEast = page.getByRole("button", { name: "右下角手柄", exact: true });
   await dragBy(page, southEast, -100, -60);
@@ -1383,30 +1534,51 @@ test("重置裁切 clears rotation, flips, zoom and the frame while keeping the 
   const quality = page.getByLabel("质量", { exact: true });
   await quality.fill("50");
 
-  expect(await readCropSize(page)).not.toEqual({ width: 320, height: 200 });
+  expect(await readCropSize(page)).not.toEqual({ width: 150, height: 200 });
   expect(await readZoomPercent(page)).toBeGreaterThan(100);
 
   await page.getByRole("button", { name: "重置裁切", exact: true }).click();
 
-  expect(await readCropSize(page)).toEqual({ width: 320, height: 200 });
+  expect(await readCropSize(page)).toEqual({ width: 150, height: 200 });
   expect(await readZoomPercent(page)).toBe(100);
-  expectOrientations(await readRenderedQuadrants(page), ["red", "green", "blue", "yellow"]);
+  expectOrientations(
+    await readRenderedPixelsAt(page, [
+      { x: 120 / 320, y: 50 / 200 },
+      { x: 200 / 320, y: 50 / 200 },
+      { x: 120 / 320, y: 150 / 200 },
+      { x: 200 / 320, y: 150 / 200 },
+    ]),
+    ["red", "green", "blue", "yellow"],
+  );
   const reset = await cropperBoxes(page);
-  expectNear(reset.frame.x, reset.stage.x, "the reset frame starts at the stage's left");
-  expectNear(reset.frame.y, reset.stage.y, "the reset frame starts at the stage's top");
-  expectNear(reset.frame.width, reset.stage.width, "the reset frame is the whole picture");
-  expectNear(reset.frame.height, reset.stage.height, "the reset frame is the whole picture");
-  expectNear(reset.picture.x, reset.frame.x, "the reset picture fills the frame's left");
-  expectNear(reset.picture.y, reset.frame.y, "the reset picture fills the frame's top");
-  expectNear(reset.picture.width, reset.frame.width, "the reset picture fills the frame's width");
+  const resetFrame = frameInStage(reset);
   expectNear(
-    reset.picture.height,
-    reset.frame.height,
-    "the reset picture fills the frame's height",
+    resetFrame.x,
+    (85 / 320) * reset.stage.width,
+    "the reset 3:4 frame is centred in the whole picture",
+  );
+  expectNear(resetFrame.y, 0, "the reset 3:4 frame reaches the top of the picture");
+  expectNear(
+    resetFrame.width,
+    (150 / 320) * reset.stage.width,
+    "the reset frame is the largest 3:4 frame the picture holds",
+  );
+  expectNear(
+    resetFrame.height,
+    reset.stage.height,
+    "the reset frame is the largest 3:4 frame the picture holds",
+  );
+  expectNear(reset.picture.x, reset.stage.x, "the reset picture is the whole picture");
+  expectNear(reset.picture.y, reset.stage.y, "the reset picture is the whole picture");
+  expectNear(reset.picture.width, reset.stage.width, "the reset picture is the whole picture");
+  expectNear(reset.picture.height, reset.stage.height, "the reset picture is the whole picture");
+  expect(contains(reset.picture, reset.frame), "the reset picture fills the kept-ratio frame").toBe(
+    true,
   );
 
   await expect(width).toHaveValue("640");
-  await expect(width).toHaveAttribute("placeholder", "320");
+  await expect(width).toHaveAttribute("placeholder", "150");
+  await expect(portrait).toHaveAttribute("aria-checked", "true");
   await expect(format.getByRole("radio", { name: "JPEG", exact: true })).toHaveAttribute(
     "aria-checked",
     "true",
@@ -1422,7 +1594,7 @@ test("重置裁切 clears rotation, flips, zoom and the frame while keeping the 
   expect(readImageHeader(exported.bytes)).toEqual({
     format: "jpeg",
     width: 640,
-    height: 400,
+    height: 853,
   });
   expectOrientations((await decodeImage(page.context(), exported.bytes, "image/jpeg")).quadrants, [
     "red",

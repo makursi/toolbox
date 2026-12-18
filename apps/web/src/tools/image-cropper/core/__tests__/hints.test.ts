@@ -20,6 +20,8 @@ import {
   originalSize,
   pickLabel,
   qualityLabel,
+  ratioHeading,
+  ratioLabels,
   readingLabel,
   removeLabel,
   resetCropLabel,
@@ -52,6 +54,17 @@ describe("the Image cropper's visitor copy", () => {
     expect(zoomOutLabel).toBe("缩小");
     expect(zoomInLabel).toBe("放大");
     expect(formatHeading).toBe("导出格式");
+    expect(ratioHeading).toBe("常用比例");
+    expect(ratioLabels).toEqual({
+      free: "自由",
+      "1:1": "1:1 头像",
+      "3:4": "3:4 小红书",
+      "4:3": "4:3 横图",
+      "16:9": "16:9 封面",
+      "9:16": "9:16 竖屏",
+      "2:3": "2:3 海报",
+      "5:7": "5:7 证件",
+    });
     expect(qualityLabel).toBe("质量");
     expect(changePictureLabel).toBe("换一张");
     expect(removeLabel).toBe("移除");
@@ -106,6 +119,8 @@ describe("the Image cropper's visitor copy", () => {
       needPicture,
       exportFailed,
       formatHeading,
+      ratioHeading,
+      ...Object.values(ratioLabels),
       qualityLabel,
       widthLabel,
       widthHint,

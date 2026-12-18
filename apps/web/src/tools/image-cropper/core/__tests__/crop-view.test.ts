@@ -4,6 +4,7 @@ import {
   HANDLES,
   MAX_SCALE,
   type Handle,
+  applyRatio,
   coverScale,
   cropOf,
   displayRect,
@@ -249,6 +250,24 @@ describe("turning and flipping the picture under the frame", () => {
       y: -50,
     });
     expect(resetView(edited)).toEqual(initialView(PICTURE));
+  });
+
+  it("resets to the largest centred frame of the kept ratio after turns and zoom", () => {
+    const framed = applyRatio(initialView(PICTURE), "3:4");
+    expectRect(framed.frame, { x: 85, y: 0, width: 150, height: 200 });
+    let view = orientView(zoomTo(framed, 2), "rotate-right");
+    expect(view.ratio).toBe("3:4");
+    view = orientView(view, "flip-vertical");
+    expect(view.ratio).toBe("3:4");
+
+    const reset = resetView(view);
+    expect(reset.ratio).toBe("3:4");
+    expect(reset.orientation).toBe(1);
+    expect(reset.scale).toBe(1);
+    expect(reset.offset).toEqual({ x: 0, y: 0 });
+    expectRect(reset.frame, framed.frame);
+    expect(pictureCoversFrame(reset)).toBe(true);
+    expect(zoomPercent(reset)).toBe(100);
   });
 });
 

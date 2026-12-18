@@ -1,3 +1,5 @@
+import type { Ratio } from "./ratios";
+
 export const pickLabel = "选择图片";
 export const dropHint = "拖入图片，或粘贴剪贴板里的图片。";
 export const changePictureLabel = "换一张";
@@ -19,6 +21,17 @@ export const flipVerticalLabel = "垂直翻转";
 export const thirdsLabel = "三分线";
 export const resetCropLabel = "重置裁切";
 export const formatHeading = "导出格式";
+export const ratioHeading = "常用比例";
+export const ratioLabels: Record<Ratio, string> = {
+  free: "自由",
+  "1:1": "1:1 头像",
+  "3:4": "3:4 小红书",
+  "4:3": "4:3 横图",
+  "16:9": "16:9 封面",
+  "9:16": "9:16 竖屏",
+  "2:3": "2:3 海报",
+  "5:7": "5:7 证件",
+};
 export const qualityLabel = "质量";
 export const widthLabel = "导出宽度（像素）";
 export const widthHint = "留空用裁切框的原尺寸。";

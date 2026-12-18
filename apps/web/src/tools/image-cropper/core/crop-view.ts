@@ -7,6 +7,7 @@ import {
   type OrientationAction,
   type PictureOrientation,
 } from "./orientation";
+import { DEFAULT_RATIO, ratioAspects, reshapeFrame, type Ratio } from "./ratios";
 
 /** A point in the stage's units or in the upright picture's source pixels. */
 export type Point = { x: number; y: number };
@@ -20,6 +21,7 @@ export type CropView = {
   picture: Size;
   orientation: PictureOrientation;
   frame: CropFrame;
+  ratio: Ratio;
   scale: number;
   offset: Point;
 };
@@ -41,6 +43,7 @@ export function initialView(picture: Size): CropView {
     picture: { width: picture.width, height: picture.height },
     orientation: 1,
     frame: initialFrame(picture),
+    ratio: DEFAULT_RATIO,
     scale: 1,
     offset: { x: 0, y: 0 },
   };
@@ -49,6 +52,13 @@ export function initialView(picture: Size): CropView {
 /** The picture's pixel box after its quarter turns and flips. */
 export function orientedPicture(view: CropView): Size {
   return displaySize(view.picture, view.orientation);
+}
+
+/** Select a ratio for the frame, reshaping a fixed one around its centre and area. */
+export function applyRatio(view: CropView, ratio: Ratio): CropView {
+  if (view.ratio === ratio) return view;
+  if (ratioAspects[ratio] === null) return { ...view, ratio };
+  return { ...view, ratio, frame: reshapeFrame(view.frame, ratio, frameBounds(view)) };
 }
 
 /** The picture scale at which it exactly covers the frame. */
@@ -182,6 +192,9 @@ export function movePicture(view: CropView, delta: Point): CropView {
 
 /** Drag a handle by a stage-unit delta, clamped to the picture bounds and the one-pixel floor. */
 export function resizeFrame(view: CropView, handle: Handle, delta: Point): CropView {
+  const aspect = ratioAspects[view.ratio];
+  if (aspect !== null) return resizeLockedFrame(view, handle, delta, aspect);
+
   const { frame } = view;
   const bounds = frameBounds(view);
   const minWidth = view.scale;
@@ -218,6 +231,85 @@ export function resizeFrame(view: CropView, handle: Handle, delta: Point): CropV
     ...view,
     frame: { x: left, y: top, width: right - left, height: bottom - top },
   };
+}
+
+function resizeLockedFrame(view: CropView, handle: Handle, delta: Point, aspect: number): CropView {
+  const { frame } = view;
+  const bounds = frameBounds(view);
+  const minSide = view.scale;
+  const minWidth = Math.max(minSide, minSide * aspect);
+  const centreX = frame.x + frame.width / 2;
+  const centreY = frame.y + frame.height / 2;
+
+  if (handle === "e" || handle === "w") {
+    const right = handle === "e";
+    const anchorX = right ? frame.x : frame.x + frame.width;
+    const maxFromX = right ? bounds.x + bounds.width - anchorX : anchorX - bounds.x;
+    const maxHalfHeight = Math.min(centreY - bounds.y, bounds.y + bounds.height - centreY);
+    const maxWidth = Math.max(0, Math.min(maxFromX, 2 * maxHalfHeight * aspect));
+    const desired = frame.width + (right ? delta.x : -delta.x);
+    const width = clamp(desired, Math.min(minWidth, maxWidth), maxWidth);
+    const height = width / aspect;
+    return withFrame(view, {
+      x: right ? anchorX : anchorX - width,
+      y: centreY - height / 2,
+      width,
+      height,
+    });
+  }
+
+  if (handle === "n" || handle === "s") {
+    const south = handle === "s";
+    const anchorY = south ? frame.y : frame.y + frame.height;
+    const maxFromY = south ? bounds.y + bounds.height - anchorY : anchorY - bounds.y;
+    const maxHalfWidth = Math.min(centreX - bounds.x, bounds.x + bounds.width - centreX);
+    const maxHeight = Math.max(0, Math.min(maxFromY, (2 * maxHalfWidth) / aspect));
+    const desired = frame.height + (south ? delta.y : -delta.y);
+    const minHeight = Math.max(minSide, minSide / aspect);
+    const height = clamp(desired, Math.min(minHeight, maxHeight), maxHeight);
+    const width = height * aspect;
+    return withFrame(view, {
+      x: centreX - width / 2,
+      y: south ? anchorY : anchorY - height,
+      width,
+      height,
+    });
+  }
+
+  const right = handle === "ne" || handle === "se";
+  const south = handle === "se" || handle === "sw";
+  const anchorX = right ? frame.x : frame.x + frame.width;
+  const anchorY = south ? frame.y : frame.y + frame.height;
+  const maxFromX = right ? bounds.x + bounds.width - anchorX : anchorX - bounds.x;
+  const maxFromY = south ? bounds.y + bounds.height - anchorY : anchorY - bounds.y;
+  const maxWidth = Math.max(0, Math.min(maxFromX, maxFromY * aspect));
+  const rawWidth = frame.width + (right ? delta.x : -delta.x);
+  const rawHeight = frame.height + (south ? delta.y : -delta.y);
+  const widthFromHeight = rawHeight * aspect;
+  const desired =
+    Math.abs(rawWidth - frame.width) >= Math.abs(widthFromHeight - frame.width)
+      ? rawWidth
+      : widthFromHeight;
+  const width = clamp(desired, Math.min(minWidth, maxWidth), maxWidth);
+  const height = width / aspect;
+  return withFrame(view, {
+    x: right ? anchorX : anchorX - width,
+    y: south ? anchorY : anchorY - height,
+    width,
+    height,
+  });
+}
+
+function withFrame(view: CropView, frame: CropFrame): CropView {
+  if (
+    frame.x === view.frame.x &&
+    frame.y === view.frame.y &&
+    frame.width === view.frame.width &&
+    frame.height === view.frame.height
+  ) {
+    return view;
+  }
+  return { ...view, frame };
 }
 
 function clampOffset(view: CropView, scale: number, desired: Point): Point {
@@ -259,9 +351,9 @@ export function orientView(view: CropView, action: OrientationAction): CropView 
   };
 }
 
-/** Return the orientation, zoom and frame to a fresh view of the upright picture. */
+/** Return orientation, zoom and frame to a fresh view, keeping the chosen ratio. */
 export function resetView(view: CropView): CropView {
-  return initialView(view.picture);
+  return applyRatio(initialView(view.picture), view.ratio);
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {

@@ -345,6 +345,22 @@ export async function readRenderedQuadrants(page: Page): Promise<number[][]> {
   return (await decodeImage(page.context(), screenshot, "image/png")).quadrants;
 }
 
+/** Read rendered stage pixels at positions given as fractions of the stage's box. */
+export async function readRenderedPixelsAt(
+  page: Page,
+  fractions: readonly { x: number; y: number }[],
+): Promise<number[][]> {
+  const stage = page.locator('[data-slot="cropper-stage-view"]');
+  await stage.scrollIntoViewIfNeeded();
+  const screenshot = await stage.screenshot({ animations: "disabled" });
+  const { width, height } = readPngHeader(screenshot);
+  const points = fractions.map(({ x, y }) => ({
+    x: Math.min(width - 1, Math.max(0, Math.floor(x * width))),
+    y: Math.min(height - 1, Math.max(0, Math.floor(y * height))),
+  }));
+  return readPixelsAt(page.context(), screenshot, "image/png", points);
+}
+
 /** Read the RGBA pixels at the named points of an encoded image. */
 export async function readPixelsAt(
   context: BrowserContext,
