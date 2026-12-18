@@ -121,9 +121,10 @@ caller's decision, and only `openTab` takes on closing it.
 The client returns `close`, `evaluate`, `navigate`, `send`, `setFile` and
 `settle`.
 
-## The other two scripts
+## The other three scripts
 
-The manifest lists six scripts; two of them are separate references:
-`cdp-response.mjs`'s `classify` is in `references/cdp-response.md`, and
-`instrument-browser.mjs` is in `references/instrument-browser.md`. This file
-covers `cdp.mjs`, the layer both instruments connect through.
+The manifest lists seven scripts; three of them have separate references:
+`cdp-response.mjs`'s `classify` is in `references/cdp-response.md`,
+`instrument-browser.mjs` is in `references/instrument-browser.md`, and the owned
+run's `instruments.mjs` is in `references/instruments-run.md`. This file covers
+`cdp.mjs`, the layer both instruments connect through.

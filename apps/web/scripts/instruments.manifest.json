@@ -4,6 +4,7 @@
     "cdp-response.mjs": "#cdp",
     "cdp.mjs": "#cdp",
     "instrument-browser.mjs": "#cdp",
+    "instruments.mjs": "#instruments",
     "touch-target-claims.mjs": "#touch-targets",
     "touch-targets.mjs": "#touch-targets",
     "ui-fingerprint.mjs": "#ui-fingerprint"

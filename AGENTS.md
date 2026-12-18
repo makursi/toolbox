@@ -32,6 +32,7 @@ Next.js site made of single-purpose browser tools.
 | `pnpm typecheck`                           | `tsc --noEmit` per package                         |
 | `pnpm test`                                | run Vitest via `turbo run test`                    |
 | `pnpm e2e`                                 | the browser gate below, via `turbo run e2e`        |
+| `pnpm instruments`                         | owned default touch-target run, via Turbo          |
 | `pnpm fmt`                                 | format the repo with Oxfmt                         |
 | `pnpm fmt:check`                           | check formatting without writing                   |
 | `pnpm check:readme`                        | check the two READMEs against each other           |
@@ -50,19 +51,24 @@ Next.js site made of single-purpose browser tools.
 
 **The two instruments** live in `apps/web/scripts/` (`node:` plus CDP, against
 the Chromium `instrument-browser.mjs` starts — the launcher measures nothing and
-is the one file there that takes a dependency, `@playwright/test`; the shared
-`cdp.mjs` takes none). `pnpm --filter @toolbox/web fingerprint capture|compare`
-(`ui-fingerprint.mjs`) snapshots every page at five widths in both colour
-schemes and diffs two snapshots; it stays local.
-`pnpm --filter @toolbox/web touch-targets` (`touch-targets.mjs`) measures every
-`.touch-target` control's hit area and checks the controls and regions each page
-declares. **CI runs that one**, with its falsification mode, as the Hit areas
-step in `.github/workflows/ci.yml` — after the gate, on the build the gate
-already drove, with the browser the gate pinned. What it can fail on is in the
-instruments' module (`apps/web/docs/design/instruments.md#touch-targets`), and
-how to run or edit either instrument — including starting the browser with
+takes `@playwright/test`; the shared `cdp.mjs` takes none and the owned run's
+`instruments.mjs` takes `concurrently`).
+`pnpm --filter @toolbox/web fingerprint capture|compare` (`ui-fingerprint.mjs`)
+snapshots every page at five widths in both colour schemes and diffs two
+snapshots; it stays local. `pnpm --filter @toolbox/web touch-targets`
+(`touch-targets.mjs`) measures every `.touch-target` control's hit area and
+checks the controls and regions each page declares. **CI runs that one**, with
+its falsification mode, as the Hit areas step in `.github/workflows/ci.yml` —
+after the gate, on the build the gate already drove, with the browser the gate
+pinned. What it can fail on is in the instruments' module
+(`apps/web/docs/design/instruments.md#touch-targets`), and how to run or edit
+either instrument — including starting the browser with
 `pnpm --filter @toolbox/web instrument-browser` — is in the model-invoked
-`instruments` skill (`.agents/skills/instruments/SKILL.md`).
+`instruments` skill (`.agents/skills/instruments/SKILL.md`). `pnpm instruments`
+is the owned default touch-target run: one fresh production build, then
+`server`, `browser` and `check` in one terminal. Its rules are in
+`apps/web/docs/design/instruments.md#instruments` and its code map is in that
+skill's `references/instruments-run.md`.
 
 `pnpm e2e` is the other half, and it **is** a `turbo` task: `@playwright/test`
 against a production build, in `apps/web/e2e/`, never on `dev`. **The gate's

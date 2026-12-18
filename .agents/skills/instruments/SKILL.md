@@ -1,21 +1,24 @@
 ---
 name: instruments
 description:
-  Runs and edits the two browser instruments in apps/web/scripts. Use when asked
-  to run touch-targets or ui-fingerprint; add a Claim, page, section, hook or
-  reading; read a red hit-area run or diff two fingerprint files; change what an
-  instrument measures; or explain one of the six scripts now that their
-  knowledge lives here.
+  Runs and edits the browser instruments and their owned run in
+  apps/web/scripts. Use when asked to run pnpm instruments, touch-targets or
+  ui-fingerprint; add a Claim, page, section, hook or reading; read a red
+  hit-area run or diff two fingerprint files; change what an instrument
+  measures; or explain one of the seven scripts now that their knowledge lives
+  here.
 ---
 
 # instruments
 
-`apps/web/scripts/` holds six scripts. Two are instruments — `touch-targets.mjs`
-measures every `.touch-target` control's hit area, `ui-fingerprint.mjs`
-snapshots the pages' structure and compares two snapshots. The others are the
-shared connection layer (`cdp.mjs`, `cdp-response.mjs`), the launcher
-(`instrument-browser.mjs`) and the Claim registry (`touch-target-claims.mjs`).
-This skill is what the six scripts used to carry; what they may carry now is
+`apps/web/scripts/` holds seven scripts. Two are instruments —
+`touch-targets.mjs` measures every `.touch-target` control's hit area,
+`ui-fingerprint.mjs` snapshots the pages' structure and compares two snapshots.
+The others are the shared connection layer (`cdp.mjs`, `cdp-response.mjs`), the
+launcher (`instrument-browser.mjs`), the Claim registry
+(`touch-target-claims.mjs`) and the owned run (`instruments.mjs`), which wraps
+the hit-area instrument rather than measuring on its own. This skill is what the
+seven scripts used to carry; what they may carry now is
 `docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md`'s rule.
 
 **The rules are not in this skill.** `apps/web/docs/design/instruments.md` owns
@@ -33,6 +36,7 @@ edit them, or explain a reading.
 | A Claim's own prose, its route to red, the falsification table | `references/touch-target-claims.md`                                                   |
 | Why the fingerprint captures, walks, pools or compares         | `references/ui-fingerprint.md`                                                        |
 | Why the connection layer, the launcher or `classify` behaves   | `references/cdp.md`, `references/cdp-response.md`, `references/instrument-browser.md` |
+| Why the owned run builds, waits, terminates or cleans up       | `references/instruments-run.md`                                                       |
 | Add a Claim, page, section, hook or reading                    | `references/adding.md`                                                                |
 | What an instrument is allowed to say (the tier boundary)       | `references/tier.md`                                                                  |
 
@@ -45,6 +49,19 @@ about behaviour belongs in `apps/web/e2e/`; a new measurement belongs here.
 `docs/adr/0012-playwright-for-the-browser-gate.md` owns the split, and
 `docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md` records why this
 skill exists.
+
+## Run the owned default
+
+`pnpm instruments` is the opt-in one-terminal touch-target run: a fresh
+production build, then `server`, `browser` and `check` under the fixed `[build]`
+/ `[server]` / `[browser]` / `[check]` prefixes, a shared 60-second readiness
+wait for the site and CDP, and the existing default sweep. It takes no
+arguments. `INSTRUMENT_PORT` (default 3111) moves the server port and the site
+URL; `CDP_PORT` (default 9333) moves the browser and the Instrument. Both must
+be free before any role starts. Only a passing check can succeed, and exit 0
+also requires cleanup of the owned processes, both ports and the per-run browser
+profile. The rules are in `apps/web/docs/design/instruments.md#instruments`;
+`references/instruments-run.md` is the code map and mechanism notes.
 
 ## Run either instrument
 
@@ -166,6 +183,7 @@ the reference file explains every symbol in it.
 | `cdp.mjs`                 | timeouts · `connect`/`openTab` · `attach` · waits · `navigate`/`setFile`                      | `references/cdp.md`                 |
 | `cdp-response.mjs`        | `classify`                                                                                    | `references/cdp-response.md`        |
 | `instrument-browser.mjs`  | the launch command                                                                            | `references/instrument-browser.md`  |
+| `instruments.mjs`         | build phase · three roles · readiness · termination · cleanup                                 | `references/instruments-run.md`     |
 
 The manifest `apps/web/scripts/instruments.manifest.json` is the single list of
 these scripts and the design-module section that owns each one. Both the doc
@@ -199,7 +217,7 @@ section the manifest names. The workflows are:
   deliberate output change needs a fresh fingerprint baseline; a move must print
   the same bytes.
 
-No new dependency and no new CI step: `pnpm check:instrument-comments` (with
-`--falsify`) holds the rule
-`docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md` makes for the six
-scripts.
+The owned run's only dependency is `concurrently`, and there is no new CI step:
+`pnpm check:instrument-comments` (with `--falsify`) holds the rule
+`docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md` makes for the
+seven scripts.

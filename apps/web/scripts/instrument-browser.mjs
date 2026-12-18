@@ -9,6 +9,8 @@ import { chromium } from "@playwright/test";
 
 const port = Number(process.env.CDP_PORT ?? 9333);
 const executable = chromium.executablePath();
+const suppliedProfile = process.env.INSTRUMENT_PROFILE_DIR;
+const ownsProfile = suppliedProfile === undefined || suppliedProfile === "";
 
 function fail(message) {
   console.error(message);
@@ -21,7 +23,9 @@ if (!existsSync(executable)) {
       "Install it with: pnpm --filter @toolbox/web exec playwright install chromium",
   );
 } else {
-  const profile = mkdtempSync(join(tmpdir(), "toolbox-instruments-"));
+  const profile = ownsProfile
+    ? mkdtempSync(join(tmpdir(), "toolbox-instruments-"))
+    : suppliedProfile;
 
   const browser = spawn(
     executable,
@@ -38,6 +42,7 @@ if (!existsSync(executable)) {
   );
 
   function discardProfile() {
+    if (!ownsProfile) return;
     try {
       rmSync(profile, { force: true, maxRetries: 3, recursive: true, retryDelay: 100 });
     } catch {}
