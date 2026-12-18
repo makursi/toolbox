@@ -290,89 +290,92 @@ export function CropStage({
   };
 
   return (
-    <section className="flex flex-col gap-3" data-slot="cropper-stage">
-      <div
-        className="relative mx-auto w-full max-w-[604px] touch-none select-none"
-        data-slot="cropper-stage-view"
-        onPointerCancel={handlePointerEnd}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        ref={stage}
-        style={{ aspectRatio: `${view.picture.width} / ${view.picture.height}` }}
-      >
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          {
-            // oxlint-disable-next-line nextjs/no-img-element -- the source is a `blob:` URL minted in this tab, so there is no optimizer that could fetch it.
-            <img
-              alt={name}
-              className="pointer-events-none absolute max-w-none select-none"
-              data-slot="cropper-picture"
-              draggable={false}
-              src={url}
-              style={pictureStyle}
+    <section className="flex flex-col gap-6" data-slot="cropper-stage">
+      {/* The 6px side inset and 24px gap keep the 44px handle overlays inside the viewport and clear of the zoom row. */}
+      <div className="px-1.5">
+        <div
+          className="relative mx-auto w-full max-w-[604px] touch-none select-none"
+          data-slot="cropper-stage-view"
+          onPointerCancel={handlePointerEnd}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          ref={stage}
+          style={{ aspectRatio: `${view.picture.width} / ${view.picture.height}` }}
+        >
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            {
+              // oxlint-disable-next-line nextjs/no-img-element -- the source is a `blob:` URL minted in this tab, so there is no optimizer that could fetch it.
+              <img
+                alt={name}
+                className="pointer-events-none absolute max-w-none select-none"
+                data-slot="cropper-picture"
+                draggable={false}
+                src={url}
+                style={pictureStyle}
+              />
+            }
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute"
+              data-slot="cropper-frame-mask"
+              style={{
+                ...frameBox,
+                ...(circle ? { borderRadius: "50%" } : {}),
+                boxShadow: "0 0 0 9999px color-mix(in srgb, var(--site-text) 45%, transparent)",
+              }}
             />
-          }
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute"
-            data-slot="cropper-frame-mask"
-            style={{
-              ...frameBox,
-              ...(circle ? { borderRadius: "50%" } : {}),
-              boxShadow: "0 0 0 9999px color-mix(in srgb, var(--site-text) 45%, transparent)",
-            }}
-          />
-        </div>
+          </div>
 
-        {/*
+          {/*
           The frame is a focusable application surface: its arrow keys move the
           picture, so the generic-div a11y rules cannot describe it
           (`docs/agents/design-notes.md` → Image cropper, branch 12).
         */}
-        {/* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- see above. */}
-        <div
-          aria-label={cropFrameLabel}
-          className="absolute cursor-move rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-          data-slot="cropper-frame"
-          onKeyDown={handleFrameKeyDown}
-          ref={frame}
-          role="application"
-          style={frameBox}
-          tabIndex={0}
-        >
+          {/* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- see above. */}
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 border-2 border-primary"
-            data-slot="cropper-frame-outline"
-            style={circle ? { borderRadius: "50%" } : undefined}
-          />
-          {grid && (
+            aria-label={cropFrameLabel}
+            className="absolute cursor-move rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+            data-slot="cropper-frame"
+            onKeyDown={handleFrameKeyDown}
+            ref={frame}
+            role="application"
+            style={frameBox}
+            tabIndex={0}
+          >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              data-slot="cropper-grid"
-              style={circle ? { borderRadius: "50%", overflow: "hidden" } : undefined}
-            >
-              <span className="absolute top-0 bottom-0 left-1/3 w-px -translate-x-1/2 bg-white mix-blend-difference" />
-              <span className="absolute top-0 bottom-0 left-2/3 w-px -translate-x-1/2 bg-white mix-blend-difference" />
-              <span className="absolute top-1/3 right-0 left-0 h-px -translate-y-1/2 bg-white mix-blend-difference" />
-              <span className="absolute top-2/3 right-0 left-0 h-px -translate-y-1/2 bg-white mix-blend-difference" />
-            </div>
-          )}
-          {HANDLES.map((handle) => (
-            <span className={`absolute ${HANDLE_PLACEMENT[handle]}`} key={handle}>
-              <button
-                aria-label={HANDLE_LABELS[handle]}
-                className="touch-target block size-4 touch-none rounded-sm border-2 border-background bg-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-                data-handle={handle}
-                onKeyDown={(event) => handleKeyDown(event, handle)}
-                type="button"
-              />
-            </span>
-          ))}
+              className="pointer-events-none absolute inset-0 border-2 border-primary"
+              data-slot="cropper-frame-outline"
+              style={circle ? { borderRadius: "50%" } : undefined}
+            />
+            {grid && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                data-slot="cropper-grid"
+                style={circle ? { borderRadius: "50%", overflow: "hidden" } : undefined}
+              >
+                <span className="absolute top-0 bottom-0 left-1/3 w-px -translate-x-1/2 bg-white mix-blend-difference" />
+                <span className="absolute top-0 bottom-0 left-2/3 w-px -translate-x-1/2 bg-white mix-blend-difference" />
+                <span className="absolute top-1/3 right-0 left-0 h-px -translate-y-1/2 bg-white mix-blend-difference" />
+                <span className="absolute top-2/3 right-0 left-0 h-px -translate-y-1/2 bg-white mix-blend-difference" />
+              </div>
+            )}
+            {HANDLES.map((handle) => (
+              <span className={`absolute ${HANDLE_PLACEMENT[handle]}`} key={handle}>
+                <button
+                  aria-label={HANDLE_LABELS[handle]}
+                  className="touch-target block size-4 touch-none rounded-sm border-2 border-background bg-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                  data-handle={handle}
+                  onKeyDown={(event) => handleKeyDown(event, handle)}
+                  type="button"
+                />
+              </span>
+            ))}
+          </div>
+          {/* oxlint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
         </div>
-        {/* oxlint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

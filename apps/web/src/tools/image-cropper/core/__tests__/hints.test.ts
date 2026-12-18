@@ -7,6 +7,7 @@ import {
   cropReadout,
   downloadLabel,
   dropHint,
+  exportHeading,
   exportFailed,
   exportLabel,
   exportPixelLimit,
@@ -57,6 +58,7 @@ describe("the Image cropper's visitor copy", () => {
     expect(zoomOutLabel).toBe("缩小");
     expect(zoomInLabel).toBe("放大");
     expect(formatHeading).toBe("导出格式");
+    expect(exportHeading).toBe("导出");
     expect(ratioHeading).toBe("常用比例");
     expect(ratioLabels).toEqual({
       free: "自由",
@@ -128,6 +130,7 @@ describe("the Image cropper's visitor copy", () => {
       needPicture,
       exportFailed,
       formatHeading,
+      exportHeading,
       ratioHeading,
       ...Object.values(ratioLabels),
       qualityLabel,
