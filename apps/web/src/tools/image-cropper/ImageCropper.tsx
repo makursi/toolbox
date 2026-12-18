@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
-import { cropOf, initialView, zoomIn, zoomOut, type CropView } from "./core/crop-view";
+import { applyRatio, cropOf, initialView, zoomIn, zoomOut, type CropView } from "./core/crop-view";
 import { exportPlan, exportSize } from "./core/export-size";
 import { DEFAULT_FORMAT, DEFAULT_QUALITY, type ExportFormat } from "./core/formats";
 import {
@@ -26,10 +26,12 @@ import {
   widthHint,
   widthLabel,
 } from "./core/hints";
+import type { Ratio } from "./core/ratios";
 import { CropStage } from "./crop-stage/crop-stage";
 import { ExportControls } from "./export-controls/export-controls";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
 import { usePictureImport } from "./hooks/use-picture-import/use-picture-import";
+import { RatioRow } from "./ratio-row/ratio-row";
 
 const SECONDARY_ACTION =
   "h-[42px] border-input bg-card px-[22px] text-base leading-4 font-semibold hover:bg-secondary dark:bg-card dark:hover:bg-secondary";
@@ -107,6 +109,15 @@ export function ImageCropper() {
       reset();
     },
     [quality, reset],
+  );
+
+  const changeRatio = useCallback(
+    (next: Ratio) => {
+      if (view === null || view.ratio === next) return;
+      setView(applyRatio(view, next));
+      reset();
+    },
+    [reset, view],
   );
 
   const discard = useCallback(() => {
@@ -258,6 +269,8 @@ export function ImageCropper() {
             onViewChange={setView}
             view={view}
           />
+
+          <RatioRow onRatioChange={changeRatio} ratio={view.ratio} />
 
           <section className="flex w-full max-w-[300px] flex-col gap-2">
             <Label htmlFor="cropper-export-width">{widthLabel}</Label>
