@@ -49,14 +49,11 @@ function sameView(a: CropView | null, b: CropView | null): boolean {
   return (
     a.orientation === b.orientation &&
     a.ratio === b.ratio &&
-    a.scale === b.scale &&
     a.picture.width === b.picture.width &&
     a.picture.height === b.picture.height &&
     a.frame.x === b.frame.x &&
     a.frame.y === b.frame.y &&
     a.frame.width === b.frame.width &&
-    a.frame.height === b.frame.height &&
-    a.offset.x === b.offset.x &&
-    a.offset.y === b.offset.y
+    a.frame.height === b.frame.height
   );
 }

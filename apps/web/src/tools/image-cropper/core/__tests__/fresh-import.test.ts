@@ -16,8 +16,6 @@ describe("a newly accepted picture", () => {
     expect(state.view.frame).toEqual({ x: 0, y: 0, width: 240, height: 180 });
     expect(state.view.ratio).toBe(DEFAULT_RATIO);
     expect(state.view.ratio).toBe("free");
-    expect(state.view.scale).toBe(1);
-    expect(state.view.offset).toEqual({ x: 0, y: 0 });
     expect(state.view).toEqual(initialView(PICTURE));
 
     expect(state.format).toBe(DEFAULT_FORMAT);

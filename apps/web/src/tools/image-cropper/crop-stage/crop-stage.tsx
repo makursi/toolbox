@@ -16,6 +16,7 @@ import {
   type Point,
   cropOf,
   moveFrame,
+  orientedPicture,
   resizeFrame,
 } from "../core/crop-view";
 import { exportSize } from "../core/export-size";
@@ -93,17 +94,18 @@ export function CropStage({
   const pointers = useRef(new Set<number>());
   const gesture = useRef<Gesture | null>(null);
 
+  const oriented = orientedPicture(view);
   const size = exportSize(cropOf(view));
   const transform = orientationTransform(view.orientation, view.picture);
   const pictureStyle: CSSProperties = {
-    left: `${((view.offset.x + view.scale * transform.e) / view.picture.width) * 100}%`,
-    top: `${((view.offset.y + view.scale * transform.f) / view.picture.height) * 100}%`,
-    width: `${view.scale * 100}%`,
-    height: `${view.scale * 100}%`,
+    left: `${(transform.e / oriented.width) * 100}%`,
+    top: `${(transform.f / oriented.height) * 100}%`,
+    width: `${(view.picture.width / oriented.width) * 100}%`,
+    height: `${(view.picture.height / oriented.height) * 100}%`,
     transform: `matrix(${transform.a}, ${transform.b}, ${transform.c}, ${transform.d}, 0, 0)`,
     transformOrigin: "0 0",
   };
-  const frameBox = percentBox(view.frame, view.picture);
+  const frameBox = percentBox(view.frame, oriented);
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -150,7 +152,7 @@ export function CropStage({
 
     const rect = stage.current?.getBoundingClientRect();
     if (rect === undefined || rect.width === 0) return;
-    const units = current.startView.picture.width / rect.width;
+    const units = orientedPicture(current.startView).width / rect.width;
     const delta = {
       x: (event.clientX - current.startClientX) * units,
       y: (event.clientY - current.startClientY) * units,
@@ -173,7 +175,7 @@ export function CropStage({
   const arrowStep = (event: ReactKeyboardEvent<HTMLElement>): Point | null => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return null;
     const width = stage.current?.getBoundingClientRect().width ?? 0;
-    return arrowDelta(event.key, event.shiftKey, view.picture.width, width);
+    return arrowDelta(event.key, event.shiftKey, oriented.width, width);
   };
 
   const handleFrameKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -204,7 +206,7 @@ export function CropStage({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           ref={stage}
-          style={{ aspectRatio: `${view.picture.width} / ${view.picture.height}` }}
+          style={{ aspectRatio: `${oriented.width} / ${oriented.height}` }}
         >
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {
