@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
 import { initialFrame, type CropFrame } from "./core/frame";
 import {
+  changePictureLabel,
   downloadLabel,
+  dropHint,
   exportFailed,
   exportLabel,
   exportingLabel,
@@ -15,84 +17,167 @@ import {
   needPicture,
   originalSize,
   pickLabel,
+  readingLabel,
+  removeLabel,
 } from "./core/hints";
+import { mimeType } from "./core/sniff";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
-
-/**
- * The Image cropper page: one picture in, a PNG of the whole picture out.
- *
- * The picture is decoded once for its upright size and again for the export, so
- * the preview (`<img>`) and the exported pixels both start from the same frame
- * rectangle. Everything stays in the tab.
- */
-
-type Picture = {
-  name: string;
-  file: File;
-  width: number;
-  height: number;
-};
+import { usePictureImport, type Picture } from "./hooks/use-picture-import/use-picture-import";
 
 const SECONDARY_ACTION =
   "h-[42px] border-input bg-card px-[22px] text-base leading-4 font-semibold hover:bg-secondary dark:bg-card dark:hover:bg-secondary";
 
 export function ImageCropper() {
   const input = useRef<HTMLInputElement | null>(null);
-  const [picture, setPicture] = useState<Picture | null>(null);
-  const [frame, setFrame] = useState<CropFrame | null>(null);
+  const { picture, reading, message, importFiles, remove } = usePictureImport();
+  const [dragging, setDragging] = useState(false);
   const { status, result, start, reset } = useExport();
+  const frame = picture === null ? null : initialFrame(picture);
 
-  const accept = useCallback(
-    async (file: File) => {
-      try {
-        const bitmap = await createImageBitmap(file);
-        const width = bitmap.width;
-        const height = bitmap.height;
-        bitmap.close();
-
-        setPicture({ name: file.name, file, width, height });
-        setFrame(initialFrame({ width, height }));
-        reset();
-      } catch (error) {
-        // oxlint-disable-next-line no-console -- the decode error is the only reason the console can hold.
-        console.error(error);
-      }
+  const importPicture = useCallback(
+    (files: readonly File[]) => {
+      void importFiles(files).then((accepted) => {
+        if (accepted !== null) reset();
+      });
     },
-    [reset],
+    [importFiles, reset],
   );
+
+  const discard = useCallback(() => {
+    remove();
+    reset();
+  }, [remove, reset]);
+
+  useEffect(() => {
+    const filesFrom = (transfer: DataTransfer | null): File[] => {
+      if (transfer === null) return [];
+      if (transfer.files.length > 0) return [...transfer.files];
+
+      return [...transfer.items].flatMap((item) => {
+        if (item.kind !== "file") return [];
+        const file = item.getAsFile();
+        return file === null ? [] : [file];
+      });
+    };
+
+    const carriesFiles = (transfer: DataTransfer | null): boolean =>
+      transfer !== null &&
+      (filesFrom(transfer).length > 0 || [...transfer.types].includes("Files"));
+
+    const onDragOver = (event: DragEvent) => {
+      if (!carriesFiles(event.dataTransfer)) return;
+      event.preventDefault();
+      if (event.dataTransfer !== null) event.dataTransfer.dropEffect = "copy";
+      setDragging(true);
+    };
+
+    const onDragLeave = (event: DragEvent) => {
+      if (event.relatedTarget === null) setDragging(false);
+    };
+
+    const onDrop = (event: DragEvent) => {
+      const files = filesFrom(event.dataTransfer);
+      if (files.length === 0 && !carriesFiles(event.dataTransfer)) return;
+      event.preventDefault();
+      setDragging(false);
+      if (files.length > 0) importPicture(files);
+    };
+
+    const onPaste = (event: ClipboardEvent) => {
+      const files = filesFrom(event.clipboardData);
+      if (files.length === 0) return;
+      event.preventDefault();
+      importPicture(files);
+    };
+
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("dragleave", onDragLeave);
+    window.addEventListener("drop", onDrop);
+    window.addEventListener("paste", onPaste);
+
+    return () => {
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("dragleave", onDragLeave);
+      window.removeEventListener("drop", onDrop);
+      window.removeEventListener("paste", onPaste);
+    };
+  }, [importPicture]);
+
+  const choose = useCallback(() => {
+    input.current?.click();
+  }, []);
 
   const exporting = status === "exporting";
 
   return (
     <div className="mt-10 flex flex-col gap-8 sm:mt-12">
       {picture === null ? (
-        <section
-          className="dropzone-pad flex flex-col items-center rounded-lg border border-dashed border-input bg-card"
-          data-slot="cropper-empty"
-        >
-          <Button
-            className={`action-full-width touch-target ${SECONDARY_ACTION}`}
-            onClick={() => input.current?.click()}
-            variant="outline"
+        <section data-slot="cropper-empty">
+          <div
+            className="add-dropzone dropzone-pad dropzone-touch-flat flex flex-col items-center rounded-lg border border-dashed border-input bg-card"
+            data-dragging={dragging || undefined}
           >
-            {pickLabel}
-          </Button>
+            <div className="flex flex-col items-center gap-3">
+              <Button
+                className={`action-full-width touch-target ${SECONDARY_ACTION}`}
+                onClick={choose}
+                variant="outline"
+              >
+                {pickLabel}
+              </Button>
+              <p className="text-sm leading-[1.45] text-muted-foreground">{dropHint}</p>
+            </div>
+          </div>
         </section>
       ) : (
-        <>
-          <section
-            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-3"
-            data-slot="cropper-file-row"
-          >
+        <section
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border pb-3"
+          data-slot="cropper-file-row"
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
             <p className="min-w-0 truncate text-base font-medium">{picture.name}</p>
             <p className="shrink-0 text-sm text-muted-foreground">
               {originalSize(picture.width, picture.height)}
             </p>
-          </section>
-
-          <Stage frame={frame ?? initialFrame(picture)} picture={picture} />
-        </>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              className="touch-target px-2 text-sm font-semibold"
+              onClick={choose}
+              variant="ghost"
+            >
+              {changePictureLabel}
+            </Button>
+            <Button
+              className="touch-target px-2 text-sm font-semibold"
+              onClick={discard}
+              variant="ghost"
+            >
+              {removeLabel}
+            </Button>
+          </div>
+        </section>
       )}
+
+      <div aria-live="polite" className="flex min-h-5 flex-col gap-1" data-slot="cropper-message">
+        {reading ? (
+          <p className="text-sm leading-[1.45] text-muted-foreground">{readingLabel}</p>
+        ) : (
+          message !== null && (
+            <p
+              className={
+                message.kind === "refusal"
+                  ? "text-sm leading-[1.45] text-destructive"
+                  : "text-sm leading-[1.45] text-muted-foreground"
+              }
+            >
+              {message.text}
+            </p>
+          )
+        )}
+      </div>
+
+      {picture !== null && <Stage frame={frame ?? initialFrame(picture)} picture={picture} />}
 
       {/*
         One hidden input, with no `accept` attribute (format is decided by bytes
@@ -106,7 +191,7 @@ export function ImageCropper() {
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
-          if (file !== undefined) void accept(file);
+          if (file !== undefined) importPicture([file]);
         }}
         ref={input}
         type="file"
@@ -143,7 +228,7 @@ export function ImageCropper() {
 }
 
 function Stage({ picture, frame }: { picture: Picture; frame: CropFrame }) {
-  const url = useObjectUrl(picture.file, picture.file.type || "image/jpeg");
+  const url = useObjectUrl(picture.file, mimeType(picture.format));
 
   return (
     <section className="flex justify-center" data-slot="cropper-stage">

@@ -1,15 +1,27 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  changePictureLabel,
   downloadLabel,
+  dropHint,
   exportFailed,
   exportLabel,
   exportingLabel,
   generatedLine,
+  multipleFilesNotice,
   needPicture,
   originalSize,
   pickLabel,
+  readingLabel,
+  removeLabel,
 } from "../hints";
+import { fileTooLargeSentence, imageTooManyPixelsSentence } from "../limits";
+import {
+  animatedImageSentence,
+  damagedImageSentence,
+  notAnImageSentence,
+  unsupportedFormatSentence,
+} from "../refusal";
 
 describe("the Image cropper's visitor copy", () => {
   it("uses the approved control labels and reasons", () => {
@@ -19,6 +31,11 @@ describe("the Image cropper's visitor copy", () => {
     expect(downloadLabel).toBe("下载");
     expect(needPicture).toBe("先选择图片。");
     expect(exportFailed).toBe("导出失败，请再试一次。");
+    expect(changePictureLabel).toBe("换一张");
+    expect(removeLabel).toBe("移除");
+    expect(dropHint).toBe("拖入图片，或粘贴剪贴板里的图片。");
+    expect(readingLabel).toBe("正在读取…");
+    expect(multipleFilesNotice).toBe("一次只能裁一张，已取第一张。");
   });
 
   it("reads the original size with the multiplication sign and its spaces", () => {
@@ -50,6 +67,17 @@ describe("the Image cropper's visitor copy", () => {
       exportFailed,
       originalSize(2284, 1280),
       generatedLine("photo-裁切.png", 1628, 1053, 142 * 1024),
+      changePictureLabel,
+      removeLabel,
+      dropHint,
+      readingLabel,
+      multipleFilesNotice,
+      unsupportedFormatSentence,
+      notAnImageSentence,
+      damagedImageSentence,
+      animatedImageSentence,
+      fileTooLargeSentence(25 * 1024 * 1024),
+      imageTooManyPixelsSentence(2284, 1280),
     ];
 
     for (const sentence of copy) {

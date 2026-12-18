@@ -3,12 +3,19 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
+  animatedWebp,
+  apng,
   chooseWithButton,
   decodePng,
+  dropFiles,
   jpeg,
   open,
+  pasteFiles,
+  pngHeader,
+  readPreviewQuadrants,
   readPngHeader,
   TOOL_PATH,
+  withExifOrientation,
 } from "./image-cropper-page";
 
 /**
@@ -185,4 +192,195 @@ test("one JPEG goes in through 选择图片, and 导出裁切图片 downloads a 
 
   expect(offSite, "requests off this origin").toEqual([]);
   expect(crashes, "uncaught errors and unhandled rejections").toEqual([]);
+});
+
+test("drag, 换一张, 移除 and paste load and clear the picture by the same path", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.getByText("拖入图片，或粘贴剪贴板里的图片。", { exact: true })).toBeVisible();
+
+  const dropped = await jpeg(page.context(), { name: "dropped.jpg" });
+  await dropFiles(page, [dropped]);
+  await expect(page.getByText("dropped.jpg", { exact: true })).toBeVisible();
+  await expect(page.getByText("原图 320 × 200", { exact: true })).toBeVisible();
+
+  const replacement = await jpeg(page.context(), {
+    width: 240,
+    height: 180,
+    name: "replacement.jpg",
+  });
+  await chooseWithButton(page, replacement, "换一张");
+  await expect(page.getByText("replacement.jpg", { exact: true })).toBeVisible();
+  await expect(page.getByText("原图 240 × 180", { exact: true })).toBeVisible();
+  await expect(page.getByText("dropped.jpg", { exact: true })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "移除", exact: true }).click();
+  await expect(page.getByRole("button", { name: "选择图片", exact: true })).toBeVisible();
+  await expect(page.getByText("先选择图片。", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "导出裁切图片", exact: true })).toBeDisabled();
+  await expect(page.getByText("replacement.jpg", { exact: true })).toHaveCount(0);
+
+  // A JPEG renamed to .png and declared as image/png is still a JPEG: the bytes decide.
+  const renamed = {
+    ...(await jpeg(page.context(), { width: 180, height: 180, name: "renamed.png" })),
+    mimeType: "image/png",
+  };
+  await pasteFiles(page, [renamed]);
+  await expect(page.getByText("renamed.png", { exact: true })).toBeVisible();
+  await expect(page.getByText("原图 180 × 180", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-slot="cropper-frame"] img')).toBeVisible();
+});
+
+test("several dropped or pasted files take the first and say so; a refused first hides the rest", async ({
+  page,
+}) => {
+  await open(page);
+  const first = await jpeg(page.context(), { name: "first.jpg" });
+  const second = await jpeg(page.context(), { width: 120, height: 90, name: "second.jpg" });
+  const message = page.locator('[data-slot="cropper-message"]');
+
+  await pasteFiles(page, [first, second]);
+  await expect(page.getByText("first.jpg", { exact: true })).toBeVisible();
+  await expect(message).toHaveText("一次只能裁一张，已取第一张。");
+  await expect(page.getByText("second.jpg", { exact: true })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "移除", exact: true }).click();
+  const notes = {
+    name: "notes.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("not an image", "utf8"),
+  };
+  await dropFiles(page, [notes, second]);
+  await expect(message).toHaveText("这个文件不是图片，换一个再试。");
+  await expect(page.getByText("一次只能裁一张，已取第一张。", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("second.jpg", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "选择图片", exact: true })).toBeVisible();
+
+  await dropFiles(page, [first, second]);
+  await expect(page.getByText("first.jpg", { exact: true })).toBeVisible();
+  await expect(message).toHaveText("一次只能裁一张，已取第一张。");
+});
+
+test("every refusal has its own sentence and a refused replacement leaves the picture and export alone", async ({
+  page,
+}) => {
+  await open(page);
+  const photo = await jpeg(page.context(), { name: "kept.jpg" });
+  await chooseWithButton(page, photo);
+  await expect(page.getByText("kept.jpg", { exact: true })).toBeVisible();
+
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "导出裁切图片", exact: true }).click();
+  await downloading;
+  const link = page
+    .locator('[data-slot="cropper-result"]')
+    .getByRole("link", { name: "下载", exact: true });
+  await expect(link).toBeVisible();
+
+  const message = page.locator('[data-slot="cropper-message"]');
+  const kept = async (sentence: string) => {
+    await expect(message).toHaveText(sentence);
+    await expect(page.getByText("kept.jpg", { exact: true })).toBeVisible();
+    await expect(page.getByText("原图 320 × 200", { exact: true })).toBeVisible();
+    await expect(link).toBeVisible();
+  };
+
+  await dropFiles(page, [
+    { name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not an image", "utf8") },
+  ]);
+  await kept("这个文件不是图片，换一个再试。");
+
+  await dropFiles(page, [
+    { name: "loop.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a\0\0\0\0", "latin1") },
+  ]);
+  await kept("这个格式的图片暂时不支持，请换成 JPEG、PNG 或 WebP 的图片。");
+
+  await dropFiles(page, [{ name: "broken.png", mimeType: "image/png", buffer: pngHeader(10, 10) }]);
+  await kept("这张图片已经损坏，读不出来，换一张再试。");
+
+  await dropFiles(page, [
+    { name: "panorama.png", mimeType: "image/png", buffer: pngHeader(10_000, 5000) },
+  ]);
+  await kept("这张图有 10000 × 5000 像素，上限是 4000 万。");
+
+  await dropFiles(page, [{ name: "loop.png", mimeType: "image/png", buffer: apng() }]);
+  await kept("这张图是动图，只能裁静态图。");
+
+  await dropFiles(page, [{ name: "loop.webp", mimeType: "image/webp", buffer: animatedWebp() }]);
+  await kept("这张图是动图，只能裁静态图。");
+
+  const huge = Buffer.concat([photo.buffer, Buffer.alloc(21 * 1024 * 1024 - photo.buffer.length)]);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "huge.jpg", mimeType: "image/jpeg", buffer: huge });
+  await kept("这个文件有 21 MB，上限是 20 MB。");
+
+  const replacement = await jpeg(page.context(), {
+    width: 120,
+    height: 90,
+    name: "replacement.jpg",
+  });
+  await dropFiles(page, [replacement]);
+  await expect(page.getByText("replacement.jpg", { exact: true })).toBeVisible();
+  await expect(link).toHaveCount(0);
+});
+
+test("while a file is read the page shows 正在读取… and then the picture", async ({ page }) => {
+  await open(page);
+
+  const photo = await jpeg(page.context(), { name: "slow.jpg" });
+  await dropFiles(page, [photo], 200);
+  await expect(page.getByText("正在读取…", { exact: true })).toBeVisible();
+  await expect(page.getByText("slow.jpg", { exact: true })).toBeVisible();
+  await expect(page.getByText("正在读取…", { exact: true })).toHaveCount(0);
+});
+
+test("an EXIF-oriented JPEG is shown upright at its upright size and exports upright", async ({
+  page,
+}) => {
+  await open(page);
+  const base = await jpeg(page.context(), { width: 320, height: 200, name: "portrait.jpg" });
+  const oriented = { ...base, buffer: withExifOrientation(base.buffer, 6) };
+  await chooseWithButton(page, oriented);
+
+  await expect(page.getByText("portrait.jpg", { exact: true })).toBeVisible();
+  await expect(page.getByText("原图 200 × 320", { exact: true })).toBeVisible();
+
+  const frameBox = await page.locator('[data-slot="cropper-frame"]').boundingBox();
+  if (frameBox === null) throw new Error("the crop frame has no box to measure");
+  expect(
+    Math.abs(frameBox.width / frameBox.height - 200 / 320),
+    "the crop frame has the upright picture's shape",
+  ).toBeLessThan(0.01);
+
+  const preview = await readPreviewQuadrants(page, { width: 200, height: 320 });
+  const [topLeft, topRight, bottomLeft, bottomRight] = preview;
+  if (!topLeft || !topRight || !bottomLeft || !bottomRight) {
+    throw new Error("the preview had no quadrants to read");
+  }
+  expectQuadrant(topLeft, "blue");
+  expectQuadrant(topRight, "red");
+  expectQuadrant(bottomLeft, "yellow");
+  expectQuadrant(bottomRight, "green");
+
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "导出裁切图片", exact: true }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("portrait-裁切.png");
+  const path = await download.path();
+  if (path === null) throw new Error("the download produced no file to read");
+  const bytes = await readFile(path);
+  expect(readPngHeader(bytes)).toEqual({ width: 200, height: 320 });
+
+  const decoded = await decodePng(page.context(), bytes);
+  const [exportedTopLeft, exportedTopRight, exportedBottomLeft, exportedBottomRight] =
+    decoded.quadrants;
+  if (!exportedTopLeft || !exportedTopRight || !exportedBottomLeft || !exportedBottomRight) {
+    throw new Error("the decoded PNG had no quadrants to read");
+  }
+  expectQuadrant(exportedTopLeft, "blue");
+  expectQuadrant(exportedTopRight, "red");
+  expectQuadrant(exportedBottomLeft, "yellow");
+  expectQuadrant(exportedBottomRight, "green");
 });
