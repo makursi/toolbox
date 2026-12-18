@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
+import { CircleAvatar } from "./circle-avatar/circle-avatar";
 import {
   applyRatio,
   cropOf,
@@ -37,7 +38,7 @@ import {
   widthLabel,
 } from "./core/hints";
 import type { OrientationAction } from "./core/orientation";
-import type { Ratio } from "./core/ratios";
+import { DEFAULT_RATIO, type Ratio } from "./core/ratios";
 import { CropStage } from "./crop-stage/crop-stage";
 import { ExportControls } from "./export-controls/export-controls";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
@@ -57,6 +58,8 @@ export function ImageCropper() {
   const [format, setFormat] = useState<ExportFormat>(DEFAULT_FORMAT);
   const [quality, setQuality] = useState(DEFAULT_QUALITY);
   const [grid, setGrid] = useState(true);
+  const [circle, setCircle] = useState(false);
+  const ratioBeforeCircle = useRef<Ratio>(DEFAULT_RATIO);
   const { status, result, start, reset } = useExport();
   const hasView = view !== null;
 
@@ -100,6 +103,8 @@ export function ImageCropper() {
         setFormat(DEFAULT_FORMAT);
         setQuality(DEFAULT_QUALITY);
         reset();
+        setCircle(false);
+        ratioBeforeCircle.current = DEFAULT_RATIO;
         setView(initialView(accepted));
       });
     },
@@ -126,16 +131,18 @@ export function ImageCropper() {
 
   const changeRatio = useCallback(
     (next: Ratio) => {
-      if (view === null || view.ratio === next) return;
+      if (circle || view === null || view.ratio === next) return;
       setView(applyRatio(view, next));
       reset();
     },
-    [reset, view],
+    [circle, reset, view],
   );
 
   const discard = useCallback(() => {
     remove();
     reset();
+    setCircle(false);
+    ratioBeforeCircle.current = DEFAULT_RATIO;
     setView(null);
   }, [remove, reset]);
 
@@ -146,6 +153,21 @@ export function ImageCropper() {
   const resetCrop = useCallback(() => {
     setView((current) => (current === null ? current : resetView(current)));
   }, []);
+
+  const changeCircle = useCallback(
+    (next: boolean) => {
+      if (view === null || next === circle) return;
+      if (next) {
+        ratioBeforeCircle.current = view.ratio;
+        setView(applyRatio(view, "1:1"));
+      } else {
+        setView(applyRatio(view, ratioBeforeCircle.current));
+      }
+      setCircle(next);
+      reset();
+    },
+    [circle, reset, view],
+  );
 
   useEffect(() => {
     const filesFrom = (transfer: DataTransfer | null): File[] => {
@@ -284,6 +306,7 @@ export function ImageCropper() {
       {picture !== null && view !== null && crop !== null && (
         <>
           <CropStage
+            circle={circle}
             file={picture.file}
             format={picture.format}
             grid={grid}
@@ -292,8 +315,9 @@ export function ImageCropper() {
             view={view}
           />
 
-          <RatioRow onRatioChange={changeRatio} ratio={view.ratio} />
+          <RatioRow disabled={circle} onRatioChange={changeRatio} ratio={view.ratio} />
           <OrientationControls onAction={applyOrientation} onThirdsChange={setGrid} thirds={grid} />
+          <CircleAvatar circle={circle} onCircleChange={changeCircle} />
 
           <section className="flex w-full max-w-[300px] flex-col gap-2">
             <Label htmlFor="cropper-export-width">{widthLabel}</Label>
@@ -375,10 +399,17 @@ export function ImageCropper() {
                 plan !== null &&
                 plan.size !== null
               ) {
-                void start(picture, crop, view.orientation, plan.width ?? undefined, {
-                  format,
-                  quality,
-                });
+                void start(
+                  picture,
+                  crop,
+                  view.orientation,
+                  plan.width ?? undefined,
+                  {
+                    format,
+                    quality,
+                  },
+                  circle,
+                );
               }
             }}
           >

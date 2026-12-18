@@ -19,6 +19,7 @@ import {
   png,
   pngHeader,
   readCropSize,
+  readAlphaCounts,
   readImageHeader,
   readPixelsAt,
   readPreviewQuadrants,
@@ -927,6 +928,231 @@ test("a ratio choice reshapes the frame and its export around the same centre an
 
   const freeExport = await downloadExport(page);
   expect(readPngHeader(freeExport.bytes)).toEqual({ width: 200, height: 150 });
+});
+
+const HANDLE_BOUNDS: readonly { name: string; x: number; y: number }[] = [
+  { name: "左上角手柄", x: 0, y: 0 },
+  { name: "上边手柄", x: 0.5, y: 0 },
+  { name: "右上角手柄", x: 1, y: 0 },
+  { name: "右边手柄", x: 1, y: 0.5 },
+  { name: "右下角手柄", x: 1, y: 1 },
+  { name: "下边手柄", x: 0.5, y: 1 },
+  { name: "左下角手柄", x: 0, y: 1 },
+  { name: "左边手柄", x: 0, y: 0.5 },
+];
+
+async function expectCircleDrawn(page: Page, frame: CropperBox): Promise<void> {
+  for (const slot of ["cropper-frame-outline", "cropper-frame-mask"]) {
+    const radii = await page.locator(`[data-slot="${slot}"]`).evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [
+        style.borderTopLeftRadius,
+        style.borderTopRightRadius,
+        style.borderBottomRightRadius,
+        style.borderBottomLeftRadius,
+      ];
+    });
+    for (const radius of radii) {
+      expect(
+        radius === "50%" || Math.abs(parseFloat(radius) - frame.width / 2) <= 1,
+        `${slot} draws a circle in the square bounds (got ${radius})`,
+      ).toBe(true);
+    }
+  }
+}
+
+async function expectHandlesOnSquareBounds(page: Page, frame: CropperBox): Promise<void> {
+  for (const handle of HANDLE_BOUNDS) {
+    const box = await page.getByRole("button", { name: handle.name, exact: true }).boundingBox();
+    if (box === null) throw new Error(`${handle.name} has no box to measure`);
+    expectNear(
+      box.x + box.width / 2,
+      frame.x + handle.x * frame.width,
+      `${handle.name} stays on its square-bound column`,
+    );
+    expectNear(
+      box.y + box.height / 2,
+      frame.y + handle.y * frame.height,
+      `${handle.name} stays on its square-bound row`,
+    );
+  }
+}
+
+test("圆形头像 locks the ratio to 1:1, draws a circle on the square frame, restores the prior ratio and format, and resets for a new picture", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const ratios = page.getByRole("radiogroup", { name: "常用比例" });
+  const portrait = ratios.getByRole("radio", { name: "3:4 小红书", exact: true });
+  await portrait.click();
+  await expect(portrait).toHaveAttribute("aria-checked", "true");
+  expect(await readCropSize(page)).toEqual({ width: 150, height: 200 });
+
+  const formats = page.getByRole("radiogroup", { name: "导出格式" });
+  const jpegChoice = formats.getByRole("radio", { name: "JPEG", exact: true });
+  await jpegChoice.click();
+  await expect(jpegChoice).toHaveAttribute("aria-checked", "true");
+
+  const circle = page.getByRole("switch", { name: "圆形头像", exact: true });
+  await expect(circle).toBeVisible();
+  await expect(circle).toHaveAttribute("aria-checked", "false");
+
+  await circle.focus();
+  await expect(circle).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(circle).toHaveAttribute("aria-checked", "true");
+  await expect(circle).toBeFocused();
+
+  const square = ratios.getByRole("radio", { name: "1:1 头像", exact: true });
+  await expect(square).toHaveAttribute("aria-checked", "true");
+  for (const label of RATIO_LABELS) {
+    await expect(
+      ratios.getByRole("radio", { name: label, exact: true }),
+      `${label} is locked while the circle is on`,
+    ).toBeDisabled();
+  }
+  await portrait.evaluate((element) => {
+    if (!(element instanceof HTMLButtonElement)) throw new Error("a ratio choice is not a button");
+    element.click();
+  });
+  await expect(square).toHaveAttribute("aria-checked", "true");
+  await expect(portrait).toHaveAttribute("aria-checked", "false");
+  expect(await readCropSize(page)).toEqual({ width: 173, height: 173 });
+  await expect(jpegChoice).toHaveAttribute("aria-checked", "true");
+
+  const initial = await cropperBoxes(page);
+  expectNear(initial.frame.width, initial.frame.height, "the circle frame keeps square bounds");
+  expect(initial.frame.width).toBeLessThan(initial.stage.width - 10);
+  await expectCircleDrawn(page, initial.frame);
+  await expectHandlesOnSquareBounds(page, initial.frame);
+
+  const beforeResize = await cropperBoxes(page);
+  await dragBy(page, page.getByRole("button", { name: "右下角手柄", exact: true }), -60, -40);
+  const resized = await cropperBoxes(page);
+  expect(resized.frame.width).toBeLessThan(beforeResize.frame.width - 10);
+  expectNear(resized.frame.width, resized.frame.height, "a locked handle keeps the square");
+  const resizedCrop = await readCropSize(page);
+  expect(resizedCrop.width).toBe(resizedCrop.height);
+  expect(resizedCrop.width).toBeLessThan(173);
+  await expect(square).toHaveAttribute("aria-checked", "true");
+  await expect(square).toBeDisabled();
+
+  await page.getByRole("button", { name: "重置裁切", exact: true }).click();
+  expect(await readCropSize(page)).toEqual({ width: 200, height: 200 });
+  await expect(circle).toHaveAttribute("aria-checked", "true");
+  const resetBoxes = await cropperBoxes(page);
+  await expectCircleDrawn(page, resetBoxes.frame);
+
+  await circle.focus();
+  await page.keyboard.press("Space");
+  await expect(circle).toHaveAttribute("aria-checked", "false");
+  await expect(portrait).toHaveAttribute("aria-checked", "true");
+  await expect(portrait).toBeEnabled();
+  await expect(square).toHaveAttribute("aria-checked", "false");
+  expect(await readCropSize(page)).toEqual({ width: 150, height: 200 });
+  await expect(jpegChoice).toHaveAttribute("aria-checked", "true");
+  const restored = await downloadExport(page);
+  expect(restored.name).toBe("photo-裁切.jpeg");
+  expect(readImageHeader(restored.bytes)).toEqual({ format: "jpeg", width: 150, height: 200 });
+
+  await circle.click();
+  await expect(circle).toHaveAttribute("aria-checked", "true");
+  const replacement = await jpeg(page.context(), {
+    width: 240,
+    height: 180,
+    name: "replacement.jpg",
+  });
+  await chooseWithButton(page, replacement, "换一张");
+  await expect(page.getByText("replacement.jpg", { exact: true })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "圆形头像", exact: true })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await expect(ratios.getByRole("radio", { name: "自由", exact: true })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await expect(formats.getByRole("radio", { name: "PNG", exact: true })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+});
+
+test("圆形头像 exports PNG and WebP transparent outside the circle and JPEG pure white, with opaque pixels inside and an anti-aliased edge", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const photo = await jpeg(page.context(), { name: "avatar.jpg" });
+  await chooseWithButton(page, photo);
+
+  const circle = page.getByRole("switch", { name: "圆形头像", exact: true });
+  await circle.click();
+  await expect(circle).toHaveAttribute("aria-checked", "true");
+  expect(await readCropSize(page)).toEqual({ width: 200, height: 200 });
+
+  const group = page.getByRole("radiogroup", { name: "导出格式" });
+  const outputs = [
+    { label: "PNG", format: "png", extension: "png", mime: "image/png", alpha: true },
+    { label: "JPEG", format: "jpeg", extension: "jpeg", mime: "image/jpeg", alpha: false },
+    { label: "WebP", format: "webp", extension: "webp", mime: "image/webp", alpha: true },
+  ] as const;
+
+  for (const output of outputs) {
+    const choice = group.getByRole("radio", { name: output.label, exact: true });
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-checked", "true");
+
+    const { bytes, name } = await downloadExport(page);
+    expect(name, output.label).toBe(`avatar-裁切.${output.extension}`);
+    expect(readImageHeader(bytes), output.label).toEqual({
+      format: output.format,
+      width: 200,
+      height: 200,
+    });
+
+    const decoded = await decodeImage(page.context(), bytes, output.mime);
+    expect({ width: decoded.width, height: decoded.height }, output.label).toEqual({
+      width: 200,
+      height: 200,
+    });
+    for (const [index, corner] of decoded.corners.entries()) {
+      if (corner === undefined) throw new Error(`${output.label} corner ${index} is missing`);
+      if (output.alpha) {
+        expect(corner[3], `${output.label} corner ${index} outside the circle`).toBe(0);
+      } else {
+        expect(corner, `${output.label} corner ${index} outside the circle`).toEqual([
+          255, 255, 255, 255,
+        ]);
+      }
+    }
+
+    const [red, green, blue, yellow] = decoded.quadrants;
+    if (red === undefined || green === undefined || blue === undefined || yellow === undefined) {
+      throw new Error(`${output.label} had no quadrants to read`);
+    }
+    expectQuadrant(red, "red");
+    expectQuadrant(green, "green");
+    expectQuadrant(blue, "blue");
+    expectQuadrant(yellow, "yellow");
+
+    const [centre] = await readPixelsAt(page.context(), bytes, output.mime, [{ x: 100, y: 100 }]);
+    expect(centre?.[3], `${output.label} centre is opaque`).toBe(255);
+
+    if (output.alpha) {
+      const counts = await readAlphaCounts(page.context(), bytes, output.mime);
+      expect(
+        counts.transparent,
+        `${output.label} keeps transparent pixels outside`,
+      ).toBeGreaterThan(0);
+      expect(counts.opaque, `${output.label} keeps opaque pixels inside`).toBeGreaterThan(0);
+      expect(counts.partial, `${output.label} anti-aliases the circle boundary`).toBeGreaterThan(0);
+    }
+  }
 });
 
 type HandleMove = {

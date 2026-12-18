@@ -89,6 +89,7 @@ type CropStageProps = {
   file: File;
   format: ImageFormat;
   grid: boolean;
+  circle: boolean;
   name: string;
   view: CropView;
   onViewChange: (view: CropView) => void;
@@ -99,7 +100,15 @@ type CropStageProps = {
  * change the shared crop view: handle drags, picture drags, pinch, wheel and
  * the visible zoom controls.
  */
-export function CropStage({ file, format, grid, name, view, onViewChange }: CropStageProps) {
+export function CropStage({
+  file,
+  format,
+  grid,
+  circle,
+  name,
+  view,
+  onViewChange,
+}: CropStageProps) {
   const url = useObjectUrl(file, mimeType(format));
   const stage = useRef<HTMLDivElement | null>(null);
   const frame = useRef<HTMLDivElement | null>(null);
@@ -307,8 +316,10 @@ export function CropStage({ file, format, grid, name, view, onViewChange }: Crop
           <div
             aria-hidden="true"
             className="pointer-events-none absolute"
+            data-slot="cropper-frame-mask"
             style={{
               ...frameBox,
+              ...(circle ? { borderRadius: "50%" } : {}),
               boxShadow: "0 0 0 9999px color-mix(in srgb, var(--site-text) 45%, transparent)",
             }}
           />
@@ -333,12 +344,15 @@ export function CropStage({ file, format, grid, name, view, onViewChange }: Crop
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 border-2 border-primary"
+            data-slot="cropper-frame-outline"
+            style={circle ? { borderRadius: "50%" } : undefined}
           />
           {grid && (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
               data-slot="cropper-grid"
+              style={circle ? { borderRadius: "50%", overflow: "hidden" } : undefined}
             >
               <span className="absolute top-0 bottom-0 left-1/3 w-px -translate-x-1/2 bg-white mix-blend-difference" />
               <span className="absolute top-0 bottom-0 left-2/3 w-px -translate-x-1/2 bg-white mix-blend-difference" />

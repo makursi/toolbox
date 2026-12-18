@@ -21,9 +21,11 @@ function ratioInDirection(ratio: Ratio, key: string): Ratio | null {
 /** One single-select ToggleGroup of the eight ratio choices, two per row. */
 export function RatioRow({
   ratio,
+  disabled = false,
   onRatioChange,
 }: {
   ratio: Ratio;
+  disabled?: boolean;
   onRatioChange: (ratio: Ratio) => void;
 }) {
   return (
@@ -34,13 +36,16 @@ export function RatioRow({
       <ToggleGroup
         aria-labelledby="cropper-ratio-heading"
         className="grid w-full grid-cols-2 gap-2"
+        disabled={disabled}
         onKeyDown={(event) => {
+          if (disabled) return;
           const next = ratioInDirection(ratio, event.key);
           if (next === null) return;
           event.preventDefault();
           if (next !== ratio) onRatioChange(next);
         }}
         onValueChange={(value) => {
+          if (disabled) return;
           const choice = RATIOS.find((one) => one === value);
           if (choice === undefined || choice === ratio) return;
           onRatioChange(choice);

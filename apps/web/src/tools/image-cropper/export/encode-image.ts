@@ -1,3 +1,4 @@
+import { circleBackdrop, circleMask } from "../core/circle";
 import {
   encoderQuality,
   exportFormatSpecs,
@@ -17,6 +18,7 @@ export async function encodeImage(
   size: Size,
   settings: ExportSettings,
   orientation: PictureOrientation = 1,
+  circle = false,
 ): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
@@ -26,9 +28,19 @@ export async function encodeImage(
   if (context === null) throw new Error("the browser has no 2D canvas to export through");
 
   const spec = exportFormatSpecs[settings.format];
-  if (!spec.alpha) {
-    context.fillStyle = flattenBackground;
+  const backdrop = circle ? circleBackdrop(settings.format) : spec.alpha ? null : flattenBackground;
+  if (backdrop !== null) {
+    context.fillStyle = backdrop;
     context.fillRect(0, 0, size.width, size.height);
+  }
+
+  if (circle) {
+    const mask = circleMask(size);
+    context.save();
+    context.beginPath();
+    context.arc(mask.cx, mask.cy, mask.radius, 0, Math.PI * 2);
+    context.closePath();
+    context.clip();
   }
 
   const transform = orientationTransform(orientation, {
@@ -46,6 +58,7 @@ export async function encodeImage(
     (transform.f - frame.y) * scaleY,
   );
   context.drawImage(bitmap, 0, 0);
+  if (circle) context.restore();
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, spec.mime, spec.quality ? encoderQuality(settings.quality) : undefined),

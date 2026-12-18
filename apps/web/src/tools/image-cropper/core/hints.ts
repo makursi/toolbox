@@ -21,6 +21,7 @@ export const rotateRightLabel = "向右旋转 90°";
 export const flipHorizontalLabel = "水平翻转";
 export const flipVerticalLabel = "垂直翻转";
 export const thirdsLabel = "三分线";
+export const circleAvatarLabel = "圆形头像";
 export const resetCropLabel = "重置裁切";
 export const formatHeading = "导出格式";
 export const ratioHeading = "常用比例";
