@@ -1,10 +1,104 @@
 import { ascii, startsWith } from "./bytes";
+import type { Size } from "./frame";
 
 /** The eight orientation values EXIF defines, in the order it defines them. */
 export type ExifOrientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /** Every value, for tests and for a caller that wants to walk the table. */
 export const ORIENTATIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const satisfies readonly ExifOrientation[];
+
+/** The eight ways the upright picture can be turned and flipped; 1 is upright. */
+export type PictureOrientation = ExifOrientation;
+
+/** The four controls that reorient the picture. */
+export type OrientationAction =
+  | "rotate-left"
+  | "rotate-right"
+  | "flip-horizontal"
+  | "flip-vertical";
+
+/** The state each control applies to a fresh picture, in the EXIF numbering. */
+export const ACTION_ORIENTATIONS: Record<OrientationAction, PictureOrientation> = {
+  "rotate-left": 8,
+  "rotate-right": 6,
+  "flip-horizontal": 2,
+  "flip-vertical": 4,
+};
+
+/** The affine map from upright source pixels to oriented pixels. */
+export type OrientationTransform = {
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  e: number;
+  f: number;
+};
+
+const matrices: Record<PictureOrientation, readonly [number, number, number, number]> = {
+  1: [1, 0, 0, 1],
+  2: [-1, 0, 0, 1],
+  3: [-1, 0, 0, -1],
+  4: [1, 0, 0, -1],
+  5: [0, 1, 1, 0],
+  6: [0, 1, -1, 0],
+  7: [0, -1, -1, 0],
+  8: [0, -1, 1, 0],
+};
+
+/** Compose one control after the picture's current orientation. */
+export function applyOrientationAction(
+  current: PictureOrientation,
+  action: OrientationAction,
+): PictureOrientation {
+  const actionMatrix = matrices[ACTION_ORIENTATIONS[action]];
+  const currentMatrix = matrices[current];
+  const [a1, b1, c1, d1] = actionMatrix;
+  const [a2, b2, c2, d2] = currentMatrix;
+  const product: [number, number, number, number] = [
+    a1 * a2 + c1 * b2,
+    b1 * a2 + d1 * b2,
+    a1 * c2 + c1 * d2,
+    b1 * c2 + d1 * d2,
+  ];
+
+  const next = ORIENTATIONS.find((orientation) =>
+    matrices[orientation].every((value, index) => value === product[index]),
+  );
+  if (next === undefined) throw new Error("the orientation matrices are not closed");
+  return next;
+}
+
+/**
+ * The affine map from upright source pixels to oriented pixels:
+ * x' = a x + c y + e, y' = b x + d y + f.
+ */
+export function orientationTransform(
+  orientation: PictureOrientation,
+  size: Size,
+): OrientationTransform {
+  const [a, b, c, d] = matrices[orientation];
+  const oriented = displaySize(size, orientation);
+
+  return {
+    a,
+    b,
+    c,
+    d,
+    e: oriented.width / 2 - (a * size.width + c * size.height) / 2,
+    f: oriented.height / 2 - (b * size.width + d * size.height) / 2,
+  };
+}
+
+/** The oriented pixel under an upright source pixel. */
+export function orientPoint(
+  orientation: PictureOrientation,
+  point: { x: number; y: number },
+  size: Size,
+): { x: number; y: number } {
+  const { a, b, c, d, e, f } = orientationTransform(orientation, size);
+  return { x: a * point.x + c * point.y + e, y: b * point.x + d * point.y + f };
+}
 
 /** Whether this value turns the picture by a quarter, swapping its two sides. */
 export function swapsSides(orientation: ExifOrientation): boolean {

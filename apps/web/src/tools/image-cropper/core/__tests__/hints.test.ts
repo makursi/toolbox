@@ -10,10 +10,13 @@ import {
   exportPixelLimit,
   exportSideLimit,
   exportingLabel,
+  flipHorizontalLabel,
+  flipVerticalLabel,
   formatHeading,
   generatedLine,
   multipleFilesNotice,
   needPicture,
+  orientationHeading,
   originalSize,
   pickLabel,
   qualityLabel,
@@ -21,6 +24,10 @@ import {
   ratioLabels,
   readingLabel,
   removeLabel,
+  resetCropLabel,
+  rotateLeftLabel,
+  rotateRightLabel,
+  thirdsLabel,
   widthHint,
   widthLabel,
   widthRange,
@@ -69,6 +76,13 @@ describe("the Image cropper's visitor copy", () => {
     expect(widthRange).toBe("宽度要在 1 到 8192 之间。");
     expect(exportSideLimit).toBe("导出图的边长不能超过 8192 像素。");
     expect(exportPixelLimit).toBe("导出图不能超过 4000 万像素。");
+    expect(orientationHeading).toBe("旋转与翻转");
+    expect(rotateLeftLabel).toBe("向左旋转 90°");
+    expect(rotateRightLabel).toBe("向右旋转 90°");
+    expect(flipHorizontalLabel).toBe("水平翻转");
+    expect(flipVerticalLabel).toBe("垂直翻转");
+    expect(thirdsLabel).toBe("三分线");
+    expect(resetCropLabel).toBe("重置裁切");
   });
 
   it("reads the original size with the multiplication sign and its spaces", () => {
@@ -119,6 +133,13 @@ describe("the Image cropper's visitor copy", () => {
       zoomInLabel,
       zoomReadout(100),
       cropReadout(1628, 1053),
+      orientationHeading,
+      rotateLeftLabel,
+      rotateRightLabel,
+      flipHorizontalLabel,
+      flipVerticalLabel,
+      thirdsLabel,
+      resetCropLabel,
       changePictureLabel,
       removeLabel,
       dropHint,

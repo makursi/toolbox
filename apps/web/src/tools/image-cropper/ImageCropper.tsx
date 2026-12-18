@@ -7,7 +7,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
-import { applyRatio, cropOf, initialView, zoomIn, zoomOut, type CropView } from "./core/crop-view";
+import {
+  applyRatio,
+  cropOf,
+  initialView,
+  orientView,
+  resetView,
+  zoomIn,
+  zoomOut,
+  type CropView,
+} from "./core/crop-view";
 import { exportPlan, exportSize } from "./core/export-size";
 import { DEFAULT_FORMAT, DEFAULT_QUALITY, type ExportFormat } from "./core/formats";
 import {
@@ -23,14 +32,17 @@ import {
   pickLabel,
   readingLabel,
   removeLabel,
+  resetCropLabel,
   widthHint,
   widthLabel,
 } from "./core/hints";
+import type { OrientationAction } from "./core/orientation";
 import type { Ratio } from "./core/ratios";
 import { CropStage } from "./crop-stage/crop-stage";
 import { ExportControls } from "./export-controls/export-controls";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
 import { usePictureImport } from "./hooks/use-picture-import/use-picture-import";
+import { OrientationControls } from "./orientation-controls/orientation-controls";
 import { RatioRow } from "./ratio-row/ratio-row";
 
 const SECONDARY_ACTION =
@@ -44,6 +56,7 @@ export function ImageCropper() {
   const [widthInput, setWidthInput] = useState("");
   const [format, setFormat] = useState<ExportFormat>(DEFAULT_FORMAT);
   const [quality, setQuality] = useState(DEFAULT_QUALITY);
+  const [grid, setGrid] = useState(true);
   const { status, result, start, reset } = useExport();
   const hasView = view !== null;
 
@@ -125,6 +138,14 @@ export function ImageCropper() {
     reset();
     setView(null);
   }, [remove, reset]);
+
+  const applyOrientation = useCallback((action: OrientationAction) => {
+    setView((current) => (current === null ? current : orientView(current, action)));
+  }, []);
+
+  const resetCrop = useCallback(() => {
+    setView((current) => (current === null ? current : resetView(current)));
+  }, []);
 
   useEffect(() => {
     const filesFrom = (transfer: DataTransfer | null): File[] => {
@@ -265,12 +286,14 @@ export function ImageCropper() {
           <CropStage
             file={picture.file}
             format={picture.format}
+            grid={grid}
             name={picture.name}
             onViewChange={setView}
             view={view}
           />
 
           <RatioRow onRatioChange={changeRatio} ratio={view.ratio} />
+          <OrientationControls onAction={applyOrientation} onThirdsChange={setGrid} thirds={grid} />
 
           <section className="flex w-full max-w-[300px] flex-col gap-2">
             <Label htmlFor="cropper-export-width">{widthLabel}</Label>
@@ -304,6 +327,17 @@ export function ImageCropper() {
             onQualityChange={changeQuality}
             quality={quality}
           />
+
+          <div className="flex">
+            <Button
+              className="touch-target h-11 px-2 text-sm font-semibold"
+              onClick={resetCrop}
+              type="button"
+              variant="ghost"
+            >
+              {resetCropLabel}
+            </Button>
+          </div>
         </>
       )}
 
@@ -334,8 +368,17 @@ export function ImageCropper() {
             className="action-full-width touch-target h-[42px] border border-transparent px-[22px] text-base leading-4 font-semibold"
             disabled={!canExport}
             onClick={() => {
-              if (picture !== null && crop !== null && plan !== null && plan.size !== null) {
-                void start(picture, crop, plan.width ?? undefined, { format, quality });
+              if (
+                picture !== null &&
+                view !== null &&
+                crop !== null &&
+                plan !== null &&
+                plan.size !== null
+              ) {
+                void start(picture, crop, view.orientation, plan.width ?? undefined, {
+                  format,
+                  quality,
+                });
               }
             }}
           >
