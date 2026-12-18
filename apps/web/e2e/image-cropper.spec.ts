@@ -11,10 +11,12 @@ import {
   jpeg,
   open,
   pasteFiles,
+  png,
   pngHeader,
   readPreviewQuadrants,
   readPngHeader,
   TOOL_PATH,
+  webp,
   withExifOrientation,
 } from "./image-cropper-page";
 
@@ -260,6 +262,38 @@ test("several dropped or pasted files take the first and say so; a refused first
   await dropFiles(page, [first, second]);
   await expect(page.getByText("first.jpg", { exact: true })).toBeVisible();
   await expect(message).toHaveText("一次只能裁一张，已取第一张。");
+});
+
+test("real PNG and WebP pictures load by their bytes and draw their pixels", async ({ page }) => {
+  await open(page);
+
+  const stillPng = await png(page.context(), { name: "still.png", width: 120, height: 80 });
+  await chooseWithButton(page, stillPng);
+  await expect(page.getByText("still.png", { exact: true })).toBeVisible();
+  await expect(page.getByText("原图 120 × 80", { exact: true })).toBeVisible();
+  const pngPreview = await readPreviewQuadrants(page, { width: 120, height: 80 });
+  const [pngRed, pngGreen, pngBlue, pngYellow] = pngPreview;
+  if (!pngRed || !pngGreen || !pngBlue || !pngYellow) {
+    throw new Error("the PNG preview had no quadrants to read");
+  }
+  expectQuadrant(pngRed, "red");
+  expectQuadrant(pngGreen, "green");
+  expectQuadrant(pngBlue, "blue");
+  expectQuadrant(pngYellow, "yellow");
+
+  const stillWebp = await webp(page.context(), { name: "still.webp", width: 90, height: 60 });
+  await dropFiles(page, [stillWebp]);
+  await expect(page.getByText("still.webp", { exact: true })).toBeVisible();
+  await expect(page.getByText("原图 90 × 60", { exact: true })).toBeVisible();
+  const webpPreview = await readPreviewQuadrants(page, { width: 90, height: 60 });
+  const [webpRed, webpGreen, webpBlue, webpYellow] = webpPreview;
+  if (!webpRed || !webpGreen || !webpBlue || !webpYellow) {
+    throw new Error("the WebP preview had no quadrants to read");
+  }
+  expectQuadrant(webpRed, "red");
+  expectQuadrant(webpGreen, "green");
+  expectQuadrant(webpBlue, "blue");
+  expectQuadrant(webpYellow, "yellow");
 });
 
 test("every refusal has its own sentence and a refused replacement leaves the picture and export alone", async ({

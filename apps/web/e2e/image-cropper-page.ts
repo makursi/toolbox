@@ -25,28 +25,32 @@ export async function open(page: Page): Promise<void> {
 
 export type NamedBytes = { name: string; mimeType: string; buffer: Buffer };
 
+type CanvasImageOptions = { width?: number; height?: number; name?: string };
+
 /**
- * A JPEG, built by the browser's own canvas encoder, with four clearly coloured
- * quadrants (red, green / blue, yellow). The colours prove the exported pixels
- * were drawn from the chosen picture and stayed in their corners.
+ * A picture in one of the accepted formats, built by the browser's own canvas
+ * encoder, with four clearly coloured quadrants (red, green / blue, yellow).
  *
  * It is built in a page of its own (`AGENTS.md` → Gotchas: build a large
  * fixture in a page that is not the one under test), decoded back, and its
  * dimensions checked before it is handed over.
  */
-export async function jpeg(
+async function canvasImage(
   context: BrowserContext,
-  options: { width?: number; height?: number; name?: string } = {},
+  format: "jpeg" | "png" | "webp",
+  options: CanvasImageOptions = {},
 ): Promise<NamedBytes> {
   const width = options.width ?? 320;
   const height = options.height ?? 200;
-  const name = options.name ?? "photo.jpg";
+  const extension = format === "jpeg" ? "jpg" : format;
+  const name = options.name ?? `photo.${extension}`;
+  const type = `image/${format}`;
 
   const builder = await context.newPage();
 
   try {
     const dataUrl = await builder.evaluate(
-      ({ width: canvasWidth, height: canvasHeight }) => {
+      ({ width: canvasWidth, height: canvasHeight, type: canvasType }) => {
         const canvas = document.createElement("canvas");
         canvas.width = canvasWidth;
         canvas.height = canvasHeight;
@@ -70,13 +74,20 @@ export async function jpeg(
           canvasHeight - halfHeight,
         );
 
-        return canvas.toDataURL("image/jpeg", 0.95);
+        return canvas.toDataURL(canvasType, 0.95);
       },
-      { width, height },
+      { width, height, type },
     );
 
     const buffer = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
-    expect(buffer.subarray(0, 3).toString("hex"), "the fixture is not a JPEG").toBe("ffd8ff");
+    if (format === "jpeg") {
+      expect(buffer.subarray(0, 3).toString("hex"), "the fixture is not a JPEG").toBe("ffd8ff");
+    } else if (format === "png") {
+      expect(buffer.subarray(0, 8).toString("hex"), "the fixture is not a PNG").toBe(PNG_SIGNATURE);
+    } else {
+      expect(buffer.subarray(0, 4).toString("latin1"), "the fixture is not a WebP").toBe("RIFF");
+      expect(buffer.subarray(8, 12).toString("latin1"), "the fixture is not a WebP").toBe("WEBP");
+    }
 
     const decoded = await builder.evaluate(async (source) => {
       const image = new Image();
@@ -87,10 +98,31 @@ export async function jpeg(
     }, dataUrl);
     expect(decoded).toEqual({ width, height });
 
-    return { name, mimeType: "image/jpeg", buffer };
+    return { name, mimeType: type, buffer };
   } finally {
     await builder.close();
   }
+}
+
+export async function jpeg(
+  context: BrowserContext,
+  options: CanvasImageOptions = {},
+): Promise<NamedBytes> {
+  return canvasImage(context, "jpeg", options);
+}
+
+export async function png(
+  context: BrowserContext,
+  options: CanvasImageOptions = {},
+): Promise<NamedBytes> {
+  return canvasImage(context, "png", options);
+}
+
+export async function webp(
+  context: BrowserContext,
+  options: CanvasImageOptions = {},
+): Promise<NamedBytes> {
+  return canvasImage(context, "webp", options);
 }
 
 /**
