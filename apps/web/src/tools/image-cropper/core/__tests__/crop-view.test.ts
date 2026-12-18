@@ -25,6 +25,7 @@ import {
   type OrientationAction,
   type PictureOrientation,
 } from "../orientation";
+import { reshapeFrame } from "../ratios";
 
 const PICTURE = { width: 320, height: 200 };
 const BOUNDS: CropFrame = { x: 0, y: 0, width: 320, height: 200 };
@@ -68,7 +69,7 @@ function mappedRect(rect: CropFrame, orientation: PictureOrientation, size: Size
 }
 
 describe("a crop view", () => {
-  it("holds only the picture, orientation, frame and ratio, with the frame in oriented pixels", () => {
+  it("starts with the picture, orientation, frame and ratio, with the frame in oriented pixels", () => {
     const view = initialView(PICTURE);
 
     expect(view).toEqual({
@@ -77,6 +78,7 @@ describe("a crop view", () => {
       frame: { x: 0, y: 0, width: 320, height: 200 },
       ratio: "free",
     });
+    expect(view.turnFrame).toBeUndefined();
     expect(cropOf(view)).toEqual(view.frame);
     expect(frameBounds(view)).toEqual(BOUNDS);
     expect(pictureCoversFrame(view)).toBe(true);
@@ -276,6 +278,92 @@ describe("turning and flipping the picture with the frame", () => {
       expect(twice.ratio).toBe("4:3");
       expectRect(cropOf(twice), mappedRect(cropOf(framed), 3, orientedPicture(framed)));
     }
+  });
+
+  it("keeps the exact region through a half turn of a non-square fixed ratio", () => {
+    const framed = applyRatio(initialView(PICTURE), "16:9");
+    expectRect(framed.frame, { x: 0, y: 10, width: 320, height: 180 });
+
+    for (const action of ["rotate-left", "rotate-right"] as const) {
+      const twice = orientView(orientView(framed, action), action);
+
+      expect(twice.orientation).toBe(3);
+      expect(twice.ratio).toBe("16:9");
+      expectRect(cropOf(twice), mappedRect(cropOf(framed), 3, orientedPicture(framed)));
+      expectRect(cropOf(twice), { x: 0, y: 10, width: 320, height: 180 });
+      expect(pictureCoversFrame(twice)).toBe(true);
+    }
+  });
+
+  it("keeps the exact mapped region for an arbitrary fixed frame through a half turn and four quarter turns", () => {
+    const framed = moveFrame(
+      resizeFrame(applyRatio(initialView(PICTURE), "4:3"), "se", { x: -60, y: -45 }),
+      { x: 20, y: 15 },
+    );
+
+    for (const action of ["rotate-left", "rotate-right"] as const) {
+      const twice = orientView(orientView(framed, action), action);
+      expect(twice.orientation).toBe(3);
+      expect(twice.ratio).toBe("4:3");
+      expectRect(cropOf(twice), mappedRect(cropOf(framed), 3, orientedPicture(framed)));
+      expect(pictureCoversFrame(twice)).toBe(true);
+    }
+
+    let view: CropView = framed;
+    for (let turn = 0; turn < 4; turn += 1) view = orientView(view, "rotate-right");
+    expect(view.orientation).toBe(1);
+    expect(view.ratio).toBe("4:3");
+    expectRect(cropOf(view), cropOf(framed));
+  });
+
+  it("keeps the carried region through a clamped no-op move but drops it on a real frame or ratio change", () => {
+    const framed = applyRatio(initialView(PICTURE), "16:9");
+    const turned = orientView(framed, "rotate-right");
+    expectRect(cropOf(turned), { x: 0, y: 103.75, width: 200, height: 112.5 });
+
+    const unchanged = moveFrame(turned, { x: 9999, y: 0 });
+    expect(unchanged).toBe(turned);
+    expectRect(cropOf(orientView(unchanged, "rotate-right")), {
+      x: 0,
+      y: 10,
+      width: 320,
+      height: 180,
+    });
+
+    const flipped = orientView(turned, "flip-horizontal");
+    const flippedTurn = orientView(flipped, "rotate-right");
+    expectRect(cropOf(flipped), mappedRect(cropOf(turned), 2, orientedPicture(turned)));
+    expectRect(cropOf(flippedTurn), {
+      x: 60,
+      y: 43.75,
+      width: 200,
+      height: 112.5,
+    });
+
+    const moved = moveFrame(turned, { x: 0, y: -10 });
+    expectRect(cropOf(orientView(moved, "rotate-right")), {
+      x: 70,
+      y: 43.75,
+      width: 200,
+      height: 112.5,
+    });
+
+    const resized = resizeFrame(turned, "e", { x: -100, y: 0 });
+    const resizedTurn = orientView(resized, "rotate-right");
+    expectRect(cropOf(resizedTurn), { x: 110, y: 21.875, width: 100, height: 56.25 });
+
+    const reshaped = applyRatio(turned, "4:3");
+    const reshapedMapped = mappedRect(
+      cropOf(reshaped),
+      ACTION_ORIENTATIONS["rotate-right"],
+      orientedPicture(reshaped),
+    );
+    const reshapedTurn = orientView(reshaped, "rotate-right");
+    expect(reshapedTurn.ratio).toBe("4:3");
+    expectRect(
+      cropOf(reshapedTurn),
+      reshapeFrame(reshapedMapped, "4:3", frameBounds(reshapedTurn)),
+    );
   });
 
   it("refits a non-square fixed frame around its transformed centre after a 90° or 270° turn", () => {

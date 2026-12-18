@@ -10,6 +10,7 @@ import {
   clearRichTextDocument,
   CONVERT_MENU_NATURAL,
   CONVERT_MENU_ROWS,
+  CROPPER_SETTINGS_GROUPS,
   CROPPER_STAGE_MIN_WIDTH,
   CROPPER_WORKBENCH,
   DROPZONE,
@@ -1013,13 +1014,13 @@ export const CLAIMS = [
       });
 
       const groupProblems = [];
-      for (const name of ["ratios", "orientation", "thirds", "circle", "export"]) {
-        const box = groups[name];
+      for (const { key, label } of CROPPER_SETTINGS_GROUPS) {
+        const box = groups[key];
         if (box.width <= 0 || box.height <= 0) {
-          groupProblems.push(`${name} has no box (${box.width}×${box.height})`);
+          groupProblems.push(`${label} has no box (${box.width}×${box.height})`);
         }
         if (box.display === "none" || box.visibility === "hidden" || box.opacity === 0) {
-          groupProblems.push(`${name} is not visible`);
+          groupProblems.push(`${label} is not visible`);
         }
         if (
           box.left < settings.left - 1 ||
@@ -1027,7 +1028,7 @@ export const CLAIMS = [
           box.top < settings.top - 1 ||
           box.bottom > settings.bottom + 1
         ) {
-          groupProblems.push(`${name} leaves the settings box`);
+          groupProblems.push(`${label} leaves the settings box`);
         }
       }
       const columnWidths = settings.columnWidths.map((track) => Number.parseFloat(track));
@@ -1038,22 +1039,33 @@ export const CLAIMS = [
           `the settings area is ${settings.display} with ${settings.columns} column(s) [${settings.columnWidths.join(", ")}]`,
         );
       }
+      const [spanFirst, spanSecond, leftFirst, leftSecond, rightColumn] = CROPPER_SETTINGS_GROUPS;
       if (
-        groups.ratios.width < settings.width - 1 ||
-        groups.orientation.width < settings.width - 1
+        groups[spanFirst.key].width < settings.width - 1 ||
+        groups[spanSecond.key].width < settings.width - 1
       ) {
-        groupProblems.push("常用比例 or 旋转与翻转 does not span both settings columns");
+        groupProblems.push(
+          `${spanFirst.label} or ${spanSecond.label} does not span both settings columns`,
+        );
       }
-      if (Math.abs(groups.thirds.left - groups.circle.left) > 1) {
-        groupProblems.push("三分线 and 圆形头像 do not share the left column");
+      if (Math.abs(groups[leftFirst.key].left - groups[leftSecond.key].left) > 1) {
+        groupProblems.push(
+          `${leftFirst.label} and ${leftSecond.label} do not share the left column`,
+        );
       }
-      if (groups.export.left <= groups.thirds.right - 1) {
-        groupProblems.push("导出 is not in the right column");
+      if (groups[rightColumn.key].left <= groups[leftFirst.key].right - 1) {
+        groupProblems.push(`${rightColumn.label} is not in the right column`);
       }
       const groupsOk = groupProblems.length === 0;
+      const groupLine = CROPPER_SETTINGS_GROUPS.map(({ key, label }) => {
+        const box = groups[key];
+        return box.width >= settings.width - 1
+          ? `${label} ${box.width}px`
+          : `${label} ${box.left}..${box.right}`;
+      }).join(", ");
       results.push({
         ok: groupsOk,
-        line: `  ${groupsOk ? "PASS" : "FAIL"}  the settings area is a ${settings.display} with ${settings.columns} column(s) [${settings.columnWidths.join(", ")}] and all five groups visible inside its ${settings.width}px box — 常用比例 ${groups.ratios.width}px, 旋转与翻转 ${groups.orientation.width}px, 三分线 ${groups.thirds.left}..${groups.thirds.right}, 圆形头像 ${groups.circle.left}..${groups.circle.right}, 导出 ${groups.export.left}..${groups.export.right}${groupsOk ? "" : ` — ${groupProblems.join("; ")}`}`,
+        line: `  ${groupsOk ? "PASS" : "FAIL"}  the settings area is a ${settings.display} with ${settings.columns} column(s) [${settings.columnWidths.join(", ")}] and all five groups visible inside its ${settings.width}px box — ${groupLine}${groupsOk ? "" : ` — ${groupProblems.join("; ")}`}`,
       });
 
       const zoomOk = zoomControls === 0 && zoomReadout === 0;

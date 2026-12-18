@@ -242,8 +242,10 @@ describe("blockPositionAt", () => {
 });
 
 /**
- * The handle's two homes: the 960px column with 16px inline padding and the 720px card give a gutter of
- * `(content − 720) / 2`, which reaches 100px at a 952px viewport.
+ * The handle's two homes: below 1280px the shared Tool page column is `min(960px, main area)`
+ * with 16px inline padding, and from 1280px up it fills the main area. The home predicate
+ * caps the column at 960px, where the 720px card's gutter `(content − 720) / 2` reaches
+ * 100px at a 952px viewport.
  */
 describe("blockHandleHome", () => {
   it("keeps the handle in the page gutter at 952px and wider", () => {
