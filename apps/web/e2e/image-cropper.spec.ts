@@ -1,24 +1,30 @@
 import { readFile } from "node:fs/promises";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type CDPSession, type Page } from "@playwright/test";
 
 import {
   animatedWebp,
   apng,
   chooseWithButton,
+  contains,
+  cropperBoxes,
   decodeImage,
   decodePng,
   dropFiles,
+  dragBy,
   jpeg,
   noisyPng,
   open,
   pasteFiles,
   png,
   pngHeader,
+  readCropSize,
   readImageHeader,
   readPreviewQuadrants,
   readPngHeader,
+  readZoomPercent,
   TOOL_PATH,
+  type CropperBox,
   transparentImage,
   webp,
   withExifOrientation,
@@ -153,10 +159,14 @@ test("one JPEG goes in through 选择图片, and 导出裁切图片 downloads a 
   await expect(exportButton).toBeEnabled();
 
   const frame = page.locator('[data-slot="cropper-frame"]');
-  const picture = frame.locator("img");
+  const picture = page.locator('[data-slot="cropper-picture"]');
   await expect(frame).toBeVisible();
   await expect(picture).toBeVisible();
   await expect(picture).toHaveJSProperty("naturalWidth", PHOTO_WIDTH);
+  await expect(page.locator('[data-slot="cropper-crop-readout"]')).toHaveText(
+    "裁切框 320 × 200 像素",
+  );
+  await expect(page.locator('[data-slot="cropper-zoom-readout"]')).toHaveText("100%");
 
   const frameBox = await frame.boundingBox();
   const pictureBox = await picture.boundingBox();
@@ -474,7 +484,7 @@ test("drag, 换一张, 移除 and paste load and clear the picture by the same p
   await pasteFiles(page, [renamed]);
   await expect(page.getByText("renamed.png", { exact: true })).toBeVisible();
   await expect(page.getByText("原图 180 × 180", { exact: true })).toBeVisible();
-  await expect(page.locator('[data-slot="cropper-frame"] img')).toBeVisible();
+  await expect(page.locator('[data-slot="cropper-picture"]')).toBeVisible();
 });
 
 test("several dropped or pasted files take the first and say so; a refused first hides the rest", async ({
@@ -759,4 +769,277 @@ test("导出宽度 refuses an output whose side would pass 8192 pixels", async (
   await width.fill("300");
   await expect(exportButton).toBeEnabled();
   await expect(page.getByText("导出图的边长不能超过 8192 像素。", { exact: true })).toHaveCount(0);
+});
+
+type HandleMove = {
+  name: string;
+  dx: number;
+  dy: number;
+  x?: "left" | "right";
+  y?: "top" | "bottom";
+};
+
+const HANDLE_MOVES: HandleMove[] = [
+  { name: "左上角手柄", dx: 40, dy: 30, x: "left", y: "top" },
+  { name: "上边手柄", dx: 0, dy: 30, y: "top" },
+  { name: "右上角手柄", dx: -40, dy: 30, x: "right", y: "top" },
+  { name: "右边手柄", dx: -40, dy: 0, x: "right" },
+  { name: "右下角手柄", dx: -40, dy: -30, x: "right", y: "bottom" },
+  { name: "下边手柄", dx: 0, dy: -30, y: "bottom" },
+  { name: "左下角手柄", dx: 40, dy: -30, x: "left", y: "bottom" },
+  { name: "左边手柄", dx: 40, dy: 0, x: "left" },
+];
+
+function frameInStage(boxes: { stage: CropperBox; frame: CropperBox }): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
+  return {
+    x: boxes.frame.x - boxes.stage.x,
+    y: boxes.frame.y - boxes.stage.y,
+    width: boxes.frame.width,
+    height: boxes.frame.height,
+  };
+}
+
+function expectNear(actual: number, expected: number, message: string): void {
+  expect(Math.abs(actual - expected), message).toBeLessThanOrEqual(2);
+}
+
+test("each of the eight handles resizes the frame from the side it owns", async ({ page }) => {
+  test.setTimeout(120_000);
+  const photo = await jpeg(page.context());
+
+  for (const move of HANDLE_MOVES) {
+    await open(page);
+    await chooseWithButton(page, photo);
+
+    const before = await cropperBoxes(page);
+    const start = frameInStage(before);
+    expectNear(start.x, 0, "a fresh frame starts at the stage's left edge");
+    expectNear(start.y, 0, "a fresh frame starts at the stage's top edge");
+    expectNear(start.width, before.stage.width, "a fresh frame is the whole picture");
+    expectNear(start.height, before.stage.height, "a fresh frame is the whole picture");
+
+    const handle = page.getByRole("button", { name: move.name, exact: true });
+    await expect(handle).toBeVisible();
+    await dragBy(page, handle, move.dx, move.dy);
+
+    const after = await cropperBoxes(page);
+    const end = frameInStage(after);
+    const expectedLeft = start.x + (move.x === "left" ? move.dx : 0);
+    const expectedRight = start.x + start.width + (move.x === "right" ? move.dx : 0);
+    const expectedTop = start.y + (move.y === "top" ? move.dy : 0);
+    const expectedBottom = start.y + start.height + (move.y === "bottom" ? move.dy : 0);
+
+    expectNear(end.x, expectedLeft, `${move.name} moves only its left edge when it owns one`);
+    expectNear(end.y, expectedTop, `${move.name} moves only its top edge when it owns one`);
+    expectNear(end.width, expectedRight - expectedLeft, `${move.name} resizes its own edge`);
+    expectNear(end.height, expectedBottom - expectedTop, `${move.name} resizes its own edge`);
+    expect(
+      contains(after.picture, after.frame),
+      `${move.name} leaves the picture covering the frame`,
+    ).toBe(true);
+
+    const shown = await readCropSize(page);
+    expect(shown).toEqual({
+      width: Math.max(1, Math.round((end.width / after.stage.width) * PHOTO_WIDTH)),
+      height: Math.max(1, Math.round((end.height / after.stage.height) * PHOTO_HEIGHT)),
+    });
+  }
+});
+
+test("a handle resize is clamped, dragging moves the picture without a jump, and the PNG is the crop", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const photo = await jpeg(page.context());
+  await open(page);
+  await chooseWithButton(page, photo);
+
+  const initial = await cropperBoxes(page);
+  const whole = frameInStage(initial);
+  expect(await readCropSize(page)).toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
+  expect(await readZoomPercent(page)).toBe(100);
+
+  const southEast = page.getByRole("button", { name: "右下角手柄", exact: true });
+  await dragBy(page, southEast, -100, -60);
+
+  const shrunk = await cropperBoxes(page);
+  const smaller = frameInStage(shrunk);
+  expect(smaller.width).toBeLessThan(whole.width - 20);
+  expect(smaller.height).toBeLessThan(whole.height - 10);
+  expect(contains(shrunk.picture, shrunk.frame), "the picture covers the smaller frame").toBe(true);
+
+  const crop = await readCropSize(page);
+  expect(crop).toEqual({
+    width: Math.max(1, Math.round((smaller.width / shrunk.stage.width) * PHOTO_WIDTH)),
+    height: Math.max(1, Math.round((smaller.height / shrunk.stage.height) * PHOTO_HEIGHT)),
+  });
+
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "导出裁切图片", exact: true }).click();
+  const download = await downloading;
+  const path = await download.path();
+  if (path === null) throw new Error("the cropped export produced no file to read");
+  const bytes = await readFile(path);
+  expect(readPngHeader(bytes)).toEqual(crop);
+  const decoded = await decodePng(page.context(), bytes);
+  for (const pixel of decoded.corners) {
+    expect(pixel[3], "a crop corner is not transparent").toBe(255);
+  }
+
+  // Dragging the handle beyond the picture stops at the stage's edge; the frame
+  // comes back to the whole picture rather than leaving it.
+  await dragBy(page, southEast, 420, 300);
+  const regrown = await cropperBoxes(page);
+  const back = frameInStage(regrown);
+  expectNear(back.x, whole.x, "a clamped resize stops at the left picture edge");
+  expectNear(back.y, whole.y, "a clamped resize stops at the top picture edge");
+  expectNear(back.width, whole.width, "a clamped resize stops at the right picture edge");
+  expectNear(back.height, whole.height, "a clamped resize stops at the bottom picture edge");
+  expect(await readCropSize(page)).toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
+
+  const zoomInButton = page.getByRole("button", { name: "放大", exact: true });
+  const zoomOutButton = page.getByRole("button", { name: "缩小", exact: true });
+  for (let press = 0; press < 3; press += 1) await zoomInButton.click();
+  expect(await readZoomPercent(page)).toBeGreaterThan(100);
+  const zoomedCrop = await readCropSize(page);
+  expect(zoomedCrop.width).toBeLessThan(PHOTO_WIDTH);
+  expect(zoomedCrop.height).toBeLessThan(PHOTO_HEIGHT);
+
+  const frame = page.locator('[data-slot="cropper-frame"]');
+  const beforeDrag = await cropperBoxes(page);
+  await dragBy(page, frame, 30, 20);
+  const moved = await cropperBoxes(page);
+  expectNear(moved.picture.x - beforeDrag.picture.x, 30, "the picture follows a drag right");
+  expectNear(moved.picture.y - beforeDrag.picture.y, 20, "the picture follows a drag down");
+
+  await dragBy(page, frame, 420, 300);
+  const clamped = await cropperBoxes(page);
+  expectNear(clamped.picture.x, clamped.stage.x, "a clamped drag stops at the picture's edge");
+  expectNear(clamped.picture.y, clamped.stage.y, "a clamped drag stops at the picture's edge");
+
+  await dragBy(page, frame, -30, -20);
+  const pulledBack = await cropperBoxes(page);
+  expectNear(
+    pulledBack.picture.x - clamped.picture.x,
+    -30,
+    "dragging back follows the pointer without a jump",
+  );
+  expectNear(
+    pulledBack.picture.y - clamped.picture.y,
+    -20,
+    "dragging back follows the pointer without a jump",
+  );
+
+  const beforeKeys = await readZoomPercent(page);
+  await page.keyboard.press("Equal");
+  await expect.poll(async () => readZoomPercent(page)).toBeGreaterThan(beforeKeys);
+  await page.keyboard.press("Minus");
+  await expect.poll(async () => readZoomPercent(page)).toBe(beforeKeys);
+
+  for (let press = 0; press < 10; press += 1) await zoomOutButton.click();
+  expect(await readZoomPercent(page)).toBe(100);
+  expect(await readCropSize(page)).toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
+});
+
+test.describe("wheel over the stage", () => {
+  test.use({ viewport: { width: 900, height: 600 } });
+
+  test("a plain wheel scrolls the page while Ctrl+wheel zooms the picture", async ({ page }) => {
+    const photo = await jpeg(page.context());
+    await open(page);
+    await chooseWithButton(page, photo);
+    await page.evaluate(() => window.scrollTo(0, 0));
+
+    const stage = page.locator('[data-slot="cropper-stage-view"]');
+    const box = await stage.boundingBox();
+    if (box === null) throw new Error("the stage has no box to wheel over");
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const viewport = page.viewportSize();
+    if (viewport === null || point.y >= viewport.height) {
+      throw new Error("the wheel point is below the viewport");
+    }
+
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.wheel(0, 240);
+    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    expect(await readZoomPercent(page), "a plain wheel does not zoom").toBe(100);
+    expect(await readCropSize(page)).toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const canceled = await page.evaluate(() => {
+      const target = document.querySelector('[data-slot="cropper-stage-view"]');
+      if (!(target instanceof HTMLElement)) throw new Error("the stage is not on the page");
+      return !target.dispatchEvent(
+        new WheelEvent("wheel", {
+          bubbles: true,
+          cancelable: true,
+          ctrlKey: true,
+          deltaY: -120,
+        }),
+      );
+    });
+    expect(canceled, "Ctrl+wheel over the stage does not fall through to scroll").toBe(true);
+    await expect.poll(async () => readZoomPercent(page)).toBeGreaterThan(100);
+    expect((await readCropSize(page)).width).toBeLessThan(PHOTO_WIDTH);
+  });
+});
+
+async function pinch(
+  session: CDPSession,
+  centre: { x: number; y: number },
+  from: number,
+  to: number,
+): Promise<void> {
+  const points = (half: number) => [
+    { id: 1, x: centre.x - half, y: centre.y },
+    { id: 2, x: centre.x + half, y: centre.y },
+  ];
+
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: points(from) });
+  for (let step = 1; step <= 6; step += 1) {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: points(from + ((to - from) * step) / 6),
+    });
+  }
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("a pinch inside the stage zooms the picture and the exported PNG is the zoomed crop", async ({
+    page,
+  }) => {
+    const photo = await jpeg(page.context());
+    await open(page);
+    await chooseWithButton(page, photo);
+
+    const stage = page.locator('[data-slot="cropper-stage-view"]');
+    await stage.scrollIntoViewIfNeeded();
+    const box = await stage.boundingBox();
+    if (box === null) throw new Error("the stage has no box to pinch inside");
+    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    expect(await readZoomPercent(page)).toBe(100);
+
+    const session = await page.context().newCDPSession(page);
+    await pinch(session, centre, 30, 90);
+
+    await expect.poll(async () => readZoomPercent(page)).toBeGreaterThan(100);
+    const crop = await readCropSize(page);
+    expect(crop.width).toBeLessThan(PHOTO_WIDTH);
+    expect(crop.height).toBeLessThan(PHOTO_HEIGHT);
+
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "导出裁切图片", exact: true }).click();
+    const download = await downloading;
+    const path = await download.path();
+    if (path === null) throw new Error("the pinched export produced no file to read");
+    expect(readPngHeader(await readFile(path))).toEqual(crop);
+  });
 });

@@ -1,0 +1,227 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  HANDLES,
+  MAX_SCALE,
+  type Handle,
+  coverScale,
+  cropOf,
+  displayRect,
+  frameBounds,
+  frameCentre,
+  initialView,
+  maxScale,
+  movePicture,
+  pictureCoversFrame,
+  resizeFrame,
+  toSource,
+  toView,
+  zoomBy,
+  zoomIn,
+  zoomOf,
+  zoomOut,
+  zoomPercent,
+  zoomTo,
+} from "../crop-view";
+
+const PICTURE = { width: 320, height: 200 };
+
+type Rect = { x: number; y: number; width: number; height: number };
+
+function expectRect(actual: Rect, expected: Rect, digits = 5): void {
+  expect(actual.x).toBeCloseTo(expected.x, digits);
+  expect(actual.y).toBeCloseTo(expected.y, digits);
+  expect(actual.width).toBeCloseTo(expected.width, digits);
+  expect(actual.height).toBeCloseTo(expected.height, digits);
+}
+
+describe("a crop view", () => {
+  it("starts with the whole picture at 自由 and 100%, the picture filling the frame", () => {
+    const view = initialView(PICTURE);
+
+    expect(view.frame).toEqual({ x: 0, y: 0, width: 320, height: 200 });
+    expect(view.scale).toBe(1);
+    expect(view.offset).toEqual({ x: 0, y: 0 });
+    expect(zoomOf(view)).toBe(1);
+    expect(zoomPercent(view)).toBe(100);
+    expect(cropOf(view)).toEqual({ x: 0, y: 0, width: 320, height: 200 });
+    expect(pictureCoversFrame(view)).toBe(true);
+    expect(coverScale(view)).toBe(1);
+  });
+
+  it("maps the stage to upright source pixels and back", () => {
+    const view = initialView(PICTURE);
+    expect(toSource(view, { x: 123.5, y: 56.25 })).toEqual({ x: 123.5, y: 56.25 });
+    expect(toView(view, { x: 123.5, y: 56.25 })).toEqual({ x: 123.5, y: 56.25 });
+
+    const zoomed = zoomTo(view, 2);
+    expect(toSource(zoomed, { x: 0, y: 0 })).toEqual({ x: 80, y: 50 });
+    expect(toSource(zoomed, { x: 320, y: 200 })).toEqual({ x: 240, y: 150 });
+    expect(toView(zoomed, { x: 80, y: 50 })).toEqual({ x: 0, y: 0 });
+    expect(toView(zoomed, { x: 240, y: 150 })).toEqual({ x: 320, y: 200 });
+  });
+
+  it("zooms about the frame centre, keeping the content under it in place", () => {
+    const view = initialView(PICTURE);
+    const zoomed = zoomTo(view, 2);
+
+    expect(zoomOf(zoomed)).toBeCloseTo(2);
+    expect(zoomPercent(zoomed)).toBe(200);
+    expect(zoomed.frame).toEqual(view.frame);
+    expect(toSource(zoomed, frameCentre(zoomed))).toEqual(toSource(view, frameCentre(view)));
+    expectRect(cropOf(zoomed), { x: 80, y: 50, width: 160, height: 100 });
+    expect(pictureCoversFrame(zoomed)).toBe(true);
+  });
+
+  it("honours an explicit zoom anchor", () => {
+    const view = initialView(PICTURE);
+    const anchor = { x: 100, y: 100 };
+    const zoomed = zoomTo(view, 2, anchor);
+
+    expect(toSource(zoomed, anchor)).toEqual(toSource(view, anchor));
+    expect(toSource(zoomed, { x: 0, y: 0 })).toEqual({ x: 50, y: 50 });
+  });
+
+  it("cannot zoom out below the scale where the picture exactly covers the frame", () => {
+    const view = initialView(PICTURE);
+
+    expect(zoomTo(view, 0.5)).toBe(view);
+    expect(zoomOut(view)).toBe(view);
+    expect(zoomIn(view)).not.toBe(view);
+    expect(zoomPercent(zoomOut(view))).toBe(100);
+  });
+
+  it("returns to 100% after a corner shrinks the frame, with the whole picture filling it", () => {
+    const resized = resizeFrame(initialView(PICTURE), "nw", { x: 80, y: 50 });
+
+    expect(resized.frame).toEqual({ x: 80, y: 50, width: 240, height: 150 });
+    expect(coverScale(resized)).toBeCloseTo(0.75);
+    expect(zoomPercent(resized)).toBe(133);
+
+    const out = zoomTo(resized, 1);
+    expect(out.scale).toBeCloseTo(0.75);
+    expectRect(cropOf(out), { x: 0, y: 0, width: 320, height: 200 });
+    expect(zoomPercent(out)).toBe(100);
+    expect(pictureCoversFrame(out)).toBe(true);
+    expectRect(frameBounds(out), { x: 80, y: 50, width: 240, height: 150 });
+  });
+
+  it("caps the picture scale so a zoom cannot run away", () => {
+    const view = initialView(PICTURE);
+    const furthest = zoomTo(view, 100);
+
+    expect(furthest.scale).toBe(MAX_SCALE);
+    expect(zoomPercent(furthest)).toBe(800);
+    expect(zoomIn(furthest)).toBe(furthest);
+    expect(zoomBy(furthest, 2)).toBe(furthest);
+    expect(pictureCoversFrame(furthest)).toBe(true);
+  });
+
+  it("caps a tiny picture so a crop always has at least one source pixel", () => {
+    const tiny = initialView({ width: 4, height: 4 });
+    expect(maxScale(tiny)).toBe(4);
+    expect(zoomTo(tiny, 100).scale).toBe(4);
+    expectRect(cropOf(zoomTo(tiny, 100)), { x: 1.5, y: 1.5, width: 1, height: 1 });
+  });
+});
+
+describe("moving the picture under the frame", () => {
+  it("moves with the pointer and clamps at the picture's edge", () => {
+    const zoomed = zoomTo(initialView(PICTURE), 2);
+
+    expect(movePicture(zoomed, { x: 50, y: 30 }).offset).toEqual({ x: -110, y: -70 });
+
+    const topLeft = movePicture(zoomed, { x: 9999, y: 9999 });
+    expect(topLeft.offset).toEqual({ x: 0, y: 0 });
+    expect(pictureCoversFrame(topLeft)).toBe(true);
+    expectRect(cropOf(topLeft), { x: 0, y: 0, width: 160, height: 100 });
+
+    const bottomRight = movePicture(zoomed, { x: -9999, y: -9999 });
+    expect(bottomRight.offset).toEqual({ x: -320, y: -200 });
+    expect(pictureCoversFrame(bottomRight)).toBe(true);
+    expectRect(cropOf(bottomRight), { x: 160, y: 100, width: 160, height: 100 });
+  });
+
+  it("does not move at all while 100% is the cover floor", () => {
+    const view = initialView(PICTURE);
+    expect(movePicture(view, { x: 40, y: 20 }).offset).toEqual({ x: 0, y: 0 });
+  });
+
+  it("does not accumulate an overshoot, so dragging back follows the pointer without a jump", () => {
+    const zoomed = zoomTo(initialView(PICTURE), 2);
+    const overshot = movePicture(zoomed, { x: 9999, y: 0 });
+    const pulledBack = movePicture(zoomed, { x: 100, y: 0 });
+
+    expect(overshot.offset.x).toBe(0);
+    expect(pulledBack.offset.x).toBeCloseTo(-60);
+    expect(pictureCoversFrame(overshot)).toBe(true);
+    expect(pictureCoversFrame(pulledBack)).toBe(true);
+  });
+});
+
+describe("resizing the frame from its handles", () => {
+  it("offers the eight handles in corner, edge, corner order", () => {
+    expect(HANDLES).toEqual(["nw", "n", "ne", "e", "se", "s", "sw", "w"]);
+  });
+
+  it("moves only the edges the chosen handle owns", () => {
+    const view = initialView(PICTURE);
+    const cases: [Handle, { x: number; y: number }, Rect][] = [
+      ["nw", { x: 40, y: 30 }, { x: 40, y: 30, width: 280, height: 170 }],
+      ["n", { x: 0, y: 30 }, { x: 0, y: 30, width: 320, height: 170 }],
+      ["ne", { x: -40, y: 30 }, { x: 0, y: 30, width: 280, height: 170 }],
+      ["e", { x: -40, y: 0 }, { x: 0, y: 0, width: 280, height: 200 }],
+      ["se", { x: -40, y: -30 }, { x: 0, y: 0, width: 280, height: 170 }],
+      ["s", { x: 0, y: -30 }, { x: 0, y: 0, width: 320, height: 170 }],
+      ["sw", { x: 40, y: -30 }, { x: 40, y: 0, width: 280, height: 170 }],
+      ["w", { x: 40, y: 0 }, { x: 40, y: 0, width: 280, height: 200 }],
+    ];
+
+    for (const [handle, delta, expected] of cases) {
+      const next = resizeFrame(view, handle, delta);
+      expectRect(next.frame, expected);
+      expect(next.scale).toBe(view.scale);
+      expect(next.offset).toEqual(view.offset);
+      expect(pictureCoversFrame(next)).toBe(true);
+    }
+  });
+
+  it("clamps every edge to the picture and the stage so no empty band shows", () => {
+    const view = initialView(PICTURE);
+
+    expect(resizeFrame(view, "w", { x: -500, y: 0 }).frame).toEqual(view.frame);
+    expect(resizeFrame(view, "e", { x: 500, y: 0 }).frame).toEqual(view.frame);
+    expect(resizeFrame(view, "n", { x: 0, y: -500 }).frame).toEqual(view.frame);
+    expect(resizeFrame(view, "s", { x: 0, y: 500 }).frame).toEqual(view.frame);
+
+    const shrunk = resizeFrame(view, "se", { x: -100, y: -50 });
+    expectRect(shrunk.frame, { x: 0, y: 0, width: 220, height: 150 });
+    expectRect(resizeFrame(shrunk, "se", { x: 9999, y: 9999 }).frame, view.frame);
+    expect(pictureCoversFrame(resizeFrame(shrunk, "se", { x: 9999, y: 9999 }))).toBe(true);
+  });
+
+  it("clamps to the picture's own edge where the stage is larger", () => {
+    const shrunk = resizeFrame(initialView(PICTURE), "nw", { x: 80, y: 50 });
+    const atMinZoom = zoomTo(shrunk, 1);
+
+    expectRect(displayRect(atMinZoom), { x: 80, y: 50, width: 240, height: 150 });
+    expectRect(frameBounds(atMinZoom), { x: 80, y: 50, width: 240, height: 150 });
+
+    const resisted = resizeFrame(atMinZoom, "w", { x: -60, y: 0 });
+    expectRect(resisted.frame, { x: 80, y: 50, width: 240, height: 150 });
+    expect(pictureCoversFrame(resisted)).toBe(true);
+  });
+
+  it("keeps at least one source pixel in each direction when dragged through the frame", () => {
+    const flat = resizeFrame(initialView(PICTURE), "e", { x: -9999, y: 0 });
+    expect(flat.frame.width).toBeCloseTo(1);
+    expect(flat.frame.height).toBeCloseTo(200);
+
+    const zoomed = zoomTo(initialView(PICTURE), 2);
+    const tiny = resizeFrame(zoomed, "se", { x: -9999, y: -9999 });
+    expect(tiny.frame.width).toBeCloseTo(zoomed.scale);
+    expect(tiny.frame.height).toBeCloseTo(zoomed.scale);
+    expectRect(cropOf(tiny), { x: 80, y: 50, width: 1, height: 1 });
+    expect(pictureCoversFrame(tiny)).toBe(true);
+  });
+});

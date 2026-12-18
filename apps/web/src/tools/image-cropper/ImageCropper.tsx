@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
+import { cropOf, initialView, zoomIn, zoomOut, type CropView } from "./core/crop-view";
 import { exportPlan, exportSize } from "./core/export-size";
 import { DEFAULT_FORMAT, DEFAULT_QUALITY, type ExportFormat } from "./core/formats";
-import { initialFrame, type CropFrame } from "./core/frame";
 import {
   changePictureLabel,
   downloadLabel,
@@ -26,10 +26,10 @@ import {
   widthHint,
   widthLabel,
 } from "./core/hints";
-import { mimeType } from "./core/sniff";
+import { CropStage } from "./crop-stage/crop-stage";
 import { ExportControls } from "./export-controls/export-controls";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
-import { usePictureImport, type Picture } from "./hooks/use-picture-import/use-picture-import";
+import { usePictureImport } from "./hooks/use-picture-import/use-picture-import";
 
 const SECONDARY_ACTION =
   "h-[42px] border-input bg-card px-[22px] text-base leading-4 font-semibold hover:bg-secondary dark:bg-card dark:hover:bg-secondary";
@@ -38,11 +38,45 @@ export function ImageCropper() {
   const input = useRef<HTMLInputElement | null>(null);
   const { picture, reading, message, importFiles, remove } = usePictureImport();
   const [dragging, setDragging] = useState(false);
+  const [view, setView] = useState<CropView | null>(null);
   const [widthInput, setWidthInput] = useState("");
   const [format, setFormat] = useState<ExportFormat>(DEFAULT_FORMAT);
   const [quality, setQuality] = useState(DEFAULT_QUALITY);
   const { status, result, start, reset } = useExport();
-  const frame = picture === null ? null : initialFrame(picture);
+  const hasView = view !== null;
+
+  useEffect(() => {
+    if (!hasView) return undefined;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      ) {
+        return;
+      }
+
+      const direction =
+        event.key === "+" || event.key === "="
+          ? "in"
+          : event.key === "-" || event.key === "_" || event.key === "−"
+            ? "out"
+            : null;
+      if (direction === null) return;
+
+      event.preventDefault();
+      setView((current) => {
+        if (current === null) return current;
+        return direction === "in" ? zoomIn(current) : zoomOut(current);
+      });
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [hasView]);
 
   const importPicture = useCallback(
     (files: readonly File[]) => {
@@ -51,6 +85,7 @@ export function ImageCropper() {
         setFormat(DEFAULT_FORMAT);
         setQuality(DEFAULT_QUALITY);
         reset();
+        setView(initialView(accepted));
       });
     },
     [importFiles, reset],
@@ -77,6 +112,7 @@ export function ImageCropper() {
   const discard = useCallback(() => {
     remove();
     reset();
+    setView(null);
   }, [remove, reset]);
 
   useEffect(() => {
@@ -139,7 +175,7 @@ export function ImageCropper() {
   }, []);
 
   const exporting = status === "exporting";
-  const crop = frame ?? (picture === null ? null : initialFrame(picture));
+  const crop = view === null ? null : cropOf(view);
   const plan = crop === null ? null : exportPlan(crop, widthInput);
   const widthProblem = plan?.reason ?? null;
   const canExport =
@@ -213,9 +249,15 @@ export function ImageCropper() {
         )}
       </div>
 
-      {picture !== null && (
+      {picture !== null && view !== null && crop !== null && (
         <>
-          <Stage frame={crop ?? initialFrame(picture)} picture={picture} />
+          <CropStage
+            file={picture.file}
+            format={picture.format}
+            name={picture.name}
+            onViewChange={setView}
+            view={view}
+          />
 
           <section className="flex w-full max-w-[300px] flex-col gap-2">
             <Label htmlFor="cropper-export-width">{widthLabel}</Label>
@@ -231,7 +273,7 @@ export function ImageCropper() {
               id="cropper-export-width"
               inputMode="numeric"
               onChange={(event) => setWidthInput(event.currentTarget.value)}
-              placeholder={String(exportSize(crop ?? initialFrame(picture)).width)}
+              placeholder={String(exportSize(crop).width)}
               spellCheck={false}
               value={widthInput}
             />
@@ -306,30 +348,6 @@ export function ImageCropper() {
         </div>
       </div>
     </div>
-  );
-}
-
-function Stage({ picture, frame }: { picture: Picture; frame: CropFrame }) {
-  const url = useObjectUrl(picture.file, mimeType(picture.format));
-
-  return (
-    <section className="flex justify-center" data-slot="cropper-stage">
-      <div
-        className="relative w-full max-w-[604px] overflow-hidden bg-card ring-1 ring-border"
-        data-slot="cropper-frame"
-        style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
-      >
-        {
-          // oxlint-disable-next-line nextjs/no-img-element -- the source is a `blob:` URL minted in this tab, so there is no optimizer that could fetch it.
-          <img
-            alt={picture.name}
-            className="block size-full object-cover"
-            draggable={false}
-            src={url}
-          />
-        }
-      </div>
-    </section>
   );
 }
 
