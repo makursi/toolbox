@@ -2054,6 +2054,8 @@ test("the keyboard alone walks the named controls, changes the frame with an arr
   await page.keyboard.press("Tab");
   await expect(page.getByRole("switch", { name: "三分线", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("switch", { name: "圆形头像", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByLabel("导出宽度（像素）", { exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("radio", { name: "PNG", exact: true })).toBeFocused();
