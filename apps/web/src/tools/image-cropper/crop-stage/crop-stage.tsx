@@ -199,7 +199,7 @@ export function CropStage({
       {/* The 6px side inset and the page's 16px padding keep the 44px handle overlays inside the viewport. */}
       <div className="px-1.5">
         <div
-          className="relative mx-auto w-full max-w-[604px] touch-none select-none"
+          className="relative mx-auto w-full max-w-[604px] touch-none select-none xl:max-w-none"
           data-slot="cropper-stage-view"
           onPointerCancel={handlePointerEnd}
           onPointerDown={handlePointerDown}
