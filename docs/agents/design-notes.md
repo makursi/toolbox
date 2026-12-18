@@ -3174,12 +3174,16 @@ None.
 
 # Image cropper — a cropping Tool inside the toolbox (2026-12-17)
 
-> _Superseded in part (2026-12-18):_ the fixed-frame/picture-moves model, all
-> zoom inputs and the 300px single-column workbench (branches 2, 6, 10, 12 and
-> the zoom copy in 20) were replaced by
-> `Image cropper — fixed picture and a wider workbench` below. Its rejection of
-> a moved selection on a fitted picture and of widening beyond the rail is
-> reopened there; the rest of this tree keeps its decisions.
+> _Superseded in part (2026-12-18):_
+> `Image cropper — fixed picture and a wider workbench` below replaces the
+> fixed-frame/picture-moves-and-zooms model (branch 2), the 960px column, 300px
+> single-column rail and zoom row (branch 6), the zoom and offset clauses of
+> ratio reset (branch 10), all zoom inputs and the picture-moving keyboard path
+> (branch 12), the zoom/offset reset on replacement (branch 15), and the zoom
+> copy (branch 20). Its rejection of a moved frame on a fitted picture and its
+> acceptance of wheel zoom are reopened there; the rest of this tree keeps its
+> decisions. Each replaced clause is marked in place below and points at the new
+> record.
 
 ## The question
 
@@ -3205,7 +3209,9 @@ are **#371–#384**; this tree is their record.
    handles resize the frame; dragging inside the frame moves the picture; the
    picture is zoomed by gestures and always covers the frame. The PRD's 5.2 and
    5.3 stand; 5.4's "move the selection" is read as moving the picture. The
-   window is called 裁切框, not 选区.
+   window is called 裁切框, not 选区. _Superseded (2026-12-18) by
+   `Image cropper — fixed picture and a wider workbench` branches 1–2: the
+   picture is fixed and the crop frame moves._
 3. **Identity: title 图片裁切, slug `image-cropper`, Category media
    (媒体工具).** The reference's 实用工具 placement and the "在线" prefix are
    not taken. The words are 裁切 (not 裁剪), 裁切框, 原图, 取景. The description
@@ -3227,7 +3233,10 @@ are **#371–#384**; this tree is their record.
    Below 1280px it is one column with the stage first. The zoom row and the crop
    readout sit under the stage. The result row is pinned to the bottom of the
    viewport on every width and is always rendered: 导出裁切图片, the disabled
-   reason, progress, a failure sentence, the download.
+   reason, progress, a failure sentence, the download. _Superseded in part
+   (2026-12-18) by `Image cropper — fixed picture and a wider workbench`
+   branches 5–6: the 960px column, 300px single-column rail and zoom row are
+   replaced; the empty state, file row and pinned result row stand._
 7. **Custom width is optional and may upscale.** Empty means the crop's
    original-pixel size (the placeholder shows it). The field takes an integer
    1–8192; height is round(width × crop height ÷ crop width), at least 1. The
@@ -3255,6 +3264,9 @@ are **#371–#384**; this tree is their record.
     the end of the export section) zeroes rotation and flips, returns zoom and
     offset, and puts the frame at the largest centred frame of the current ratio
     the whole picture can hold; ratio, circle, format, width and quality stay.
+    _Superseded in part (2026-12-18) by
+    `Image cropper — fixed picture and a wider workbench` branch 3: reset has no
+    zoom or offset to clear; the ratio-switch and reset rules stand._
 11. **Output naming and the result.** `原文件名-裁切.<ext>`; no filename field.
     Success still auto-downloads, and the pinned row keeps the name, dimensions
     and byte count of the generated file plus a 下载 link (a real
@@ -3269,7 +3281,10 @@ are **#371–#384**; this tree is their record.
     the plain wheel keeps scrolling the page. The crop frame is focusable
     (accessible name 裁切框); arrow keys move the picture and Shift speeds the
     move up; the eight handles are individually named buttons whose arrow keys
-    resize the side or corner. Keyboard alone can frame a crop.
+    resize the side or corner. Keyboard alone can frame a crop. _Superseded in
+    part (2026-12-18) by `Image cropper — fixed picture and a wider workbench`
+    branches 1–2: all zoom inputs are removed, and the arrow keys move the frame
+    over the fixed picture while each handle keeps its arrows._
 13. **Ratio labels follow the reference's use-case words.** 自由 / 1:1 头像 /
     3:4 小红书 / 4:3 横图 / 16:9 封面 / 9:16 竖屏 / 2:3 海报 / 5:7 证件; the
     number stays the primary read.
@@ -3282,7 +3297,9 @@ are **#371–#384**; this tree is their record.
     the ratio to 自由, the frame to the whole new picture, rotation, flips, zoom
     and offset, circle off, format PNG, width empty, quality 90. A refused new
     file changes nothing about the current picture or its state; only the
-    refusal sentence shows.
+    refusal sentence shows. _Zoom and offset no longer exist in the view
+    (2026-12-18; `Image cropper — fixed picture and a wider workbench`); the
+    rest of the fresh-import rule stands._
 16. **Animated pictures are refused.** Animated WebP and APNG get their own
     sentence, 这张图是动图，只能裁静态图。 (GIF is already under the
     unsupported-format sentence). Detection reads the bytes: WebP's
@@ -3320,7 +3337,10 @@ are **#371–#384**; this tree is their record.
     refusals 这个文件不是图片，换一个再试。, 这个格式的图片暂时不支持，请换成 JPEG、PNG 或 WebP 的图片。, 这张图片已经损坏，读不出来，换一张再试。, 这个文件有 25
     MB，上限是 20 MB。, 这张图有 2284 ×
     1280 像素，上限是 4000 万。, 这张图是动图，只能裁静态图。, 一次只能裁一张，已取第一张。 No
-    middle dots are used in visitor copy.
+    middle dots are used in visitor copy. _The zoom strings 缩小 / 100%
+    / 放大 / 缩放比例 are removed (2026-12-18;
+    `Image cropper — fixed picture and a wider workbench`); the rest of the
+    approved copy stands._
 21. **The thirds grid's control — the copy table never named one — is
     a 三分线 Switch between 旋转与翻转 and 圆形头像, on by default.** Two
     horizontal and two vertical hairlines show inside the crop frame and are
@@ -3340,7 +3360,8 @@ None.
 - **A selection moved and resized on an always-whole, fitted picture (the
   reference screenshot's model).** Rejected: the PRD names picture move and zoom
   as separate interactions, and a small face cannot be picked precisely on a
-  phone from a fitted whole image.
+  phone from a fitted whole image. _Reopened and adopted (2026-12-18) by
+  `Image cropper — fixed picture and a wider workbench` branch 1._
 - **Keeping 在线 in the registry title, or copying the
   reference's 实用工具 category.** The site's existing titles carry no 在线, and
   images and the cover generator already live in 媒体工具.
@@ -3365,7 +3386,10 @@ None.
   the source name recognisable and the new file distinct.
 - **Pointer-only framing, or wheel zoom without a modifier.** The plain wheel is
   the site's rejected scroll hijack; Ctrl/⌘ + wheel is accepted as the extra
-  shortcut, and the keyboard path is the base.
+  shortcut, and the keyboard path is the base. _Wheel zoom and zoom shortcuts
+  are superseded (2026-12-18) by
+  `Image cropper — fixed picture and a wider workbench` branch 2: zoom is
+  removed and the keyboard path stays._
 - **Bare-number ratio labels, or the PRD's generic words.** The reference's
   use-case labels were chosen; the number is still the primary read.
 - **Keeping some settings across a replacement picture.** A width from the old
@@ -3558,9 +3582,9 @@ pages: dragging must move the crop frame over a fixed picture rather than move
 the picture; the bottom zoom controls must go; and desktop Tool pages must use
 the unused right side of the main area instead of stacking controls in one
 narrow column. The reference is https://2x.nz/tools/image-cropper/. Only desktop
-layout changes; each Tool's current mobile layout stays. The tree settled in
-three rounds on the same day. This is the decision record; a spec and tickets
-come later.
+layout changes; each Tool's current mobile layout stays. The tree settled over
+three rounds on the same day. Its spec is **#390** and its tickets are
+**#391–#396**; this note is their decision record.
 
 ## Settled branches
 
@@ -3573,8 +3597,11 @@ come later.
    Tab order and the focus ring do not change.
 2. **Zoom is removed, not just its row.** The bottom 缩小 / percentage
    / 放大 row, pinch, Ctrl/⌘ + wheel, `+` / `−` shortcuts and the zoom state all
-   go. The stage shows the fitted picture at one size; the picture cannot be
-   dragged. The 裁切框 W × H 像素 readout remains under the stage.
+   go. The view loses scale and offset and holds only the picture, orientation,
+   frame in oriented picture pixels and ratio. The stage shows the fitted
+   picture at one size; the picture cannot be dragged or panned, and a plain
+   wheel still scrolls the page. The 裁切框 W × H 像素 readout remains under the
+   stage.
 3. **Ratio and reset keep their old rules.** A ratio switch keeps the centre and
    area and shrinks only when it must fit; 自由 releases the lock without
    resizing. 重置裁切 clears rotation and flips and returns the frame to the
@@ -3582,28 +3609,31 @@ come later.
    quality and 三分线 stay. With zoom gone, reset has no zoom or offset to
    clear.
 4. **Rotation and flips keep the selected content.** The picture and frame turn
-   or flip together, so the same pixels stay inside the frame; the stage reflows
-   to the new oriented picture's width and height. A 90°/270° turn of a
-   non-square fixed ratio would swap that frame's width and height; the ratio
-   lock wins: after the turn the frame is refitted around its transformed centre
-   to the active fixed ratio. The selected content then changes, the ratio does
-   not. 1:1, 180° and both flips keep the same selected region.
+   or flip together, and the stage reflows to the new oriented picture's width
+   and height. 1:1, a 180° turn and both flips keep the exact selected region
+   and its ratio. A 90°/270° turn of a non-square fixed ratio would swap that
+   frame's width and height; the ratio lock wins: after the turn the frame is
+   refitted around its transformed centre to the active fixed ratio. The
+   selected content then changes, the ratio does not.
 5. **Every desktop Tool page fills the main area.** The shared ToolPage's 960px
    cap is removed from 1280px (`xl`) up; the category sidebar stays, and page
    content fills the main area to its right. All Tool pages inherit the width.
    404 is not a Tool page and keeps its 960px column. Below 1280px the current
-   layout stays: 768–1279 is still the single-column stage-first layout, and
-   below 768 the mobile layout is unchanged. The interaction changes (fixed
-   picture, moving frame, no zoom) apply at every width.
+   layout stays: on the Image cropper, 768–1279 is still the stage-first
+   single-column workbench, and below 768 the mobile layout is unchanged. The
+   interaction changes (fixed picture, moving frame, no zoom) apply at every
+   width.
 6. **Image cropper's wide workbench: stage left, two-column settings right.**
    From 1280px up, the stage keeps the left, takes the width the settings grid
    does not use and has no height cap: a tall picture grows taller and the page
    scrolls. The settings area is no longer a 300px single-column rail; the five
    groups 常用比例, 旋转与翻转, 三分线, 圆形头像 and 导出 are redistributed
-   across a two-column control grid, with all controls visible. No new dropdown,
-   collapsible panel or popover is added. At 1280px the grid leaves the stage at
-   least its present 604px; the stage takes the extra width from 1440px up. The
-   crop readout remains under the stage, the zoom row is gone, and the
+   across a fixed 320px two-column control grid, with all controls
+   visible: 常用比例 and 旋转与翻转 span both columns, 三分线 and 圆形头像 share
+   the left lower column, and 导出 takes the right. No new dropdown, collapsible
+   panel or popover is added. At 1280px the grid leaves the stage at least its
+   present 604px; the stage takes the extra width from 1440px up. The crop
+   readout remains under the stage, the zoom row is gone, and the
    always-rendered result row stays pinned to the viewport bottom.
 7. **Only image cropper's controls are rearranged now.** The shared width change
    reaches every Tool page, but the other Tools keep their own internal layout:
@@ -3621,7 +3651,11 @@ come later.
    canvas, always-visible settings and a moved selection over a fitted picture;
    here we keep the site's design system, 裁切框 wording, eight handles and
    inline PNG/JPEG/WebP ToggleGroup. Its 320px single-column settings rail, four
-   corner handles, 选区 wording and format dropdown are not copied.
+   corner handles, selection wording and format dropdown are not copied.
+10. **No new ADR, package, route, registry entry or sidebar/header/CSP change
+    accompanies the revision.** The only site-level change is the shared Tool
+    page width rule in `apps/web/docs/design/layout.md`; the established input,
+    limits, export, circle, naming and local-only rules stand.
 
 ## Open branches
 
@@ -3645,6 +3679,12 @@ None.
 - **Keeping the 300px single-column settings rail, putting all settings below
   the stage, or hiding controls in a new dropdown/collapsible/popover.** The
   owner chose the stage left with a two-column settings grid, all visible.
+- **Keeping the exact selected region through a 90°/270° turn under a fixed
+  non-square ratio.** The fixed output aspect is the visitor's choice; the ratio
+  lock wins and the frame refits around its transformed centre.
+- **Adding a replacement zoom control (slider, percentage readout, fit button or
+  pan tool).** The picture is fixed at one fitted size; the crop frame and its
+  eight handles are the whole framing interaction.
 - **Capping stage height to the first viewport.** The owner chose no height cap:
   use the width and accept vertical scrolling.
 - **Leaving the rich-text editor at its 960px page, or as a 960px left-aligned
@@ -3653,6 +3693,6 @@ None.
 - **Rearranging the other Tools' controls in this change, including the cover
   generator's editor or tabs.** Only the image cropper's control area is
   rearranged now; the other Tools keep their recorded layouts.
-- **Copying the reference site's 320px rail, four handles, 选区 wording or
+- **Copying the reference site's 320px rail, four handles, selection wording or
   format dropdown.** The reference supplies direction only; the site's design
   language, vocabulary and controls stay.
