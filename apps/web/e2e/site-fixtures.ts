@@ -24,6 +24,12 @@ export const TOOLS = [
     description: "自由组合文字、图标与背景，导出 1:1、4:3、16:9、21:9 封面。",
   },
   {
+    path: "/tools/image-cropper",
+    category: "media",
+    title: "图片裁切",
+    description: "裁切图片，调整比例与方向，导出 PNG、JPEG 或 WebP。",
+  },
+  {
     path: "/tools/image-to-pdf",
     category: "convert",
     title: "图片转 PDF",

@@ -182,6 +182,46 @@ const PAGES = [
     pinned: true,
   },
   {
+    controls: [
+      ...SHELL_CONTROLS,
+      "换一张",
+      "移除",
+      "左上角手柄",
+      "上边手柄",
+      "右上角手柄",
+      "右边手柄",
+      "右下角手柄",
+      "下边手柄",
+      "左下角手柄",
+      "左边手柄",
+      "缩小",
+      "放大",
+      "自由",
+      "1:1 头像",
+      "3:4 小红书",
+      "4:3 横图",
+      "16:9 封面",
+      "9:16 竖屏",
+      "2:3 海报",
+      "5:7 证件",
+      "向左旋转 90°",
+      "向右旋转 90°",
+      "水平翻转",
+      "垂直翻转",
+      "PNG",
+      "JPEG",
+      "WebP",
+      "重置裁切",
+      "导出裁切图片",
+    ],
+    carriers: ["#cropper-export-width", "#cropper-thirds-grid", "#cropper-circle-avatar"],
+    fileInput: "input[type=file]",
+    name: "image-cropper",
+    outgoing: ["body"],
+    path: "/tools/image-cropper",
+    resultRow: true,
+  },
+  {
     controls: [...SHELL_CONTROLS, "内容", "样式", "导出"],
 
     fileInput: ".cover-background-input",
@@ -678,6 +718,28 @@ const RESULT_ROW = `(() => {
     scrollable: reach > 40,
     top,
   });
+})()`;
+
+const PINNED_RESULT_ROW = `(() => {
+  const row = document.querySelector('[data-slot="cropper-result"]');
+  if (row === null) return JSON.stringify({ missing: true });
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    return { bottom: Math.round(rect.bottom), top: Math.round(rect.top) };
+  };
+  const read = () => ({
+    row: box(row),
+    scrollY: Math.round(window.scrollY),
+    viewport: window.innerHeight,
+  });
+  window.scrollTo(0, 0);
+  const top = read();
+  const reach = document.documentElement.scrollHeight - window.innerHeight;
+  window.scrollTo(0, Math.round(reach / 2));
+  const middle = read();
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  const end = read();
+  return JSON.stringify({ end, middle, reach, scrollable: reach > 40, top });
 })()`;
 
 const SELECTION_CLEARANCE = (selection) =>
@@ -3041,6 +3103,7 @@ export {
   measureUploadBlock,
   openSection,
   PINNED_ROW,
+  PINNED_RESULT_ROW,
   placeCaretInBody,
   PREVIEW_MAX_SHARE,
   readCarriers,
