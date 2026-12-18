@@ -2,8 +2,8 @@
 
 > **Scope**: this decision binds the comments in first-party source —
 > `apps/web/src`, `apps/web/e2e`, `scripts/`, and the config files that carry a
-> reason. It excludes three places on purpose. The six instrument scripts under
-> `apps/web/scripts/` keep their own owner,
+> reason. It excludes three places on purpose. The seven instrument scripts
+> under `apps/web/scripts/` keep their own owner,
 > `docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md`; its rule is now
 > an instance of this one rather than an exception to it. The vendored Primitive
 > layer, `apps/web/src/components/ui/`, is regenerated, so a comment there is a
@@ -180,7 +180,7 @@ first would do the work twice.
   `docs/agents/design-notes.md` under `One mechanism per comment`; this decision
   neither re-derives it nor pads it.
 - **The instruments' convention becomes a special case of this one.** ADR-0022's
-  rule keeps its force for six files that have no export surface; this ADR
+  rule keeps its force for seven files that have no export surface; this ADR
   explains why it does not generalise.
 - **Language is unchanged.** Code comments, ADRs and this skill are English; the
   design doc set stays Chinese, and a pointer crosses that boundary without

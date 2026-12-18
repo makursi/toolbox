@@ -733,7 +733,14 @@ mode。`concurrently` 的 `successCondition` 只有 `command-check`，`killOther
 为 5 秒；Ctrl+C 永远是失败（即使 check 已通过）。runner 在角色启动前在 OS 临时目录创建
 `toolbox-instruments-run-*` 目录，通过 `INSTRUMENT_PROFILE_DIR` 交给 browser
 launcher；launcher 使用它作为 `--user-data-dir`
-且不删除，单独调用 launcher 时没有该变量仍保持自己创建并清理一次性 profile。等所有角色都退出后，runner 删除这个目录、核对没有所属子进程仍存活、确认两个端口都释放；任一项失败都是非零退出并点名留下的路径、PID 或端口。只有 check 通过且清理全部完成才退出 0。强杀 supervisor 的残余 profile 无人清理是已接受的残余风险，没有陈旧目录清扫。
+且不删除，单独调用 launcher 时没有该变量仍保持自己创建并清理一次性 profile。等所有角色都退出后，runner 删除这个目录、核对没有所属子进程仍存活、确认两个端口都释放。只有 check 通过且清理全部完成才退出 0。强杀 supervisor 的残余 profile 无人清理是已接受的残余风险，没有陈旧目录清扫。
+
+清理对子进程的核对不只问记录下来的角色 PID 是否还在：它读一次平台进程表（Windows 用 PowerShell 的
+`Get-CimInstance Win32_Process`，POSIX 用
+`ps axww -o pid=,command=`，都不增加依赖），排除 runner 与查询进程本身，然后拒绝任何命令行仍带着本次运行唯一 profile 目录、站点 URL
+`http://127.0.0.1:<serverPort>`、`--remote-debugging-port=<cdpPort>` 或
+`next start -p <serverPort>`
+的进程；读不到或解析不了进程表本身也算清理失败。这些标记各自按完整路径、端口边界或命令行参数匹配，避免把无关进程里碰巧相同的数字当成所属子进程。随后确认两个端口都释放；任一项失败都是非零退出并点名留下的路径、PID 或端口。
 
 **运行环境的前提**：这条命令要求项目钉住的 pnpm 至少 12.8.0。更早的 pnpm 在 Windows 按 Ctrl+C 时不等待被中断的脚本退出，runner 来不及清理；2026-12-18 实测 12.3.4 留下 profile，12.8.0 完成清理。
 

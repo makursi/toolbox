@@ -36,9 +36,11 @@ was gone before it could clean. pnpm 12.8 waits for its script to shut down.
 `node node_modules/next/dist/bin/next build`. Running the Next CLI through Node
 itself avoids pnpm's argument separator trap and one extra process layer.
 `runBuild` waits for that single command without setting a timeout; the other
-phase starts only after it resolves. Its environment overlays `BLOB_FAKE=1` and
-`NEXT_PUBLIC_BLOB_HOST: ""` on the inherited environment, so the shell and
-Next's env files cannot choose the real store or a public host.
+phase starts only after it resolves. `storeEnvironment` supplies the
+`BLOB_FAKE=1` and empty `NEXT_PUBLIC_BLOB_HOST` overlay shared by the build and
+server commands, so the shell and Next's env files cannot choose the real store
+or a public host. `concurrentlyOptions` holds the `cwd`, logger, `prefix` and
+`prefixColors` shared by the build and the roles.
 
 `createRunLogger` constructs concurrently's `Logger` with `prefixFormat: "name"`
 and routes `logGlobalEvent` through a quiet `[check]` line. That keeps the
@@ -110,13 +112,27 @@ and is checked again after cleanup: Ctrl+C can never resolve as success.
 `mkdtempSync(join(tmpdir(), "toolbox-instruments-run-"))` only after the port
 preflight. `instrument-browser.mjs` reads that path from
 `INSTRUMENT_PROFILE_DIR`, uses it for `--user-data-dir` and leaves deletion to
-the runner; its standalone path is unchanged. After `roles.result` has waited
-for every role close, `cleanupRun` removes the directory, checks every recorded
-role PID with `process.kill(pid, 0)`, and runs `portIsFree` for both ports. It
-collects all three kinds of leftover into the failure message so a failed run
-names the profile path, PID or port rather than only saying `cleanup failed`.
-Only a passing role result, an uninterrupted run and an empty cleanup list
-return exit 0.
+the runner; its standalone path is unchanged. `configuredPorts` returns one
+`{ serverPort, cdpPort }` object that `startRoles`, `cleanupRun` and
+`runInstrument` take instead of separate scalars. `errorMessage` is the one
+formatter for caught values, and `rolePassed` is the one verdict predicate used
+by both `reportRoleFailure` and `runOwned`.
+
+After `roles.result` has waited for every role close, `cleanupRun` removes the
+directory, checks every recorded role PID with `process.kill(pid, 0)`, and runs
+`portIsFree` for both ports. It also reads the platform process table:
+`readProcessTable` uses PowerShell's `Get-CimInstance Win32_Process` on Windows
+and `ps axww -o pid=,command=` on POSIX, without a new dependency. `runMarker`
+matches only the run's unique profile directory, the exact touch-targets site
+URL, `--remote-debugging-port=<cdpPort>`, or the structured
+`next start -p <serverPort>` command, with port-boundary checks so an unrelated
+process carrying the same digits is not reported. The runner and the query
+process itself are excluded. A process table that cannot be read or parsed is
+itself a cleanup failure, because the absence of owned children has then not
+been confirmed. It collects the profile, role PID, process-table and port
+leftovers into the failure message so a failed run names the profile path, PID
+or port rather than only saying `cleanup failed`. Only a passing role result, an
+uninterrupted run and an empty cleanup list return exit 0.
 
 `runCheck` is the same file's wait-then-run mode. It is entered only through the
 child environment (`INSTRUMENT_RUN_MODE=check`, `INSTRUMENT_SELECTION` and both

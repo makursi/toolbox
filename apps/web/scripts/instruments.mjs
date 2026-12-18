@@ -20,6 +20,7 @@ const DEFAULT_CDP_PORT = 9333;
 const READINESS_TIMEOUT_MS = 60_000;
 const READINESS_POLL_MS = 200;
 const KILL_TIMEOUT_MS = 5_000;
+const PROCESS_QUERY_TIMEOUT_MS = 15_000;
 const CHECK_MODE = "check";
 const PORT_PROBE_HOSTS = ["0.0.0.0", "127.0.0.1", "::", "::1"];
 const IPV6_UNAVAILABLE = new Set(["EAFNOSUPPORT", "EADDRNOTAVAIL", "ENETUNREACH"]);
@@ -44,6 +45,10 @@ function say(prefix, message) {
 
 function fail(prefix, message) {
   err(`[${prefix}] ${message}`);
+}
+
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function stop() {
@@ -90,6 +95,10 @@ function configuredPorts() {
   return { cdpPort, serverPort };
 }
 
+function siteUrlFor(serverPort) {
+  return `http://127.0.0.1:${serverPort}`;
+}
+
 function probePort(port, host) {
   return new Promise((resolveProbe) => {
     const server = createServer();
@@ -126,22 +135,30 @@ function createRunLogger() {
   return logger;
 }
 
+function storeEnvironment() {
+  return { BLOB_FAKE: "1", NEXT_PUBLIC_BLOB_HOST: "" };
+}
+
+function concurrentlyOptions(options) {
+  return {
+    cwd: APP_DIR,
+    logger: createRunLogger(),
+    prefix: "name",
+    prefixColors: ["auto"],
+    ...options,
+  };
+}
+
 function startBuild() {
   return concurrently(
     [
       {
         command: `node ${NEXT_BIN} build`,
-        env: { BLOB_FAKE: "1", NEXT_PUBLIC_BLOB_HOST: "" },
+        env: storeEnvironment(),
         name: "build",
       },
     ],
-    {
-      cwd: APP_DIR,
-      logger: createRunLogger(),
-      prefix: "name",
-      prefixColors: ["auto"],
-      successCondition: "all",
-    },
+    concurrentlyOptions({ successCondition: "all" }),
   );
 }
 
@@ -150,7 +167,7 @@ async function runBuild() {
   try {
     started = startBuild();
   } catch (error) {
-    fail("build", error instanceof Error ? error.message : String(error));
+    fail("build", errorMessage(error));
     return false;
   }
   activeCommands = started.commands;
@@ -164,19 +181,18 @@ async function runBuild() {
   }
 }
 
-function startRoles(serverPort, cdpPort, profileDirectory, selection) {
-  const backendEnvironment = { BLOB_FAKE: "1", NEXT_PUBLIC_BLOB_HOST: "" };
+function startRoles(ports, profileDirectory, selection) {
   return concurrently(
     [
       {
-        command: `node ${NEXT_BIN} start -p ${serverPort}`,
-        env: { ...backendEnvironment, INSTRUMENT_PORT: String(serverPort) },
+        command: `node ${NEXT_BIN} start -p ${ports.serverPort}`,
+        env: { ...storeEnvironment(), INSTRUMENT_PORT: String(ports.serverPort) },
         name: "server",
       },
       {
         command: `node ${INSTRUMENT_BROWSER} --no-sandbox --disable-dev-shm-usage`,
         env: {
-          CDP_PORT: String(cdpPort),
+          CDP_PORT: String(ports.cdpPort),
           INSTRUMENT_PROFILE_DIR: profileDirectory,
         },
         name: "browser",
@@ -184,24 +200,20 @@ function startRoles(serverPort, cdpPort, profileDirectory, selection) {
       {
         command: `node ${RUNNER}`,
         env: {
-          CDP_PORT: String(cdpPort),
-          INSTRUMENT_PORT: String(serverPort),
+          CDP_PORT: String(ports.cdpPort),
+          INSTRUMENT_PORT: String(ports.serverPort),
           INSTRUMENT_RUN_MODE: CHECK_MODE,
           INSTRUMENT_SELECTION: JSON.stringify(selection),
         },
         name: "check",
       },
     ],
-    {
-      cwd: APP_DIR,
+    concurrentlyOptions({
       killOthersOn: ["success", "failure"],
       killTimeout: KILL_TIMEOUT_MS,
-      logger: createRunLogger(),
-      prefix: "name",
-      prefixColors: ["auto"],
       restartTries: 0,
       successCondition: "command-check",
-    },
+    }),
   );
 }
 
@@ -216,7 +228,7 @@ function trackRoleEvents(commands) {
     command.error.subscribe((error) => {
       if (events.error === null) {
         events.error = {
-          message: error instanceof Error ? error.message : String(error),
+          message: errorMessage(error),
           name: command.name,
         };
       }
@@ -235,15 +247,125 @@ function processIsAlive(pid) {
   }
 }
 
-async function cleanupRun(profileDirectory, commands, serverPort, cdpPort) {
+function runProcessQuery(file, args) {
+  return new Promise((resolveQuery) => {
+    const child = spawn(file, args, {
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolveQuery({ ...result, pid: child.pid });
+    };
+    const timer = setTimeout(() => {
+      child.kill();
+      finish({
+        error: new Error(
+          `${file} did not finish reading the process table within ${PROCESS_QUERY_TIMEOUT_MS / 1000}s`,
+        ),
+      });
+    }, PROCESS_QUERY_TIMEOUT_MS);
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.once("error", (error) => finish({ error }));
+    child.once("close", (code) => {
+      if (code === 0) {
+        finish({ output: stdout });
+        return;
+      }
+      const detail = stderr.trim();
+      finish({
+        error: new Error(`${file} exited with code ${code}${detail ? `: ${detail}` : ""}`),
+      });
+    });
+  });
+}
+
+async function readProcessTable() {
+  if (process.platform === "win32") {
+    const command = [
+      "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
+      "ConvertTo-Json -InputObject @(Get-CimInstance Win32_Process | Select-Object ProcessId, CommandLine) -Compress",
+    ].join("; ");
+    const result = await runProcessQuery("powershell.exe", [
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      command,
+    ]);
+    if (result.error !== undefined) {
+      throw new Error(
+        `could not read the process table with PowerShell: ${errorMessage(result.error)}`,
+      );
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(result.output.replace(/^\uFEFF/, "").trim() || "[]");
+    } catch (error) {
+      throw new Error(`could not parse the PowerShell process table: ${errorMessage(error)}`, {
+        cause: error,
+      });
+    }
+    const rows = Array.isArray(parsed) ? parsed : parsed === null ? [] : [parsed];
+    return {
+      processes: rows.map((row) => ({
+        pid: Number(row.ProcessId),
+        commandLine: typeof row.CommandLine === "string" ? row.CommandLine : "",
+      })),
+      queryPid: result.pid,
+    };
+  }
+  const result = await runProcessQuery("ps", ["axww", "-o", "pid=,command="]);
+  if (result.error !== undefined) {
+    throw new Error(`could not read the process table with ps: ${errorMessage(result.error)}`);
+  }
+  const processes = [];
+  for (const line of result.output.split(/\r?\n/)) {
+    const match = /^\s*(\d+)\s+(.*)$/.exec(line);
+    if (match !== null) processes.push({ pid: Number(match[1]), commandLine: match[2] });
+  }
+  return { processes, queryPid: result.pid };
+}
+
+function runMarker(commandLine, profileDirectory, ports) {
+  if (commandLine.includes(profileDirectory)) {
+    return `the browser profile ${profileDirectory}`;
+  }
+  const url = siteUrlFor(ports.serverPort);
+  if (new RegExp(`http://127\\.0\\.0\\.1:${ports.serverPort}(?!\\d)`).test(commandLine)) {
+    return `the touch-targets URL ${url}`;
+  }
+  if (new RegExp(`--remote-debugging-port=${ports.cdpPort}(?!\\d)`).test(commandLine)) {
+    return `the CDP port ${ports.cdpPort}`;
+  }
+  const nextStart = new RegExp(
+    `(?:^|\\s)["']?(?:\\S*[\\\\/])?next(?:\\.js)?["']?\\s+start\\s+-p\\s+${ports.serverPort}(?=\\s|$)`,
+  );
+  if (nextStart.test(commandLine)) {
+    return `the server port ${ports.serverPort}`;
+  }
+  return null;
+}
+
+async function cleanupRun(profileDirectory, commands, ports) {
   const problems = [];
   try {
     rmSync(profileDirectory, { force: true, maxRetries: 5, recursive: true, retryDelay: 100 });
   } catch (error) {
     problems.push(
-      `browser profile directory ${profileDirectory} could not be removed: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
+      `browser profile directory ${profileDirectory} could not be removed: ${errorMessage(error)}`,
     );
   }
   if (existsSync(profileDirectory)) {
@@ -251,14 +373,45 @@ async function cleanupRun(profileDirectory, commands, serverPort, cdpPort) {
       problems.push(`browser profile directory ${profileDirectory} still exists`);
     }
   }
+  const reportedPids = new Set();
   for (const command of commands) {
     if (processIsAlive(command.pid)) {
+      reportedPids.add(command.pid);
       problems.push(`owned ${command.name} child ${command.pid} is still running`);
     }
   }
-  if (!(await portIsFree(serverPort))) problems.push(`server port ${serverPort} is still in use`);
-  if (!(await portIsFree(cdpPort))) problems.push(`CDP port ${cdpPort} is still in use`);
+  try {
+    const table = await readProcessTable();
+    for (const entry of table.processes) {
+      if (
+        entry.pid === process.pid ||
+        entry.pid === table.queryPid ||
+        reportedPids.has(entry.pid)
+      ) {
+        continue;
+      }
+      const marker = runMarker(entry.commandLine, profileDirectory, ports);
+      if (marker !== null) problems.push(`process ${entry.pid} still carries ${marker}`);
+    }
+  } catch (error) {
+    problems.push(`could not confirm that no owned child remains: ${errorMessage(error)}`);
+  }
+  if (!(await portIsFree(ports.serverPort))) {
+    problems.push(`server port ${ports.serverPort} is still in use`);
+  }
+  if (!(await portIsFree(ports.cdpPort))) {
+    problems.push(`CDP port ${ports.cdpPort} is still in use`);
+  }
   return problems;
+}
+
+function rolePassed(events, roleSettled) {
+  return (
+    roleSettled &&
+    events.error === null &&
+    events.firstExit?.name === "check" &&
+    events.firstExit.exitCode === 0
+  );
 }
 
 function reportRoleFailure(events, roleSettled) {
@@ -280,7 +433,7 @@ function reportRoleFailure(events, roleSettled) {
     }
     return;
   }
-  if (events.firstExit?.name !== "check" || events.firstExit.exitCode !== 0) {
+  if (!rolePassed(events, roleSettled)) {
     const name = events.firstExit?.name ?? "a role";
     fail("check", `${name} exited before check succeeded (exit ${events.firstExit?.exitCode})`);
   }
@@ -336,7 +489,7 @@ async function runOwned(args) {
   try {
     selection = selectionArguments(args);
   } catch (error) {
-    fail("check", error instanceof Error ? error.message : String(error));
+    fail("check", errorMessage(error));
     return 1;
   }
 
@@ -344,10 +497,9 @@ async function runOwned(args) {
   try {
     ports = configuredPorts();
   } catch (error) {
-    fail("check", error instanceof Error ? error.message : String(error));
+    fail("check", errorMessage(error));
     return 1;
   }
-  const { cdpPort, serverPort } = ports;
 
   if (!(await runBuild())) {
     fail(
@@ -361,12 +513,12 @@ async function runOwned(args) {
     return 1;
   }
 
-  if (!(await portIsFree(serverPort))) {
-    fail("check", `server port ${serverPort} is already in use; no role started`);
+  if (!(await portIsFree(ports.serverPort))) {
+    fail("check", `server port ${ports.serverPort} is already in use; no role started`);
     return 1;
   }
-  if (!(await portIsFree(cdpPort))) {
-    fail("check", `CDP port ${cdpPort} is already in use; no role started`);
+  if (!(await portIsFree(ports.cdpPort))) {
+    fail("check", `CDP port ${ports.cdpPort} is already in use; no role started`);
     return 1;
   }
   if (interrupted) {
@@ -378,12 +530,7 @@ async function runOwned(args) {
   try {
     profileDirectory = mkdtempSync(join(tmpdir(), "toolbox-instruments-run-"));
   } catch (error) {
-    fail(
-      "check",
-      `could not create the browser profile directory: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-    );
+    fail("check", `could not create the browser profile directory: ${errorMessage(error)}`);
     return 1;
   }
   say("check", `browser profile ${profileDirectory}`);
@@ -394,7 +541,7 @@ async function runOwned(args) {
   let cleanupProblems = [];
   try {
     try {
-      const roles = startRoles(serverPort, cdpPort, profileDirectory, selection);
+      const roles = startRoles(ports, profileDirectory, selection);
       roleCommands = roles.commands;
       activeCommands = roleCommands;
       roleEvents = trackRoleEvents(roleCommands);
@@ -403,16 +550,13 @@ async function runOwned(args) {
         roleSettled = true;
       } catch {}
     } catch (error) {
-      fail(
-        "check",
-        `could not start roles: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      fail("check", `could not start roles: ${errorMessage(error)}`);
     } finally {
       activeCommands = [];
     }
     reportRoleFailure(roleEvents, roleSettled);
   } finally {
-    cleanupProblems = await cleanupRun(profileDirectory, roleCommands, serverPort, cdpPort);
+    cleanupProblems = await cleanupRun(profileDirectory, roleCommands, ports);
   }
 
   if (cleanupProblems.length > 0) {
@@ -420,16 +564,11 @@ async function runOwned(args) {
   } else {
     say(
       "check",
-      `cleanup complete: browser profile removed; no owned child remains; ports ${serverPort} and ${cdpPort} are free`,
+      `cleanup complete: browser profile removed; no owned child remains; ports ${ports.serverPort} and ${ports.cdpPort} are free`,
     );
   }
 
-  const passed =
-    !interrupted &&
-    roleSettled &&
-    roleEvents.error === null &&
-    roleEvents.firstExit?.name === "check" &&
-    roleEvents.firstExit.exitCode === 0;
+  const passed = !interrupted && rolePassed(roleEvents, roleSettled);
   return passed && cleanupProblems.length === 0 ? 0 : 1;
 }
 
@@ -490,13 +629,17 @@ async function waitForReady(siteUrl, cdpUrl) {
   return { elapsed: Date.now() - started, ready: false };
 }
 
-function runInstrument(siteUrl, cdpPort, selection) {
+function runInstrument(ports, selection) {
   return new Promise((resolveInstrument) => {
-    const child = spawn(process.execPath, [TOUCH_TARGETS, siteUrl, ...selection], {
-      cwd: APP_DIR,
-      env: { ...process.env, CDP_PORT: String(cdpPort) },
-      stdio: "inherit",
-    });
+    const child = spawn(
+      process.execPath,
+      [TOUCH_TARGETS, siteUrlFor(ports.serverPort), ...selection],
+      {
+        cwd: APP_DIR,
+        env: { ...process.env, CDP_PORT: String(ports.cdpPort) },
+        stdio: "inherit",
+      },
+    );
     instrumentChild = child;
     let settled = false;
     const finish = (code) => {
@@ -522,23 +665,21 @@ async function runCheck(args) {
   try {
     selection = readSelection();
   } catch (error) {
-    err(error instanceof Error ? error.message : String(error));
+    err(errorMessage(error));
     return 1;
   }
   let ports;
   try {
     ports = configuredPorts();
   } catch (error) {
-    err(error instanceof Error ? error.message : String(error));
+    err(errorMessage(error));
     return 1;
   }
-  const { cdpPort, serverPort } = ports;
-  const siteUrl = `http://127.0.0.1:${serverPort}`;
-  const cdpUrl = `http://127.0.0.1:${cdpPort}/json/version`;
-  const readiness = await waitForReady(siteUrl, cdpUrl);
+  const cdpUrl = `http://127.0.0.1:${ports.cdpPort}/json/version`;
+  const readiness = await waitForReady(siteUrlFor(ports.serverPort), cdpUrl);
   if (!readiness.ready || interrupted) return 1;
   out(`site and CDP ready after ${(readiness.elapsed / 1000).toFixed(1)}s; running touch-targets`);
-  const code = await runInstrument(siteUrl, cdpPort, selection);
+  const code = await runInstrument(ports, selection);
   return interrupted ? 1 : code;
 }
 
@@ -551,7 +692,7 @@ async function main() {
 try {
   process.exitCode = await main();
 } catch (error) {
-  fail("check", error instanceof Error ? (error.stack ?? error.message) : String(error));
+  fail("check", error instanceof Error ? (error.stack ?? error.message) : errorMessage(error));
   process.exitCode = 1;
 } finally {
   clearStopTimer();

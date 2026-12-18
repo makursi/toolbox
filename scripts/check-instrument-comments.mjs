@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The six instrument scripts carry no comment, read from tokens rather than
+ * The seven instrument scripts carry no comment, read from tokens rather than
  * lines because a string or a template literal can hold comment-shaped text
  * (`docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md`).
  */

@@ -52,10 +52,7 @@ skill exists.
 
 ## Run the owned touch-target run
 
-`pnpm instruments` is the opt-in one-terminal touch-target run: a fresh
-production build, then `server`, `browser` and `check` under the fixed `[build]`
-/ `[server]` / `[browser]` / `[check]` prefixes, a shared 60-second readiness
-wait for the site and CDP, and the existing default sweep. The selection
+`pnpm instruments` is the opt-in one-terminal touch-target run. The selection
 interface is:
 
 ```sh
@@ -64,10 +61,9 @@ pnpm instruments -- [--falsify] [--claim <name>]... [--case <width|x>]...
 
 With no selection arguments it runs the default sweep. `--falsify` runs the
 Instrument's falsification pass, and repeatable `--claim <name>` /
-`--case <width>` or `--case <width>x<height>` narrow either pass through the
-existing `touch-targets` CLI; the runner forwards them unchanged and adds no
-filter parser of its own. The root arguments follow `--` because Turbo consumes
-it:
+`--case <width>` or `--case <width>x<height>` narrow either pass; the arguments
+go to the existing `touch-targets` CLI unchanged. The root arguments follow `--`
+because Turbo consumes it:
 
 ```sh
 pnpm instruments
@@ -82,13 +78,7 @@ When invoking the App task directly, one optional leading `--` is accepted:
 pnpm --filter @toolbox/web instruments -- --falsify
 ```
 
-A positional URL or unknown argument is refused before any build or role starts;
-the runner always constructs its site URL from `INSTRUMENT_PORT` (default 3111),
-and `CDP_PORT` (default 9333) moves the browser and the Instrument. Both ports
-must be free before any role starts. Only a passing check can succeed, and exit
-0 also requires cleanup of the owned processes, both ports and the per-run
-browser profile. The rules are in
-`apps/web/docs/design/instruments.md#instruments`;
+The rules are in `apps/web/docs/design/instruments.md#instruments`;
 `references/instruments-run.md` is the code map and mechanism notes.
 
 ## Run either instrument
