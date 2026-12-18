@@ -327,11 +327,7 @@ export function CropStage({
             />
           </div>
 
-          {/*
-          The frame is a focusable application surface: its arrow keys move the
-          picture, so the generic-div a11y rules cannot describe it
-          (`docs/agents/design-notes.md` → Image cropper, branch 12).
-        */}
+          {/* The frame is a focusable application surface: its arrow keys move the picture, so the generic-div a11y rules cannot describe it. */}
           {/* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- see above. */}
           <div
             aria-label={cropFrameLabel}

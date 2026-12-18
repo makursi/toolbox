@@ -2,6 +2,7 @@ import type { Readable } from "node:stream";
 
 import { expect, test, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
 
+import { readPngHeader } from "./png-header";
 import { open } from "./tool-page";
 
 /** The Tool these specs drive. */
@@ -73,8 +74,7 @@ test.describe("the cover generator", () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe("16-9-新品发布此刻.png");
 
-    const header = await readPngHeader(await download.createReadStream());
-    expect(header.signature).toBe(true);
+    const header = readPngHeader(await readBytes(await download.createReadStream()));
     expect([header.width, header.height]).toEqual([1280, 720]);
 
     expect(offSite, "requests off this origin").toEqual([]);
@@ -112,8 +112,7 @@ test.describe("the cover generator", () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe("16-9-新品发布此刻@2x.png");
 
-    const header = await readPngHeader(await download.createReadStream());
-    expect(header.signature).toBe(true);
+    const header = readPngHeader(await readBytes(await download.createReadStream()));
     expect([header.width, header.height]).toEqual([2560, 1440]);
   });
 
@@ -566,19 +565,6 @@ async function solidPng(context: BrowserContext, fill: string) {
   } finally {
     await builder.close();
   }
-}
-
-/** The PNG signature and the size from the IHDR chunk, read off the stream. */
-async function readPngHeader(stream: Readable) {
-  const bytes = (await readBytes(stream)).subarray(0, 32);
-  const signature = bytes
-    .subarray(0, 8)
-    .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-  return {
-    signature,
-    width: bytes.length >= 24 ? bytes.readUInt32BE(16) : 0,
-    height: bytes.length >= 24 ? bytes.readUInt32BE(20) : 0,
-  };
 }
 
 async function readBytes(stream: Readable): Promise<Buffer> {

@@ -237,7 +237,7 @@ export function ImageCropper() {
     picture !== null && crop !== null && plan !== null && plan.size !== null && !exporting;
 
   return (
-    <div className="mt-10 flex flex-col gap-8 sm:mt-12">
+    <div className="mt-10 -mb-10 flex flex-1 flex-col gap-8 sm:mt-12 sm:-mb-16">
       {picture === null ? (
         <section data-slot="cropper-empty">
           <div
@@ -387,12 +387,7 @@ export function ImageCropper() {
         </div>
       )}
 
-      {/*
-        One hidden input, with no `accept` attribute (format is decided by bytes
-        rather than by the picker's filter) and no `multiple`: this Tool takes one
-        picture at a time. Its value is cleared after every pick so choosing the
-        same file twice fires a change event both times.
-      */}
+      {/* One hidden input with no `accept` or `multiple`, cleared after every pick (`apps/web/src/tools/image-cropper/rules.md`). */}
       <input
         aria-label="选择图片文件"
         className="sr-only"
@@ -406,7 +401,7 @@ export function ImageCropper() {
       />
 
       <div
-        className="sticky bottom-0 z-10 flex flex-col gap-3 border-t border-border bg-background pt-3 pb-3"
+        className="sticky bottom-0 z-10 mt-auto flex flex-col gap-3 border-t border-border bg-background pt-3 pb-3"
         data-slot="cropper-result"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { arrowDelta } from "../keyboard";
+import { arrowChoice, arrowDelta } from "../keyboard";
 
 const PICTURE_WIDTH = 320;
 const STAGE_WIDTH = 604;
@@ -42,5 +42,23 @@ describe("an arrow key over the stage", () => {
     expect(arrowDelta("Enter", true, PICTURE_WIDTH, STAGE_WIDTH)).toBeNull();
     expect(arrowDelta("ArrowRight", false, PICTURE_WIDTH, 0)).toBeNull();
     expect(arrowDelta("ArrowRight", false, PICTURE_WIDTH, -1)).toBeNull();
+  });
+});
+
+describe("an arrow key over a choice group", () => {
+  const choices = ["first", "second", "third"] as const;
+
+  it("moves to the next choice and wraps at both ends", () => {
+    expect(arrowChoice(choices, "first", "ArrowRight")).toBe("second");
+    expect(arrowChoice(choices, "first", "ArrowDown")).toBe("second");
+    expect(arrowChoice(choices, "third", "ArrowRight")).toBe("first");
+    expect(arrowChoice(choices, "first", "ArrowLeft")).toBe("third");
+    expect(arrowChoice(choices, "second", "ArrowUp")).toBe("first");
+  });
+
+  it("answers null for another key or a choice outside the group", () => {
+    expect(arrowChoice(choices, "first", "Enter")).toBeNull();
+    expect(arrowChoice(choices, "other", "ArrowRight")).toBeNull();
+    expect(arrowChoice([], "first", "ArrowRight")).toBeNull();
   });
 });

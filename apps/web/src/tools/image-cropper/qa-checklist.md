@@ -49,6 +49,8 @@ besides this spec.
       sentence shows, the notice is absent and the second file is not tried.
 - [ ] **▣** A still PNG and a still WebP load from their bytes and draw their
       pixels.
+- [ ] **▣** While a replacement read is slow, 移除 returns to the empty state,
+      clears 正在读取… and the late file never appears.
 
 ### Admission
 
@@ -68,10 +70,11 @@ besides this spec.
 
 ### Framing
 
-- [ ] **▣** 常用比例 is one single-select radiogroup of eight radios in two
-      columns and four rows, in the order 自由, 1:1 头像, 3:4 小红书, 4:3 横图,
-      16:9 封面, 9:16 竖屏, 2:3 海报, 5:7 证件; 自由 starts checked; Left and
-      Right move both focus and the choice and wrap at both ends.
+- [ ] **▣** 常用比例 is one single-select radiogroup of eight radios in the
+      order 自由, 1:1 头像, 3:4 小红书, 4:3 横图, 16:9 封面, 9:16 竖屏,
+      2:3 海报, 5:7 证件; 自由 starts checked; Left and Right move both focus
+      and the choice and wrap at both ends. The two-column, four-row drawing is
+      the Instrument's `cropper-geometry` Claim.
 - [ ] **▣** On a 320 × 200 picture, 3:4 becomes 150 × 200 and 4:3 becomes 200 ×
       150, each keeping the frame's centre and area and exporting those
       pixels; 自由 releases the link without resizing the frame or its export.
@@ -102,9 +105,9 @@ besides this spec.
       it; a quarter turn raises the picture only as far as covering needs and a
       flip needs no zoom.
 - [ ] **▣** 三分线 is a switch, on by default; it draws two vertical and two
-      horizontal hairlines at the thirds spanning the frame, turning it off
-      removes them, and exported pixels at the thirds equal the source's with
-      the grid on and with it off.
+      horizontal hairlines at the thirds spanning the frame (the Instrument's
+      `cropper-geometry` Claim), turning it off removes them, and exported
+      pixels at the thirds equal the source's with the grid on and with it off.
 - [ ] **▣** 重置裁切 clears rotation, flips, zoom and the frame back to the
       largest centred 3:4 frame of the whole picture, keeps 3:4, the width
       `640`, JPEG, 质量 `50` and the grid switch's value, and the next export is
@@ -130,9 +133,9 @@ besides this spec.
 
 - [ ] **▣** 圆形头像 (a switch, operated by Space) locks the ratio to 1:1,
       checks 1:1 头像, disables all eight ratio radios (a programmatic click
-      changes nothing), keeps JPEG selected, draws the frame square below the
-      stage's width with the outline and mask each at half-width radii, and
-      keeps all eight handles on the square's bounds.
+      changes nothing), keeps JPEG selected, and keeps the frame square. The
+      circle radii and the handles on the square bounds are the Instrument's
+      `cropper-geometry` Claim.
 - [ ] **▣** A locked handle keeps the square and the readout
       square; 重置裁切 gives a 200 × 200 square with the circle still on;
       turning the switch off restores 3:4 小红书 as 150 × 200, enables the ratio
@@ -148,10 +151,11 @@ besides this spec.
 
 ### Export surface
 
-- [ ] **▣** 导出格式 is one single-select radiogroup of three equal-width radios
-      — PNG, JPEG, WebP — with PNG checked first; arrows move focus and the
-      choice; PNG renders no 质量 field; JPEG and WebP render a native range
-      named 质量 with min 0, max 100 and value 90.
+- [ ] **▣** 导出格式 is one single-select radiogroup of three radios — PNG,
+      JPEG, WebP — with PNG checked first; arrows move focus and the choice; PNG
+      renders no 质量 field; JPEG and WebP render a native range named 质量 with
+      min 0, max 100 and value 90. Equal format-item widths are the Instrument's
+      `cropper-geometry` Claim.
 - [ ] **▣** PNG, JPEG and WebP each download a valid file at the crop's own
       pixel size, named `photo-裁切.png`, `photo-裁切.jpeg` or
       `photo-裁切.webp`, whose decoded pixels are the fixture's quadrants.
@@ -180,6 +184,10 @@ besides this spec.
       rotation, a flip, the circle switch either way, a format, a width, a
       quality and a new picture each remove the link and the generated sentence,
       and re-arm 导出裁切图片 with its label.
+- [ ] **▣** Width spellings that plan the same export — empty versus the crop's
+      own width, leading zeros, surrounding spaces — leave the result line
+      and 下载 in place; a width that changes the planned size or availability
+      clears them.
 - [ ] **▣** With `toBlob` held for 600 ms the button reads `正在导出…` and is
       disabled, a forced click starts nothing, a no-op ratio selection does not
       cancel the run, exactly one download lands, and the enabled button and the
@@ -204,23 +212,35 @@ items above:
   in `apps/web/e2e/site-fixtures.ts` hold the route's title, description,
   Category and Tool Card.
 - The hit-area instrument (`apps/web/scripts/touch-targets.mjs`) measures the
-  loaded page at seven viewport sizes in both schemes, and at the three narrow
-  sizes on a second, touch pass. Its `image-cropper` entry names 换一张, 移除,
-  the eight handles, 缩小, 放大, the eight ratios, the four orientation buttons,
-  PNG, JPEG, WebP, 重置裁切, 导出裁切图片 and the shell's
-  controls; 导出宽度, 三分线 and 圆形头像 are declared carriers
+  loaded page and the empty page at seven viewport sizes in both schemes, and at
+  the three narrow sizes on a second, touch pass. Its `image-cropper` entry
+  names 换一张, 移除, the eight handles, 缩小, 放大, the eight ratios, the four
+  orientation buttons, PNG, JPEG, WebP, 重置裁切, 导出裁切图片, 质量 and the
+  shell's controls after switching to JPEG
+  through 导出格式; 导出宽度, 三分线 and 圆形头像 are declared carriers
   (`#cropper-export-width`, `#cropper-thirds-grid`, `#cropper-circle-avatar`),
-  every one with `.touch-target`. 选择图片 (empty state only) and 质量 (JPEG and
-  WebP only) are deliberately not in that loaded-default list. Its
-  `pinned-result-row` Claim reads the result row at the top, halfway and end of
-  a page that must really scroll at the narrow cases: the row stays inside the
-  viewport, its bottom sits on the viewport's bottom at the first two readings
-  (±2 px), and `--falsify` injects `position: static` at 390 × 900 and requires
-  the claim to go red.
+  every one with `.touch-target`. Its `image-cropper-empty` entry has no file
+  input and names 选择图片 (empty state only) with the shell's controls. The
+  loaded and empty entries both scan `outgoing: ["body"]` and declare
+  `resultRow`. Its `pinned-result-row` Claim reads the result row at the top,
+  halfway and end: on a scrolling loaded page the row stays inside the viewport
+  and its bottom sits on the viewport's bottom at the first two readings (±2
+  px), while on the non-scrolling empty page its bottom sits on the viewport's
+  bottom at all three readings; `--falsify` injects `position: static` at 390 ×
+  900 on the loaded page and `margin-top: 0` at 1440 × 900 on the empty page and
+  requires the Claim to go red. Its page-level `cropper-geometry` Claim
+  toggles 圆形头像 on the loaded page and measures the ratio grid's two columns
+  of four rows, the three equal format-item widths, the square circle frame with
+  circular outline and mask radii, the eight handles on the square bounds, and
+  the four grid hairlines at the thirds spanning the frame, restoring the
+  switch; `--falsify` injects `grid-template-columns: 1fr` on the ratio group at
+  1440 × 900.
 - `pnpm test` runs the `core/__tests__/` suite (sniffing, admission and both
   limits, animation, all eight orientation states and the EXIF reader, framing,
-  keyboard delta, export size and guards, circle, formats, naming, invalidation
-  and the visitor sentences) and `__tests__/meta.test.ts`.
+  smooth zoom past the cap after rotation, keyboard delta and arrow-choice wrap,
+  import-generation cancellation, export size and guards, circle, formats,
+  naming, invalidation with equivalent export plans, BMP header validation and
+  the visitor sentences) and `__tests__/meta.test.ts`.
 
 The fingerprint (`apps/web/scripts/ui-fingerprint.mjs`) is a local instrument,
 not a CI step. It declares the loaded workbench's anchors — file row, message,
@@ -297,8 +317,9 @@ file is set.
       the hairline frame, the thirds lines on busy and plain photos, the round
       avatar's outline and handles, the focus ring, the file row's truncation,
       the message line, and that the pinned result row keeps its two rows and
-      its download on screen at 360, 375 and 390 in both schemes. The
-      instruments print the measurements; whether it reads well is a person's.
+      its download on screen at every width, including the empty state, in both
+      schemes. The instruments print the measurements; whether it reads well is
+      a person's.
 - [ ] **A long run and failure by hand.** Use a large photo so 正在导出… is
       visible long enough to read; change the ratio or width during the run and
       confirm no download lands and the button returns enabled; use a real

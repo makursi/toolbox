@@ -160,7 +160,8 @@ export function cropOf(view: CropView): CropFrame {
  */
 export function zoomTo(view: CropView, targetZoom: number, anchor = frameCentre(view)): CropView {
   const minimum = coverScale(view);
-  const scale = clamp(targetZoom * minimum, minimum, Math.max(minimum, maxScale(view)));
+  const maximum = Math.max(minimum, maxScale(view), view.scale);
+  const scale = clamp(targetZoom * minimum, minimum, maximum);
   if (scale === view.scale) return view;
 
   const source = toSource(view, anchor);

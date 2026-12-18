@@ -1,14 +1,6 @@
-/**
- * What a file's leading bytes say it is.
- *
- * The file input carries no `accept` attribute and the name is never consulted:
- * a renamed file, and the HEIC a phone hands out called `.jpg`, are exactly what
- * this module exists to catch. Three formats are taken; four more are
- * recognised as images this Tool does not take, so the refusal can be the same
- * sentence for all of them; everything else is not an image.
- */
+/** Reads an image's format from its leading bytes rather than its name or declared type. */
 
-import { ascii, startsWith } from "./bytes";
+import { ascii, PNG_SIGNATURE, startsWith } from "./bytes";
 
 /** The formats this Tool accepts. */
 export type ImageFormat = "jpeg" | "png" | "webp";
@@ -19,12 +11,7 @@ export type UnsupportedImageFormat = "avif" | "bmp" | "gif" | "heic";
 /** Everything the sniffer can name. */
 export type SniffedFormat = ImageFormat | UnsupportedImageFormat;
 
-/**
- * How many leading bytes a caller must hand `sniffFormat`.
- *
- * Enough for every signature here and for the ISO-BMFF brand list, which is how
- * AVIF and HEIC are told apart.
- */
+/** The leading bytes `sniffFormat` needs for every signature and the ISO-BMFF brands. */
 export const sniffByteLength = 96;
 
 const acceptedFormats: ReadonlySet<SniffedFormat> = new Set<SniffedFormat>(["jpeg", "png", "webp"]);
@@ -38,8 +25,6 @@ export function isAcceptedFormat(format: SniffedFormat): format is ImageFormat {
 export function mimeType(format: ImageFormat): string {
   return format === "jpeg" ? "image/jpeg" : `image/${format}`;
 }
-
-const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const avifBrands = new Set(["avif", "avis", "avio"]);
 const heicBrands = new Set([
@@ -60,14 +45,42 @@ const heicBrands = new Set([
  * image this Tool can name at all.
  */
 export function sniffFormat(bytes: Uint8Array): SniffedFormat | null {
-  if (startsWith(bytes, pngSignature)) return "png";
+  if (startsWith(bytes, PNG_SIGNATURE)) return "png";
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpeg";
   if (ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 4) === "WEBP") return "webp";
   if (ascii(bytes, 0, 6) === "GIF87a" || ascii(bytes, 0, 6) === "GIF89a") return "gif";
-  if (bytes[0] === 0x42 && bytes[1] === 0x4d) return "bmp";
+  if (bytes[0] === 0x42 && bytes[1] === 0x4d && isBmpHeader(bytes)) return "bmp";
   if (ascii(bytes, 4, 4) === "ftyp") return sniffIsoBmff(bytes);
 
   return null;
+}
+
+const BMP_DIB_SIZES = new Set([40, 52, 56, 64, 108, 124]);
+const BMP_CORE_BPP = new Set([1, 4, 8, 24]);
+const BMP_INFO_BPP = new Set([1, 4, 8, 16, 24, 32]);
+
+function isBmpHeader(bytes: Uint8Array): boolean {
+  if (bytes.byteLength < 26) return false;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const dibSize = view.getUint32(14, true);
+
+  if (dibSize === 12) {
+    return (
+      view.getUint16(18, true) > 0 &&
+      view.getUint16(20, true) > 0 &&
+      view.getUint16(22, true) === 1 &&
+      BMP_CORE_BPP.has(view.getUint16(24, true))
+    );
+  }
+
+  return (
+    BMP_DIB_SIZES.has(dibSize) &&
+    bytes.byteLength >= 30 &&
+    view.getInt32(18, true) > 0 &&
+    view.getInt32(22, true) !== 0 &&
+    view.getUint16(26, true) === 1 &&
+    BMP_INFO_BPP.has(view.getUint16(28, true))
+  );
 }
 
 function sniffIsoBmff(bytes: Uint8Array): SniffedFormat | null {

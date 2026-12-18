@@ -11,17 +11,9 @@ import {
   type ExportFormat,
 } from "../core/formats";
 import { formatHeading, qualityLabel } from "../core/hints";
+import { arrowChoice } from "../core/keyboard";
 
-/**
- * The export format row and the quality slider the lossy formats read.
- *
- * The format row is the vendored single-select toggle group: a radiogroup of
- * real radio buttons, where arrow keys move both focus and the choice, the way
- * the paper row does (`apps/web/src/tools/image-to-pdf/paper-row/paper-row.tsx`).
- * The quality control is a native range labelled by its `<label for>`, the path
- * the cover generator records for a named slider
- * (`apps/web/src/tools/cover-generator/CoverGenerator.tsx`).
- */
+/** The export-format ToggleGroup and the native quality range (`apps/web/src/tools/image-cropper/rules.md`). */
 export function ExportControls({
   format,
   quality,
@@ -43,18 +35,9 @@ export function ExportControls({
           aria-labelledby="cropper-format-heading"
           className="w-full"
           onKeyDown={(event) => {
-            const direction =
-              event.key === "ArrowRight" || event.key === "ArrowDown"
-                ? 1
-                : event.key === "ArrowLeft" || event.key === "ArrowUp"
-                  ? -1
-                  : 0;
-            if (direction === 0) return;
-
-            const index = exportFormats.indexOf(format);
-            const next =
-              exportFormats[(index + direction + exportFormats.length) % exportFormats.length];
-            if (next !== undefined && next !== format) onFormatChange(next);
+            const next = arrowChoice(exportFormats, format, event.key);
+            if (next === null) return;
+            if (next !== format) onFormatChange(next);
             event.preventDefault();
           }}
           onValueChange={(value) => {
@@ -81,6 +64,7 @@ export function ExportControls({
         <div className="flex flex-col gap-2">
           <Label htmlFor="cropper-quality">{qualityLabel}</Label>
           <input
+            aria-label={qualityLabel}
             className="touch-target h-11 w-full accent-[var(--site-text)]"
             id="cropper-quality"
             max={QUALITY_MAX}

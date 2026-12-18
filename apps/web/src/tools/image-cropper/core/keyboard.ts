@@ -38,3 +38,19 @@ export function arrowDelta(
     (pictureWidth / stageWidth) * (shift ? SHIFT_ARROW_SCREEN_PIXELS : ARROW_SCREEN_PIXELS);
   return { x: x * step, y: y * step };
 }
+
+/** The next item in the arrow key's direction, wrapping at either end, or `null`. */
+export function arrowChoice<T>(items: readonly T[], current: T, key: string): T | null {
+  const direction =
+    key === "ArrowRight" || key === "ArrowDown"
+      ? 1
+      : key === "ArrowLeft" || key === "ArrowUp"
+        ? -1
+        : 0;
+  if (direction === 0 || items.length === 0) return null;
+
+  const index = items.indexOf(current);
+  if (index === -1) return null;
+
+  return items[(index + direction + items.length) % items.length] ?? null;
+}

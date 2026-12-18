@@ -1,3 +1,6 @@
+/** The eight bytes every PNG begins with. */
+export const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
+
 /**
  * `length` bytes at `offset` as a string, one character per byte, or `null`
  * when the array stops before the run does.
