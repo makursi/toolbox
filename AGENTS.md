@@ -32,7 +32,7 @@ Next.js site made of single-purpose browser tools.
 | `pnpm typecheck`                           | `tsc --noEmit` per package                         |
 | `pnpm test`                                | run Vitest via `turbo run test`                    |
 | `pnpm e2e`                                 | the browser gate below, via `turbo run e2e`        |
-| `pnpm instruments`                         | owned default touch-target run, via Turbo          |
+| `pnpm instruments`                         | owned touch-target run, default or selection       |
 | `pnpm fmt`                                 | format the repo with Oxfmt                         |
 | `pnpm fmt:check`                           | check formatting without writing                   |
 | `pnpm check:readme`                        | check the two READMEs against each other           |
@@ -65,8 +65,11 @@ pinned. What it can fail on is in the instruments' module
 either instrument — including starting the browser with
 `pnpm --filter @toolbox/web instrument-browser` — is in the model-invoked
 `instruments` skill (`.agents/skills/instruments/SKILL.md`). `pnpm instruments`
-is the owned default touch-target run: one fresh production build, then
-`server`, `browser` and `check` in one terminal. Its rules are in
+is the owned touch-target run: one fresh production build, then `server`,
+`browser` and `check` in one terminal, running the default sweep or passing the
+selection after the root `--` (`--falsify`, repeatable `--claim <name>` and
+`--case <width|x>`) unchanged to `touch-targets`; positional URLs and unknown
+arguments are refused. Its rules are in
 `apps/web/docs/design/instruments.md#instruments` and its code map is in that
 skill's `references/instruments-run.md`.
 

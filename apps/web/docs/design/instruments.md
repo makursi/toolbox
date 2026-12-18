@@ -1,6 +1,6 @@
 # 量具
 
-> **管什么**：两个量具各自读什么、一次读数怎么取出来、它们共用的那层连接和那一行启动命令，以及默认的自有运行。**和它一起读**：`apps/web/docs/design/components.md`（44px 那条规则与它的例外）、`apps/web/docs/design/checklist.md`（合并前要跑的那一遍）、`.agents/skills/instruments/SKILL.md`（用法、代码地图、每条 Claim 的散文与每条读数的理由）、`docs/adr/0012-playwright-for-the-browser-gate.md`（量具与门禁的分工）、`docs/adr/0015-the-shared-connection-layer-owns-the-navigation.md`（共享连接层的边界）、`docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md`（为什么知识在 skill 里）。
+> **管什么**：两个量具各自读什么、一次读数怎么取出来、它们共用的那层连接和那一行启动命令，以及自有的触控目标运行。**和它一起读**：`apps/web/docs/design/components.md`（44px 那条规则与它的例外）、`apps/web/docs/design/checklist.md`（合并前要跑的那一遍）、`.agents/skills/instruments/SKILL.md`（用法、代码地图、每条 Claim 的散文与每条读数的理由）、`docs/adr/0012-playwright-for-the-browser-gate.md`（量具与门禁的分工）、`docs/adr/0015-the-shared-connection-layer-owns-the-navigation.md`（共享连接层的边界）、`docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md`（为什么知识在 skill 里）。
 
 **量具（Instrument）是 `apps/web/scripts/` 里的 `node:`
 脚本**：连上一个已经在跑的 Chrome，把渲染出来的页面读成数字；代码是**两个量具、它们的共享连接层、共用启动脚本与自有运行器**，一共七个文件（`touch-targets.mjs`
@@ -690,9 +690,15 @@ announcer，而 `readyState`
 **它是什么**：`pnpm instruments`
 是一个 opt-in 的自有运行命令，不是第三个量具，也不进 Gate 或 CI。根脚本经
 `turbo run instruments` 到 App 的一次性、不缓存任务，执行
-`apps/web/scripts/instruments.mjs`；`pnpm dev`、`fingerprint`、`pnpm e2e`
-都不经过它。默认形态只跑一次 `touch-targets`
-的默认扫描；它不接受参数，未知参数被拒绝，也永远不能让调用方指定站点 URL。它自己的站点 URL 由
+`apps/web/scripts/instruments.mjs`；`pnpm dev`、`fingerprint`、`pnpm e2e` 与
+`next dev` 都不经过它。命令行是
+`pnpm instruments -- [--falsify] [--claim <name>]... [--case <width|x>]...`：不给参数就跑一次
+`touch-targets` 的默认扫描；给出的 `--falsify`、可重复的 `--claim <name>` 和
+`--case <width|x>` 原样交给现有 `touch-targets`
+CLI，取值和筛选语义仍由那一侧解析，runner 不另写一套。根调用把参数放在 `--`
+之后，因为 Turbo 消费这个分隔符；直接调 App 任务时接受一个可选的前导
+`--`。runner 在构建前拒绝位置参数（包括 URL）与未知参数；`--claim` / `--case`
+名册或视口取值是否有效仍由 Instrument 判定。调用方永远不能指定站点 URL：它由
 `INSTRUMENT_PORT` 构造，浏览器和量具都用 `CDP_PORT`。
 
 **两个阶段**：先以 `[build]`
