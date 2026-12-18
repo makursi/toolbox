@@ -68,7 +68,10 @@ describe("Categories", () => {
       "image-converter",
       "image-to-pdf",
     ]);
-    expect(toolsInCategory("media").map((tool) => tool.slug)).toEqual(["cover-generator"]);
+    expect(toolsInCategory("media").map((tool) => tool.slug)).toEqual([
+      "cover-generator",
+      "image-cropper",
+    ]);
     expect(toolsInCategory("office").map((tool) => tool.slug)).toEqual(["rich-text-editor"]);
     expect(toolsInCategory("dev")).toEqual([]);
     expect(toolsInCategory("life")).toEqual([]);
@@ -83,6 +86,7 @@ describe("Categories", () => {
     expect(tools.map((tool) => [tool.slug, categoryOfTool(tool.slug)])).toEqual([
       ["image-converter", "convert"],
       ["cover-generator", "media"],
+      ["image-cropper", "media"],
       ["image-to-pdf", "convert"],
       ["rich-text-editor", "office"],
     ]);
