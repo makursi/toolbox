@@ -1,13 +1,30 @@
 # `instruments.mjs`
 
-The owned default touch-target run. The design module's `instruments` section
-owns its rules; this file is the code map and the reasons beside the moves.
+The owned touch-target run. The design module's `instruments` section owns its
+rules; this file is the code map and the reasons beside the moves.
 
 The root `pnpm instruments` script runs `turbo run instruments`, whose uncached
 App task runs this file. `APP_DIR` is the App directory whether the runner was
 started from the root, the App, or the check role. `NEXT_BIN`, `TOUCH_TARGETS`,
 `INSTRUMENT_BROWSER` and `RUNNER` are relative to it, so the shell never has to
 quote a repository path with spaces.
+
+## Selection arguments
+
+`runOwned` parses the command line before any build starts. It strips one
+optional leading `--` for a direct App-task invocation; Turbo consumes its own
+`--` on the root path before the script sees the arguments. The only accepted
+forms are `--falsify`, and `--claim <name>` or `--case <width|x>` with a
+following value; a positional token (including a URL), an unknown option or a
+`--claim` / `--case` without a value exits 1 before the build or any role. The
+parser does not validate Claim names or measured viewports and does not add a
+second filter parser: that syntax and the filtering semantics remain in
+`touch-targets.mjs`'s `parseArguments`.
+
+The selected argv is serialized into `INSTRUMENT_SELECTION` for the check role.
+`runInstrument` spawns `touch-targets.mjs` with the owned site URL followed by
+those arguments, so an empty selection is the default sweep and a non-empty one
+reaches the existing CLI unchanged.
 
 ## The two phases
 
@@ -32,9 +49,10 @@ grouping, no raw output and no output stream of its own.
 `node .../next start -p ${serverPort}` with the same store environment overlay;
 the browser runs `instrument-browser.mjs` with `CDP_PORT` and the runner's
 `INSTRUMENT_PROFILE_DIR`; the check runs this same file with
-`INSTRUMENT_RUN_MODE=check` and both ports. The mode travels in the child
-environment, not in a public flag: `runOwned` rejects any argument before a
-build starts.
+`INSTRUMENT_RUN_MODE=check`, both ports and the validated selection in
+`INSTRUMENT_SELECTION`. The mode and selection travel in the child environment,
+not in a public flag: `runOwned` parses and refuses arguments before a build
+starts.
 
 `concurrently` receives `successCondition: "command-check"`,
 `killOthersOn: ["success", "failure"]`, `restartTries: 0` and
@@ -56,9 +74,10 @@ URLs and which one answered, then exits nonzero so concurrently kills the other
 roles.
 
 `runInstrument` spawns the existing `touch-targets.mjs` with the site URL
-constructed from `serverPort` and `CDP_PORT`; its stdio is inherited, so
-concurrently prefixes every Instrument line as `[check]` as well. It resolves
-with the Instrument's exit code and leaves `cdp.mjs`'s connect fail-fast.
+constructed from `serverPort`, followed by the selected arguments, and
+`CDP_PORT`; its stdio is inherited, so concurrently prefixes every Instrument
+line as `[check]` as well. It resolves with the Instrument's exit code and
+leaves `cdp.mjs`'s connect fail-fast.
 
 ## Ports, signals and cleanup
 
@@ -94,9 +113,10 @@ names the profile path, PID or port rather than only saying `cleanup failed`.
 Only a passing role result, an uninterrupted run and an empty cleanup list
 return exit 0.
 
-`runCheck` is the same file's wait-then-run mode. Its only entry is the child
-environment variable; it constructs the site URL from `INSTRUMENT_PORT`, polls,
-then spawns `TOUCH_TARGETS` and returns its code. It deliberately has no retry
-around `cdp.mjs`; a browser lost after readiness is the Instrument's own
+`runCheck` is the same file's wait-then-run mode. It is entered only through the
+child environment (`INSTRUMENT_RUN_MODE=check`, `INSTRUMENT_SELECTION` and both
+ports); it constructs the site URL from `INSTRUMENT_PORT`, reads the selection,
+polls, then spawns `TOUCH_TARGETS` and returns its code. It deliberately has no
+retry around `cdp.mjs`; a browser lost after readiness is the Instrument's own
 failure. The specification's test seam is the real command line, so there is no
 new unit or process-level automated test module here.

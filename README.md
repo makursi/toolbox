@@ -67,7 +67,7 @@ pnpm --filter @toolbox/web exec playwright install chromium
 | `pnpm typecheck`    | `tsc --noEmit`                             |
 | `pnpm test`         | Vitest unit tests                          |
 | `pnpm e2e`          | Browser gate: Playwright, production build |
-| `pnpm instruments`  | Owned default touch-target run             |
+| `pnpm instruments`  | Owned touch-target run; default or flags   |
 | `pnpm fmt`          | Format the repository with Oxfmt           |
 | `pnpm fmt:check`    | Verify formatting                          |
 | `pnpm check:readme` | Check the two READMEs against each other   |

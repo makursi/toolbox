@@ -164,7 +164,7 @@ async function runBuild() {
   }
 }
 
-function startRoles(serverPort, cdpPort, profileDirectory) {
+function startRoles(serverPort, cdpPort, profileDirectory, selection) {
   const backendEnvironment = { BLOB_FAKE: "1", NEXT_PUBLIC_BLOB_HOST: "" };
   return concurrently(
     [
@@ -187,6 +187,7 @@ function startRoles(serverPort, cdpPort, profileDirectory) {
           CDP_PORT: String(cdpPort),
           INSTRUMENT_PORT: String(serverPort),
           INSTRUMENT_RUN_MODE: CHECK_MODE,
+          INSTRUMENT_SELECTION: JSON.stringify(selection),
         },
         name: "check",
       },
@@ -285,9 +286,57 @@ function reportRoleFailure(events, roleSettled) {
   }
 }
 
+function selectionArguments(args) {
+  const remaining = args[0] === "--" ? args.slice(1) : args;
+  const selected = [];
+  for (let index = 0; index < remaining.length; index += 1) {
+    const argument = remaining[index];
+    if (argument === "--falsify") {
+      selected.push(argument);
+      continue;
+    }
+    if (argument === "--claim" || argument === "--case") {
+      const value = remaining[index + 1];
+      if (value === undefined || value.startsWith("--")) {
+        throw new Error(`${argument} needs a value`);
+      }
+      selected.push(argument, value);
+      index += 1;
+      continue;
+    }
+    if (argument.startsWith("--")) {
+      throw new Error(
+        `unknown argument ${argument}; use --falsify, --claim <name> or --case <width|x>`,
+      );
+    }
+    throw new Error(
+      `unexpected argument ${argument}; the run owns the site URL and accepts only --falsify, --claim <name> and --case <width|x>`,
+    );
+  }
+  return selected;
+}
+
+function readSelection() {
+  const raw = process.env.INSTRUMENT_SELECTION;
+  if (raw === undefined) return [];
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("INSTRUMENT_SELECTION is not valid JSON");
+  }
+  if (!Array.isArray(parsed) || !parsed.every((argument) => typeof argument === "string")) {
+    throw new Error("INSTRUMENT_SELECTION must be a JSON array of strings");
+  }
+  return parsed;
+}
+
 async function runOwned(args) {
-  if (args.length > 0) {
-    fail("check", `unexpected argument ${args.join(" ")}; this run takes no arguments`);
+  let selection;
+  try {
+    selection = selectionArguments(args);
+  } catch (error) {
+    fail("check", error instanceof Error ? error.message : String(error));
     return 1;
   }
 
@@ -345,7 +394,7 @@ async function runOwned(args) {
   let cleanupProblems = [];
   try {
     try {
-      const roles = startRoles(serverPort, cdpPort, profileDirectory);
+      const roles = startRoles(serverPort, cdpPort, profileDirectory, selection);
       roleCommands = roles.commands;
       activeCommands = roleCommands;
       roleEvents = trackRoleEvents(roleCommands);
@@ -441,9 +490,9 @@ async function waitForReady(siteUrl, cdpUrl) {
   return { elapsed: Date.now() - started, ready: false };
 }
 
-function runInstrument(siteUrl, cdpPort) {
+function runInstrument(siteUrl, cdpPort, selection) {
   return new Promise((resolveInstrument) => {
-    const child = spawn(process.execPath, [TOUCH_TARGETS, siteUrl], {
+    const child = spawn(process.execPath, [TOUCH_TARGETS, siteUrl, ...selection], {
       cwd: APP_DIR,
       env: { ...process.env, CDP_PORT: String(cdpPort) },
       stdio: "inherit",
@@ -469,6 +518,13 @@ async function runCheck(args) {
     err(`unexpected argument ${args.join(" ")}`);
     return 1;
   }
+  let selection;
+  try {
+    selection = readSelection();
+  } catch (error) {
+    err(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
   let ports;
   try {
     ports = configuredPorts();
@@ -482,7 +538,7 @@ async function runCheck(args) {
   const readiness = await waitForReady(siteUrl, cdpUrl);
   if (!readiness.ready || interrupted) return 1;
   out(`site and CDP ready after ${(readiness.elapsed / 1000).toFixed(1)}s; running touch-targets`);
-  const code = await runInstrument(siteUrl, cdpPort);
+  const code = await runInstrument(siteUrl, cdpPort, selection);
   return interrupted ? 1 : code;
 }
 
