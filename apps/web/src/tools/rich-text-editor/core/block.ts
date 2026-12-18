@@ -339,9 +339,12 @@ export interface BlockHandlePlacement {
 }
 
 /**
- * The site geometry the two homes are derived from: the 960px column with `px-4`, the
- * 720px canvas card with `p-5`, and the 92px rail plus its 8px clearance, which the
- * gutter reaches at a 952px viewport.
+ * The two homes are derived from the shared Tool page column: below 1280px it is
+ * `min(960px, main area)` with `px-4`, and from 1280px up it fills the main area
+ * (the rich-text outer wrapper fills that column while the 720px card stays
+ * centred). The home predicate keeps the 960px cap: the 720px canvas card with its
+ * `p-5`, the 92px rail plus its 8px clearance need a 100px gutter, which the capped
+ * column gives at a 952px viewport; above 1280px the column is only wider.
  */
 const CONTENT_COLUMN = 960;
 const PAGE_PADDING = 16;

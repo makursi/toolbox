@@ -8,15 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
 import { CircleAvatar } from "./circle-avatar/circle-avatar";
-import {
-  applyRatio,
-  cropOf,
-  orientView,
-  resetView,
-  zoomIn,
-  zoomOut,
-  type CropView,
-} from "./core/crop-view";
+import { applyRatio, cropOf, orientView, resetView, type CropView } from "./core/crop-view";
 import { exportPlan, exportSize } from "./core/export-size";
 import { type ExportFormat } from "./core/formats";
 import { EMPTY_EDITOR, freshImport, type EditorState } from "./core/fresh-import";
@@ -65,7 +57,6 @@ export function ImageCropper() {
   const ratioBeforeCircle = useRef<Ratio>(EMPTY_EDITOR.ratioBeforeCircle);
   const output: OutputState = { picture, view, format, quality, width: widthInput, circle };
   const { status, result, start } = useExport(output);
-  const hasView = view !== null;
 
   const adopt = useCallback((state: EditorState) => {
     setView(state.view);
@@ -75,39 +66,6 @@ export function ImageCropper() {
     setCircle(state.circle);
     ratioBeforeCircle.current = state.ratioBeforeCircle;
   }, []);
-
-  useEffect(() => {
-    if (!hasView) return undefined;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-      ) {
-        return;
-      }
-
-      const direction =
-        event.key === "+" || event.key === "="
-          ? "in"
-          : event.key === "-" || event.key === "_" || event.key === "−"
-            ? "out"
-            : null;
-      if (direction === null) return;
-
-      event.preventDefault();
-      setView((current) => {
-        if (current === null) return current;
-        return direction === "in" ? zoomIn(current) : zoomOut(current);
-      });
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [hasView]);
 
   const importPicture = useCallback(
     (files: readonly File[]) => {
@@ -322,13 +280,19 @@ export function ImageCropper() {
           </div>
 
           <div
-            className="flex w-full shrink-0 flex-col gap-8 xl:w-[300px]"
+            className="flex w-full shrink-0 flex-col gap-8 xl:grid xl:w-[320px] xl:grid-cols-2 xl:gap-x-4 xl:gap-y-8"
             data-slot="cropper-settings"
           >
-            <RatioRow disabled={circle} onRatioChange={changeRatio} ratio={view.ratio} />
-            <OrientationControls onAction={applyOrientation} />
-            <ThirdsGrid onThirdsChange={setGrid} thirds={grid} />
-            <CircleAvatar circle={circle} onCircleChange={changeCircle} />
+            <div className="xl:col-span-2">
+              <RatioRow disabled={circle} onRatioChange={changeRatio} ratio={view.ratio} />
+            </div>
+            <div className="xl:col-span-2">
+              <OrientationControls onAction={applyOrientation} />
+            </div>
+            <div className="flex flex-col gap-8">
+              <ThirdsGrid onThirdsChange={setGrid} thirds={grid} />
+              <CircleAvatar circle={circle} onCircleChange={changeCircle} />
+            </div>
 
             <section
               aria-labelledby="cropper-export-heading"

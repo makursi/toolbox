@@ -4,8 +4,8 @@
 > `apps/web/docs/design.md` 与
 > `apps/web/docs/design/`，两者不互相重复。站点文档只装站点级规则，一个工具的私有规则住在这里，见
 > `docs/adr/0014-tool-scoped-rules-live-with-the-tool.md`。**和它一起读**：`README.md`（怎么工作）、`qa-checklist.md`（门禁与手工清单）、`docs/agents/design-notes.md`
-> 的 `Image cropper`
-> 树（2026-12-17；规格 #370 的产出，已定与已否分支的来由在那里，约束仍以本文件与站点文档为准）。
+> 的 `Image cropper`（2026-12-17；规格 #370）与
+> `Image cropper — fixed picture and a wider workbench`（2026-12-18；规格 #390）两棵树——后者取代前者的固定框与缩放分支；已定与已否分支的来由在那里，约束仍以本文件与站点文档为准。
 
 ## 词汇
 
@@ -14,15 +14,17 @@
 - **图片 / 原图**：一次导入的、已按浏览器 `from-image`
   解码摆正的位图。`picture.width × picture.height`
   就是界面上的「原图」，不是文件里存储的宽高；EXIF 的 5–8 会换边。
-- **舞台（stage）**：`[data-slot="cropper-stage-view"]`，按图片自身宽高比画出的盒子；一个舞台单位是正像原图在 100% 下的一个像素。裁切框、缩放与偏移都用舞台单位存。
-- **视图（CropView）**：一次取景的全部状态：图片尺寸、方向、裁切框、比例、`scale`
-  和 `offset`。预览与导出都只读它和导出设置。
-- **裁切框（frame）**：`CropFrame { x, y, width, height }`，舞台单位中的一个矩形。`cropOf(view)`
-  把它换算成正像原图里的像素矩形，导出取的就是这个矩形，界面读出的也是它。
+- **舞台（stage）**：`[data-slot="cropper-stage-view"]`，按当前方向下图片的宽高比（`orientedPicture(view)`）画出的盒子；一个舞台单位是正像原图在显示尺寸下的一个像素。视图里的裁切框以正像原图像素存，渲染时按百分比落进舞台。
+- **视图（CropView）**：一次取景的全部状态：图片尺寸、方向、裁切框、比例，以及固定非正方形比例连续四分之一转期间携带的未重定框
+  `turnFrame`。`turnFrame`
+  以当前正像原图像素存，只在连续 90°/270° 转之间存在；预览与导出只读
+  `picture`、`orientation`、`frame`、`ratio` 和导出设置；视图没有 `scale` 或
+  `offset`。
+- **裁切框（frame）**：`CropFrame { x, y, width, height }`，正像原图像素中的一个矩形。`cropOf(view)`
+  把它夹进正像原图边界，导出取的就是这个矩形，界面读出的也是它。
 - **常用比例**：八个单选项：自由加七个固定比例。`free` 不约束宽高。
 - **方向（orientation）**：编辑造成的八状态方位群，与 EXIF 的 1–8 编号同形。初始是 1；四个动作分别对应 8、6、2、4，任意顺序合成。它与导入时读取 EXIF 标签是两件事：导入的方向由浏览器应用，`CropView.orientation`
   从 1 开始，只由四个按钮改。
-- **缩放比例**：`scale ÷ coverScale`，四舍五入成整数百分比。100% 表示图片此刻恰好盖住裁切框。
 - **圆形头像**：把裁切框锁成 1:1，并把框、框外蒙版与三分线画成内切圆的开关；不改导出格式。
 - **三分线**：裁切框内 1/3、2/3 处的两根竖线与两根横线。它只是参考，不进导出，也不属于
   `OutputState`。
@@ -40,19 +42,23 @@
 - **消息行** `cropper-message`：常驻的 `aria-live="polite"`
   区域，显示 正在读取… 或最近一次拒绝 / 多文件提示。它不属于输出状态。
 - **工作台**
-  `cropper-workbench`：从 1280px（`xl`）起两栏。舞台列（`cropper-stage-column`）占满剩余宽度，设置栏（`cropper-settings`）固定 300px，两栏间距 24px；在站点的 960 列内，928px 内宽留给舞台约 604px。低于 1280px 是单栏，舞台在前，设置栏在后。这是站点宽度规则的一个实例，量具按页声明锚点，不在本文另立断点。
-- **舞台** `cropper-stage`：先是 `cropper-stage-view`，按
-  `aspectRatio: picture.width / picture.height`
-  画出，宽不超过 604px，外围 6px 内边距让 44px 的手柄留在视口内、不碰下方的缩放行。里面有：绝对定位的裁切遮罩层（`cropper-picture`
+  `cropper-workbench`：低于 1280px 是单栏，舞台在前，设置区在后。**从 1280px（`xl`）起两栏**：舞台列（`cropper-stage-column`）占满剩余宽度（`xl:flex-1`），设置区（`cropper-settings`）固定
+  **320px**，两栏间距 24px（`gap-6`）。这个安排让舞台在 1280px 时至少保留
+  **604px**，1440px 起随页面变宽继续变宽。设置区从 1280px 起是**两列等宽控制网格**（`grid-cols-2`；列距 16px、行距 32px）：常用比例与旋转与翻转各跨两列（占整行），三分线与圆形头像共享左下的左列（一个纵向
+  `flex-col gap-8`），导出在右列。五组都渲染并可见，没有下拉、折叠面板或浮层。站点宽度规则（1280px 起工具页满宽、以下 960px 列）在
+  `apps/web/docs/design/layout.md`，量具按页声明锚点，不在本文另立断点。
+- **舞台** `cropper-stage`：先是 `cropper-stage-view`，按当前方向的
+  `aspectRatio: oriented.width / oriented.height`
+  画出；低于 1280px 宽上限 604px（`max-w-[604px]`），1280px 起 `xl:max-w-none`
+  占满舞台列，**没有高度上限**（高图按比例撑高、页面滚动）。左右 6px 内边距让 44px 的手柄留在视口内。里面有：绝对定位的裁切遮罩层（`cropper-picture`
   图片、`cropper-frame-mask` 框外暗化）、可聚焦的裁切框
   `cropper-frame`（`role="application"`、`tabIndex=0`、无障碍名 裁切框），框内是
-  `cropper-frame-outline`、可选的三分线
-  `cropper-grid`、八枚手柄按钮。舞台下是缩放行：缩小、`output`（无障碍名 缩放比例、`aria-live="polite"`）、放大；右侧是
-  `cropper-crop-readout`。
-- **设置栏的顺序**就是作业顺序：常用比例 → 旋转与翻转 → 三分线 → 圆形头像 → 导出（导出宽度、导出格式、质量），导出段最后是 重置裁切。常用比例与导出格式都是 vendored
+  `cropper-frame-outline`、可选的三分线 `cropper-grid`、八枚手柄按钮。舞台下只有
+  `cropper-crop-readout`（裁切框宽 × 高像素）；没有缩放行、缩放读数、缩小或放大控件。
+- **设置区的顺序**就是作业顺序：常用比例 → 旋转与翻转 → 三分线 → 圆形头像 → 导出（导出宽度、导出格式、质量），导出段最后是 重置裁切；1280px 起只改变这五组在网格里的摆法，DOM 顺序不变。常用比例与导出格式都是 vendored
   `ToggleGroup` 的单选模式（`radiogroup` /
-  `radio`），比例两列、格式三项等宽；旋转与翻转是四枚只有图标、用 `aria-label`
-  与 `title` 命名的按钮；三分线与圆形头像各是一个带 `<label for>`
+  `radio`），比例两列、格式三项等宽（1280px 起格式项收窄横向内边距以放进右列）；旋转与翻转是四枚只有图标、用
+  `aria-label` 与 `title` 命名的按钮；三分线与圆形头像各是一个带 `<label for>`
   的 Switch；质量是原生 `input[type=range]`，由 `<label for>` 与同名的
   `aria-label` 命名为 质量。重置裁切 是文字按钮，放在导出段内。
 - **结果行**
@@ -65,7 +71,7 @@
 - 标题、`metadata` 与分类页上的 Tool Card 是站点级 `ToolPage`
   外壳与分类页的，不在本文件职权内。
 - **手绘例外（裁切框与八枚手柄）**：裁切框是舞台上的可聚焦 `role="application"`
-  几何面（`tabIndex=0`，方向键移动图片、指针拖动改框），八枚手柄是钉在框边上、用
+  几何面（`tabIndex=0`，方向键移动裁切框、指针拖动移动或改框），八枚手柄是钉在框边上、用
   `data-handle`
   驱动指针与键盘改框的绝对定位按钮。没有官方 shadcn 组件覆盖这种「坐标系内的矩形面 + 随框几何定位的手柄」结构与行为，官方
   `Button`
@@ -75,65 +81,68 @@
 
 ## 取景模型
 
-- **一个视图，一个框**：裁切框固定在舞台上；图片在它下面移动、缩放，永远盖住它。框的形状跟比例走，框的八个手柄改框；不是「在整张图上拖一个选区」。`CropView`
-  的字段是
-  `picture`、`orientation`、`frame`、`ratio`、`scale`、`offset`，都是纯数字。
+- **一个视图，一个框**：图片固定在舞台上；裁切框在图片上移动、由八枚手柄改大小，永远留在图片里。框的形状跟比例走，不是「在整张图上另画一个框」。`CropView`
+  的字段是 `picture`、`orientation`、`frame`、`ratio`，以及可选的
+  `turnFrame`（只在固定非正方形比例的连续四分之一转期间存在，见「方向」）。
 
 - **初态**：`initialView(picture)`
-  是方向 1、`frame = { 0, 0, picture.width, picture.height }`、比例 自由、`scale = 1`、`offset = { 0, 0 }`。整张图在舞台里、框就是整张图，缩放读数 100%。`freshImport`
+  是方向 1、`frame = { 0, 0, picture.width, picture.height }`、比例 自由。整张图在舞台里、框就是整张图。`freshImport`
   在此基础上另把导出设置归零。
 
-- **盖住的底线**：`orientedPicture(view)` 是先按方向换边后的尺寸；图片显示矩形是
-  `{ offset.x, offset.y, oriented.width × scale, oriented.height × scale }`。`coverScale = max(frame.width ÷ oriented.width, frame.height ÷ oriented.height)`，`scale`
-  永远不小于它，`zoomOf = scale ÷ coverScale`，读数
-  `Math.round(zoomOf × 100)`。所以「缩小」最多退到 100%，再缩就会露出带。`maxScale(view) = min(8, picture.width, picture.height)`
-  是缩放大限：8 倍，并且任何一轴都不让裁切框小到不足一个源像素。
+- **图片与边界**：`orientedPicture(view)`
+  是先按方向换边后的尺寸；`frameBounds(view)` 就是
+  `{ 0, 0, oriented.width, oriented.height }`，即整张正像原图。舞台按
+  `oriented.width / oriented.height`
+  画图，图片以显示尺寸铺满舞台，不能拖动、平移或缩放。`pictureCoversFrame(view)`
+  是框在正像原图边界内。
 
-- **缩放**：`zoomTo(view, targetZoom, anchor = frameCentre(view))` 把目标乘上
-  `coverScale` 后夹在
-  `[coverScale, max(coverScale, maxScale(view), view.scale)]`；上限至少是当前 scale，所以方向把 scale 抬到
-  `maxScale`
-  之上后，缩小仍平滑退回而不是跳到上限，放大则停在当前值。保持锚点下的源像素不动，再把偏移夹回盖住。缩小 / 放大 与
-  `+`/`=`、`-` 每按一次乘除 `ZOOM_STEP = 1.1`；捏合把两指起始距离比乘到起始
-  `zoomOf` 上，锚点是起始中点。Ctrl/⌘ + 滚轮只在舞台元素上用 `preventDefault`
-  改缩放，增量非零才动，向上放大；没有修饰键的滚轮不拦，照常滚页面。缩放以框中心为默认锚点；夹紧后若回到同一
-  `view`，就不算输出变化。
-
-- **移动**：在裁切框里按下并拖动，图片跟着指针移动（`movePicture`
-  加上舞台单位的位移）；在框外按下不动。位移的屏幕像素按
-  `picture.width ÷ 舞台渲染宽度` 换回舞台单位；`offset` 夹在
-  `[frame.right − 显示宽, frame.x]`
-  与同类 y 区间里，因此图片任何时候都盖着框，一次拖过头也不会积累「欠账」（拖回时立即跟随）。
+- **移动**：在裁切框里按下并拖动，整个裁切框跟着指针移动（`moveFrame`
+  加上正像原图像素位移）；在框外按下什么都不开始，既不移动图片也不画新框。位移的屏幕像素按
+  `orientedPicture(view).width ÷ 舞台渲染宽度` 换回正像原图像素；`frame.x` 夹在
+  `[0, oriented.width − frame.width]`，`frame.y` 夹在
+  `[0, oriented.height − frame.height]`，所以框任何时候都在图里，一次拖过头也不会积累「欠账」（拖回时立即跟随）。
 
 - **八个手柄**：`HANDLES` 的顺序（也就是按钮顺序）是
   `nw, n, ne, e, se, s, sw, w`，无障碍名依次是 左上角手柄、上边手柄、右上角手柄、右边手柄、右下角手柄、下边手柄、左下角手柄、左边手柄。自由比例下，左右手柄只动对应边、上下手柄只动对应边、角手柄两轴一起动；固定比例下，对边或对角锚定，边手柄保持另一轴的中心，角手柄按两轴中较大的变化定新尺寸，始终维持比例。可选范围是
-  `frameBounds(view)`：舞台 `[0, picture.width] × [0, picture.height]`
-  与当前显示矩形的交集；任何一边不得小于
-  `view.scale`，也就是一个源像素。夹紧后回到同一 `view` 就不算变化。
+  `frameBounds(view)`（正像原图矩形）；任何一边不得小于一个正像源像素（固定比例的最小边由宽高比共同换算）。夹紧后回到同一
+  `view` 就不算变化。
 
 - **比例切换**：`applyRatio(view, ratio)` 选同一个比例是空操作；选 自由 只换
   `ratio`，不改框；选固定比例用
   `reshapeFrame(frame, ratio, frameBounds(view))`：保持框的中心与面积，宽 =
   √(面积 × 宽高比)，高 =
-  √(面积 ÷ 宽高比)；新框超出可见画面时先等比缩到能放下（乘
-  `min(1, bounds.width ÷ width, bounds.height ÷ height)`），再夹回边界。能放下时中心不动；边界不允许时中心会被夹到允许的位置。**区域小于整张图（放大后或已被手柄改小）时，边界是当前的
-  `frameBounds`，不是整张图。**
+  √(面积 ÷ 宽高比)；新框超出图片边界时先等比缩到能放下（乘
+  `min(1, bounds.width ÷ width, bounds.height ÷ height)`），再夹回边界。能放下时中心不动；边界不允许时中心会被夹到允许的位置。**边界始终是正像原图
+  `frameBounds(view)`，不是框本身或舞台的可见区。**
 
 - **方向**：`ACTION_ORIENTATIONS` 把四个按钮映射到
   `rotate-right = 6`、`rotate-left = 8`、`flip-horizontal = 2`、`flip-vertical = 4`，`applyOrientationAction`
-  用矩阵把动作合成到当前状态上，八状态闭合。`orientView`
-  以裁切框中心为轴：先把框中心下的源点按动作映射到新方向（`orientationTransform`
-  /
-  `orientPoint`），再把新图片放到让这个点仍落在框中心的比例与偏移上；框本身、比例和它的位置一格不动，`scale = max(旧 scale, 刚好盖住所需的最小 scale)`。所以翻转一张已经盖满的图通常不增加缩放，四分之一转会恰好把图升到盖住为止，读数又回到 100%。预览的 CSS
-  `matrix(...)` 与导出的 canvas 变换都出自同一个
-  `orientationTransform`，裁切矩形都出自同一个 `cropOf`。
+  用矩阵把动作合成到当前状态上，八状态闭合。`orientView(view, action)`
+  先把要映射的框四角按动作的 `orientationTransform` /
+  `orientPoint`（以当前正像图的宽高为基准）映到新方向，得到轴对齐的框；新方向由
+  `displaySize(view.picture, orientation)`
+  给出。若动作是 90°/270° 换边（`swapsSides(transform)`）且当前是固定非正方形比例（`aspect !== null && aspect !== 1`），映射的是
+  `view.turnFrame ?? view.frame`：没有携带框时取当前框，有携带框时取上一次转之前的未重定框；再用
+  `reshapeFrame(mapped, view.ratio, 新方向的整图矩形)`
+  围绕**变换后的框中心**按当前比例重新定框（保持比例，必要时缩小并夹进新图），并把
+  `mapped` 记回
+  `turnFrame`。所以连续的 90°/270° 转始终从最初的未重定框累计映射：累计到 180° 时选中区域按半转精确映射（例如 320
+  × 200 图上满宽的 16:9 框 320 × 180 同向转两次仍是 320 × 180，不是 200 ×
+  112.5），转四次回到原框；单次 90°/270° 仍按比例重定框。**1:1、180° 与两种翻转保持完全相同的选中区域与比例**；固定非正方形比例在
+  **90°/270° 时让比例胜出**，选中内容改变而比例不变。翻转、真的移动或改大小、换比例和重置都丢掉
+  `turnFrame`；夹紧后没有变化的移动或改大小、重选同一比例是无操作，携带框保留。舞台按
+  `after` 的宽高重排（90°/270° 交换宽高）。预览的 CSS `matrix(...)`
+  与导出的 canvas 变换都出自同一个 `orientationTransform`，裁切矩形都出自同一个
+  `cropOf`。
 
-- **重置裁切**：`resetView(view) = applyRatio(initialView(view.picture), view.ratio)`。它把方向、缩放、偏移和裁切框清回初始视图，再套上当前比例：固定比例下得到的是「整张图能装下的、同比例、居中的最大框」，自由下就是整张图。比例本身、圆形头像、格式、宽度、质量和三分线开关都不在
-  `CropView` 里，因此保持不动。圆形头像开着时重置仍是 1:1 的圆，画框与圆形不变。
+- **重置裁切**：`resetView(view) = applyRatio(initialView(view.picture), view.ratio)`。它把方向、裁切框和携带的
+  `turnFrame`
+  清回初始视图，再套上当前比例：固定比例下得到的是「整张图能装下的、同比例、居中的最大框」，自由下就是整张图。比例本身、圆形头像、格式、宽度、质量和三分线开关都不在
+  `CropView`
+  里，因此保持不动；视图里也没有缩放或偏移可清。圆形头像开着时重置仍是 1:1 的圆，画框与圆形不变。
 
-- **预览与导出共用几何**：`cropOf(view)` 把框的四角从舞台单位换回正像源像素
-  `(舞台坐标 − offset) ÷ scale`，再夹进
-  `[0, oriented.width] × [0, oriented.height]`，返回
+- **预览与导出共用几何**：`cropOf(view)` 把裁切框夹进
+  `[0, oriented.width] × [0, oriented.height]`，返回正像原图像素里的
   `CropFrame`。舞台下的读数、宽度占位与导出都用 `exportSize(cropOf(view))` 或
   `exportPlan`，导出画布再由 `orientationTransform`
   与这个矩形画出，所以预览不可能和文件各说一套。
@@ -176,7 +185,7 @@
   `queue`，`pending` 计数归零才把 正在读取… 收起。每次 `importFiles`
   与 移除 都推进 `core/import-generation.ts`
   的代次：更早的排队读取即使后来完成，也不再改图片或消息；移除立即清掉 reading，所以它的迟到结果不会被页面收下。被拒的替换图不碰当前图片、视图、导出设置与已生成的结果；只有消息变。被收下的替换图走
-  `freshImport`：比例 自由、框 = 整张新图、方向 1、缩放 1、偏移 0、圆形头像关、格式 PNG、宽度空、质量 90；`ratioBeforeCircle`
+  `freshImport`：比例 自由、框 = 整张新图、方向 1、圆形头像关、格式 PNG、宽度空、质量 90；`ratioBeforeCircle`
   也回到 自由。**三分线开关不在其中**，换图、移除、重置都保持它原来的值（见下节）。
 - 移除 清掉图片、消息与读取状态，并把编辑器置于
   `EMPTY_EDITOR`（视图空、PNG、90、宽度空、圆形头像关）；三分线也算它的「原来的值」。
@@ -269,23 +278,25 @@
 - **失效的唯一规则**：`core/invalidation.ts` 的 `OutputState` 是
   `{ picture, view, format, quality, width, circle }`。`sameOutput`
   逐项比较：`picture` 按**对象身份**（同名同尺寸的新图也是新图）；`view` 比
-  `orientation`、`ratio`、`scale`、`picture.width/height`、`frame.x/y/width/height`、`offset.x/y`；宽度不比原始字符串，而是用
-  `cropOf(view)` 与 `exportPlan(crop, width)`
+  `orientation`、`ratio`、`picture.width/height`、`frame.x/y/width/height`（没有缩放或偏移字段）；`turnFrame`
+  不参与比较，它只决定下一次转动的映射，当前导出只读
+  `cropOf(view)`；宽度不比原始字符串，而是用 `cropOf(view)` 与
+  `exportPlan(crop, width)`
   比实质输出（计划尺寸的宽高与原因都相同才算相同：`""`、`" 320 "`、`"0320"`
   与裁切宽 320 时的 `"320"` 等价；改变尺寸或可用性才失效）；再比
   `format`、`quality` 与 `circle`。`useExport` 有一个 effect 盯
   `output`：`sameOutput` 为假就更新 `previous`、`generation`
   加一、`setResult(null)`，并且不在运行时把状态收回 `idle`；渲染时
   `currentResult` 再用一次 `sameOutput`
-  过滤。所以改变图片、裁切框、比例、方向、缩放、翻转、圆、格式、宽度或质量都会让下载链接与「已生成」句立刻消失并重新武装按钮；重选当前比例 / 格式、把框拖到夹紧处不动、切三分线都不是输出变化，结果照旧。输出改变发生在运行中时，那次运行最终既不设结果也不下载。
+  过滤。所以改变图片、裁切框（移动或改大小）、比例、方向、翻转、圆、格式、宽度或质量都会让下载链接与「已生成」句立刻消失并重新武装按钮；重选当前比例 / 格式、把框拖到夹紧处不动、切三分线都不是输出变化，结果照旧。输出改变发生在运行中时，那次运行最终既不设结果也不下载。
 - **两条来源**：`result.output` 是 `start` 当时传进去的旧快照；`output`
   是每渲染重算的当前快照。它的失效不靠组件记得调用
   `reset()`，只靠这扇唯一的比较门。
 
 ## 键盘与指针
 
-- **裁切框**：`role="application"`、`tabIndex=0`、无障碍名 裁切框。方向键在框自己（`event.target === event.currentTarget`）上移动图片：`arrowDelta(key, shift, picture.width, 舞台渲染宽度)`
-  把 1 屏幕像素（Shift 是 10）换成舞台单位，再走 `movePicture`
+- **裁切框**：`role="application"`、`tabIndex=0`、无障碍名 裁切框。方向键在框自己（`event.target === event.currentTarget`）上移动裁切框：`arrowDelta(key, shift, orientedPicture(view).width, 舞台渲染宽度)`
+  把 1 屏幕像素（Shift 是 10）换成正像原图像素，再走 `moveFrame`
   的夹紧；焦点留在框上。`ctrl` / `meta` / `alt` 组合与 `defaultPrevented` 不走。
 - **手柄**：八枚都是真
   `<button type="button">`，无障碍名就是上文的八个名字，箭头键在自己的
@@ -293,23 +304,18 @@
   `resizeFrame`，同样 1 或 10 屏幕像素，固定比例下仍锁比例、仍夹在 `frameBounds`
   内；事件 `stopPropagation`，焦点留在这枚按钮上。它们的可点击区域靠
   `.touch-target` 扩到 44px，类挂在自己身上，不挂外层 `span`。
-- **全页缩放键**：`window` 上的 `keydown` 在已有图片时接管 `+` / `=`（放大）与
-  `-` / `_` / `−`（缩小）；目标在 `input` / `textarea` / `select` /
-  `contentEditable` 里时不抢，带 `ctrl` / `meta` / `alt`
-  或已被处理时也不抢。焦点在宽度输入或质量滑块里时按键属于控件。
-- **滚轮**：舞台元素上的 `wheel` 是非 passive 监听；只有 `ctrlKey` 或 `metaKey`
-  才 `preventDefault` 并缩放，`deltaY < 0` 放大、`> 0` 缩小、`0`
-  不动。普通滚轮不拦，页面照常滚动。
-- **指针与捏合**：指针事件挂在 `cropper-stage-view`（舞台本体带
+- **没有缩放键与滚轮监听**：`window` 上没有 `+` / `-` 缩放键；舞台元素上没有
+  `wheel`
+  监听，普通滚轮与 Ctrl/⌘ + 滚轮都不拦、页面照常滚动。舞台也没有捏合跟踪。
+- **指针**：指针事件挂在 `cropper-stage-view`（舞台本体带
   `touch-none select-none`）。鼠标只认左键；每次 `pointerdown` 做
-  `setPointerCapture`，握着的指针超过两枚时不再开始手势。两个指针同时在舞台上就进入捏合：以两者起始距离为基准（最小 1）、起始中点为锚点
-  `zoomTo`，并把中点位移交给
-  `movePicture`。单个指针若按在手柄上就是改框，按在框内就是移动图片，框外什么都不开始。`pointerup`
-  / `pointercancel` 收起相应手势。手柄的 `touch-action`
+  `setPointerCapture`，握着的指针超过一枚时不再开始手势（第二枚落下会取消手势，不做捏合或缩放）。单个指针若按在手柄上就是改框（手柄优先），按在框内就是移动裁切框，按在框外什么都不开始、也不移动图片。`pointermove`
+  用起始视图加上按 `orientedPicture.width ÷ 舞台渲染宽度` 换算的屏幕位移，走
+  `moveFrame` / `resizeFrame`；`pointerup` / `pointercancel`
+  收起相应手势。手柄的 `touch-action`
   是 none，舞台也是 none：手指在图上不会滚页面。
-- **Tab 顺序**（门禁逐项走过）：移除 → 裁切框 → 八枚手柄 → 缩小 → 放大 → 常用比例里选中项（组内一个停点，方向键换）→ 四枚旋转 / 翻转 → 三分线 → 圆形头像 → 导出宽度 → 导出格式里选中项（同样一个停点）→ 重置裁切 → 隐藏输入框（无障碍名 选择图片文件）→ 导出裁切图片。`output`
-  的缩放读数不是可聚焦控件，但有 `aria-label="缩放比例"` 与
-  `aria-live="polite"`。
+- **Tab 顺序**（门禁逐项走过）：移除 → 裁切框 → 八枚手柄 → 常用比例里选中项（组内一个停点，方向键换）→ 四枚旋转 / 翻转 → 三分线 → 圆形头像 → 导出宽度 → 导出格式里选中项（同样一个停点）→
+  JPEG/WebP 时显示的 质量 → 重置裁切 → 隐藏输入框（无障碍名 选择图片文件）→ 导出裁切图片。没有缩放读数或缩放控件在 Tab 顺序里。
 
 ## 文案
 
@@ -317,16 +323,16 @@
 的由各自单测盯住；手柄名在 `crop-stage/crop-stage.tsx`，隐藏输入框的
 `aria-label` 在 `ImageCropper.tsx`。数字是数据（比如示例里的 320 × 200 或 142
 KB），句子结构固定；访客可见文案不用长破折号、短破折号或中点（`hints.test.ts`
-明确检查这一点）。
+明确检查这一点）。自 #391 起只删掉缩放相关的 缩小 / 放大 / 缩放比例 与百分比读数，其余访客原文不变，也没有新增访客文案。
 
 - 入口与文件：选择图片；拖入图片，或粘贴剪贴板里的图片。；选择图片文件；换一张；移除；正在读取…；一次只能裁一张，已取第一张。
-- 区域与控件名：常用比例；旋转与翻转；三分线；圆形头像；导出；导出格式；质量；裁切框；缩放比例；缩小；放大；重置裁切；导出裁切图片；正在导出…；下载。
+- 区域与控件名：常用比例；旋转与翻转；三分线；圆形头像；导出；导出格式；质量；裁切框；重置裁切；导出裁切图片；正在导出…；下载。
 - 比例：自由；1:1 头像；3:4 小红书；4:3 横图；16:9 封面；9:16 竖屏；2:3 海报；5:7 证件。
 - 方向：向左旋转 90°；向右旋转 90°；水平翻转；垂直翻转。
 - 手柄：左上角手柄；上边手柄；右上角手柄；右边手柄；右下角手柄；下边手柄；左下角手柄；左边手柄。
 - 宽度：导出宽度（像素）；留空用裁切框的原尺寸。；宽度要在 1 到 8192 之间。；导出图的边长不能超过 8192 像素。；导出图不能超过 4000 万像素。
 - 状态与结果：先选择图片。；导出失败，请再试一次。；原图 {width} ×
-  {height}；裁切框 {width} × {height} 像素；{percent}%；已生成 {name}，{width} ×
+  {height}；裁切框 {width} × {height} 像素；已生成 {name}，{width} ×
   {height} 像素，{kilobytes} KB。。
 - 拒绝与上限：这个文件不是图片，换一个再试。；这个格式的图片暂时不支持，请换成 JPEG、PNG 或 WebP 的图片。；这张图片已经损坏，读不出来，换一张再试。；这张图是动图，只能裁静态图。；这个文件有 {megabytes}
   MB，上限是 20 MB。；这张图有 {width} ×
@@ -339,15 +345,15 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
   `PAGES`）：两个页面条目覆盖 image-cropper 的两种状态。`image-cropper` 的
   `fileInput` 是隐藏的
   `input[type=file]`，先把共享 fixture 交给它，再用页面自己的 导出格式 单选切到 JPEG，好让载入态的
-  `controls`
-  按名包含：换一张、移除、八枚手柄、缩小、放大、八条比例、四枚方向、PNG / JPEG /
+  `controls` 按名包含：换一张、移除、八枚手柄、八条比例、四枚方向、PNG / JPEG /
   WebP、重置裁切、导出裁切图片、**质量**（原生 range 带同名
   `aria-label`，`LABEL`
   读得到），加上外壳控件。导出宽度输入、三分线、圆形头像只由 `<label for>`
   命名，`LABEL` 读不到，所以仍放在
   `carriers`：`#cropper-export-width`、`#cropper-thirds-grid`、`#cropper-circle-avatar`（每个都必须带
   `.touch-target`）；`outgoing: ["body"]` 和 `resultRow: true`
-  在两个条目上都保留。`image-cropper-empty` 没有 `fileInput`，在空态按名量
+  在两个条目上都保留；载入态条目还打开 `cropperGeometry: true` 与
+  `cropperWorkbench: true`。`image-cropper-empty` 没有 `fileInput`，在空态按名量
   **选择图片** 与外壳控件，同样扫整页无出站层并让 `resultRow` 读结果行。
 - **Claim
   `pinned-result-row`**（#383）：在 image-cropper 的两个条目、所有宽度与两套配色上跑。`PINNED_RESULT_ROW`
@@ -366,16 +372,31 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
   的四条发丝线两条竖向、两条横向，中心落在 1/3 与 2/3（±2px）且长度铺满框（±2px）。证伪：1440×900 给
   `[data-slot="cropper-ratios"] [role="radiogroup"]` 注入
   `grid-template-columns: 1fr`，比例网格变一列，只有比例那一行变红，其余四行保持绿。
+- **Claim `cropper-workbench`**（#395）：只在带图载入的 `image-cropper`
+  条目、1280×900 与 1440×900 两个宽档跑。`CROPPER_WORKBENCH`
+  读舞台视图、图片原始宽高、设置区与五个分组（常用比例、旋转与翻转、三分线、圆形头像、导出）的盒子与计算样式、页面横向溢出，以及页面上的缩小 / 放大控件与缩放读数计数。阈值：舞台宽在 1280 至少
+  **604px**（容 ±1px）、在 1440 严格大于 604px；舞台计算 `max-height` 为 `none`
+  且高度按图片原始宽高比（±2px）；设置区是
+  `grid`、两列等宽（列宽差 ≤1px）、五组都有非零盒子且不是 `display: none` /
+  `visibility: hidden`
+  / 透明度 0、都在设置区盒内，常用比例与旋转与翻转各占满两列，三分线与圆形头像共享左列，导出在右列；页面没有 缩小 / 放大 控件与
+  `[data-slot="cropper-zoom-readout"]`；`documentElement`
+  横向溢出 ≤0。证伪是六条注入：1280 把舞台压到
+  `max-width: 500px`、1440 把舞台锁回 `max-width: 604px`、1440 把舞台
+  `max-height: 400px`、1440 把设置区
+  `grid-template-columns: 1fr`、1440 把圆形头像 `display: none`、1280 把工作台
+  `width: 1200px`；缺舞台、图片、设置区或任一分组时它报红而不是沉默（细节见
+  `apps/web/docs/design/instruments.md`）。
 - **指纹**（`apps/web/scripts/ui-fingerprint.mjs`）：`fileInput`
   给共享 fixture 后，`anchors` 声明载入态：`tool-page` 与外壳锚点，再加上
-  `cropper-file-row`、`cropper-message`、`cropper-workbench`、`cropper-stage-column`、`cropper-stage`、`cropper-stage-view`、`cropper-picture`、`cropper-frame-mask`、`cropper-frame`、`cropper-frame-outline`、`cropper-grid`、`cropper-zoom-readout`、`cropper-crop-readout`、`cropper-settings`、`cropper-ratios`、`cropper-orientation`、`cropper-thirds`、`cropper-circle`、`cropper-export`、`cropper-export-controls`、`cropper-result`。空态只有
-  `cropper-empty`，由 `emptyAnchors`
+  `cropper-file-row`、`cropper-message`、`cropper-workbench`、`cropper-stage-column`、`cropper-stage`、`cropper-stage-view`、`cropper-picture`、`cropper-frame-mask`、`cropper-frame`、`cropper-frame-outline`、`cropper-grid`、`cropper-crop-readout`、`cropper-settings`、`cropper-ratios`、`cropper-orientation`、`cropper-thirds`、`cropper-circle`、`cropper-export`、`cropper-export-controls`、`cropper-result`（#395 去掉已不存在的
+  `cropper-zoom-readout`）。空态只有 `cropper-empty`，由 `emptyAnchors`
   在放文件之前单独读（页面级读一次）；它不放进
   `anchors`，否则每个文件后的视图都会把它读成缺锚点。`cropper-grid`
   在默认三分线开着时存在，指纹拍的正是这个默认状态。
 - **其它门禁**：`apps/web/e2e/image-cropper.spec.ts` 断言 `qa-checklist.md`
-  里的 ▣ 项（路由、目录卡、sitemap、导入、拒绝、方向、框、比例、重置、导出、结果与键盘），包括等宽宽度的等价拼写不失效与移除取消进行中的读取；等宽格式项、比例两列、圆框半径、手柄在方框边、三分线位置的**绘制几何**只在
-  `cropper-geometry`
+  里的 ▣ 项（路由、目录卡、sitemap、导入、拒绝、固定图片上的移动框与手柄、无缩放行为、方向与比例、重置、导出、结果与键盘），包括等价宽度拼写不失效与移除取消进行中的读取；等宽格式项、比例两列、圆框半径、手柄在方框边、三分线位置的**绘制几何**只在
+  `cropper-geometry` 量具里断言，宽屏工作台的几何只在 `cropper-workbench`
   量具里断言，门禁不再直接读这些计算样式或盒子。`apps/web/e2e/no-outbound-requests.spec.ts`
   另跑一次本页的导入与导出，断言零跨源请求、零 console 噪音与零未捕获错误；`apps/web/e2e/accessibility.spec.ts`
   在 `/tools/image-cropper`
@@ -384,8 +405,10 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
   读本页的路径、标题、描述和分类。阈值与数量的变动以站点文档和量具为准，本文不重复它们的阈值。
 - **单测**：`core/__tests__/`
   覆盖所有纯层：嗅探、准入顺序与两道限制、解码尺寸复查、APNG
-  / 动画 WebP、八值方向与 EXIF 读法、取景算术（盖住、缩放夹紧、移动、手柄、固定比例、重塑、重置）、键盘步长、导出尺寸与守卫、圆与底色、格式表与质量映射、命名、失效比较、每句访客原文；`__tests__/meta.test.ts`
-  盯身份与封面。复审补的单测盯住：方向抬高缩放后的平滑缩小、宽度等价拼写的失效比较、BMP 头字段校验、比例 / 格式共用的方向键回绕、`core/import-generation.ts`
+  / 动画 WebP、八值方向与 EXIF 读法、取景算术（移动与夹紧、带与不带比例锁的手柄、八状态方向映射与 1:1
+  / 180°
+  / 翻转的精确区域、固定非正方形比例 90°/270° 围绕变换后重定框、连续四分之一转携带未重定框（半转与任意固定框精确还原）、比例重塑、重置、`cropOf`）、键盘步长与方向键选择回绕、新图默认值、导出尺寸与守卫、圆与底色、格式表与质量映射、命名、失效比较、每句访客原文；`__tests__/meta.test.ts`
+  盯身份与封面。复审补的单测盯住：宽度等价拼写的失效比较、BMP 头字段校验、比例 / 格式共用的方向键回绕、`core/import-generation.ts`
   的代次取消。
 
 ## 已知风险
@@ -404,19 +427,20 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
 - **头部不是承诺**：像素数在准入时按头部算一次（JPEG SOF、PNG
   IHDR、WebP 首个 chunk），解码后按位图再查一次；两次都查过不代表浏览器不会在更大的图上先耗尽内存。
 - **EXIF 只用于摆正**：来源 EXIF、GPS 与其它元数据不写回；导出是一次重编码，只有 canvas 编码器自己的输出。
-- **缩放与重采样的观感**由 `drawImage`
+- **重采样的观感**由 `drawImage`
   的平滑算法决定，没有任何滤镜或锐化；画质是手工项。
 
 ## 不在范围内
 
-- 撤销 / 重做、更多比例、背景填充、更多参考线、处理历史、批量裁切；更多输入格式（AVIF、BMP、GIF、HEIC）；任意角度旋转或拉直；滤镜与修图；动画裁切；保留源元数据；文件名字段；账号、云存储或持久化；新依赖、WASM 编解码器、Worker 池；没有这些平台 canvas
+- 撤销 / 重做、缩放入口或缩放状态、平移图片、框外拖画新框、更多比例、背景填充、更多参考线、处理历史、批量裁切；更多输入格式（AVIF、BMP、GIF、HEIC）；任意角度旋转或拉直；滤镜与修图；动画裁切；保留源元数据；文件名字段；账号、云存储或持久化；新依赖、WASM 编解码器、Worker 池；没有这些平台 canvas
   API 的旧浏览器；参考站的营销、导航与登录。
 
 ## 指向
 
-- 设计树：`docs/agents/design-notes.md` 的 `Image cropper`
-  一节（2026-12-17；规格 #370，票 #371–#384）。一节记已定与已否的分支和原因，它是记录，不是绑定规则；约束以本文件与站点文档为准。
-- 规格与票：issue #370；本 Tool 的票是 #371–#384。
+- 设计树：`docs/agents/design-notes.md` 的
+  `Image cropper`（2026-12-17；规格 #370，票 #371–#384）与
+  `Image cropper — fixed picture and a wider workbench`（2026-12-18；规格 #390，票 #391–#396）两节；后者取代前者的固定框与缩放分支。设计树记已定与已否的分支和原因，它是记录，不是绑定规则；约束以本文件与站点文档为准。
+- 规格与票：issue #370（#371–#384）与 revision #390（#391–#396）。
 - 浏览器门禁：`apps/web/e2e/image-cropper.spec.ts` 与同目录的
   `image-cropper-page.ts`；无出站用例在
   `apps/web/e2e/no-outbound-requests.spec.ts`；axe 路由在

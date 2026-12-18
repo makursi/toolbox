@@ -34,10 +34,6 @@ import {
   widthHint,
   widthLabel,
   widthRange,
-  zoomInLabel,
-  zoomOutLabel,
-  zoomReadout,
-  zoomReadoutLabel,
 } from "../hints";
 import { fileTooLargeSentence, imageTooManyPixelsSentence } from "../limits";
 import {
@@ -55,8 +51,6 @@ describe("the Image cropper's visitor copy", () => {
     expect(downloadLabel).toBe("下载");
     expect(needPicture).toBe("先选择图片。");
     expect(exportFailed).toBe("导出失败，请再试一次。");
-    expect(zoomOutLabel).toBe("缩小");
-    expect(zoomInLabel).toBe("放大");
     expect(formatHeading).toBe("导出格式");
     expect(exportHeading).toBe("导出");
     expect(ratioHeading).toBe("常用比例");
@@ -101,15 +95,12 @@ describe("the Image cropper's visitor copy", () => {
     );
   });
 
-  it("reads the crop frame's source-pixel size and the zoom percentage", () => {
+  it("reads the crop frame's source-pixel size", () => {
     expect(cropReadout(1628, 1053)).toBe("裁切框 1628 × 1053 像素");
-    expect(zoomReadout(100)).toBe("100%");
-    expect(zoomReadout(125)).toBe("125%");
   });
 
-  it("names the focusable crop frame and the zoom percentage readout", () => {
+  it("names the focusable crop frame", () => {
     expect(cropFrameLabel).toBe("裁切框");
-    expect(zoomReadoutLabel).toBe("缩放比例");
   });
 
   it("rounds the byte count to the nearest KB and never says 0 KB", () => {
@@ -141,11 +132,7 @@ describe("the Image cropper's visitor copy", () => {
       exportPixelLimit,
       originalSize(2284, 1280),
       generatedLine("photo-裁切.png", 1628, 1053, 142 * 1024),
-      zoomOutLabel,
-      zoomInLabel,
-      zoomReadoutLabel,
       cropFrameLabel,
-      zoomReadout(100),
       cropReadout(1628, 1053),
       orientationHeading,
       rotateLeftLabel,

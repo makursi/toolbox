@@ -4,9 +4,9 @@ const ARROW_SCREEN_PIXELS = 1;
 const SHIFT_ARROW_SCREEN_PIXELS = 10;
 
 /**
- * The stage-unit delta an arrow key asks for when the picture is drawn at
- * `stageWidth`: one screen pixel, or ten with Shift. Null for any other key or
- * a stage that is not laid out.
+ * The oriented-picture-pixel delta an arrow key asks for when `pictureWidth`
+ * pixels span a stage `stageWidth` wide: one screen pixel, or ten with Shift.
+ * Null for any other key or a stage that is not laid out.
  */
 export function arrowDelta(
   key: string,

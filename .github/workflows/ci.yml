@@ -17,7 +17,7 @@ jobs:
   check:
     name: format, docs, lint, types, test, build, e2e, hit areas
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 

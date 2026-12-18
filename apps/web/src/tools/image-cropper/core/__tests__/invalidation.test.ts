@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { applyRatio, initialView, orientView, zoomIn, type CropView } from "../crop-view";
+import {
+  applyRatio,
+  initialView,
+  moveFrame,
+  orientView,
+  resizeFrame,
+  type CropView,
+} from "../crop-view";
 import { DEFAULT_FORMAT, DEFAULT_QUALITY } from "../formats";
 import { sameOutput, type OutputState } from "../invalidation";
 
@@ -26,12 +33,7 @@ function viewWith(overrides: Partial<CropView>): CropView {
 describe("sameOutput", () => {
   it("holds when a fresh snapshot carries the same values", () => {
     expect(sameOutput(state(), state())).toBe(true);
-    expect(
-      sameOutput(
-        state(),
-        state({ view: viewWith({ frame: { ...view.frame }, offset: { ...view.offset } }) }),
-      ),
-    ).toBe(true);
+    expect(sameOutput(state(), state({ view: viewWith({ frame: { ...view.frame } }) }))).toBe(true);
   });
 
   it("treats reselecting the current ratio as a no-op", () => {
@@ -45,8 +47,6 @@ describe("sameOutput", () => {
       ["the crop frame", { view: viewWith({ frame: { ...view.frame, width: 160 } }) }],
       ["the ratio", { view: applyRatio(view, "1:1") }],
       ["the orientation", { view: orientView(view, "rotate-right") }],
-      ["the zoom", { view: zoomIn(view) }],
-      ["the offset", { view: viewWith({ offset: { x: 1, y: 0 } }) }],
       ["the circle switch", { circle: true }],
       ["the format", { format: "jpeg" }],
       ["the width", { width: "160" }],
@@ -59,11 +59,17 @@ describe("sameOutput", () => {
     }
   });
 
-  it("treats a changed view picture box and scale as output changes", () => {
+  it("treats a changed view picture box as an output change", () => {
     expect(
       sameOutput(state(), state({ view: viewWith({ picture: { width: 640, height: 400 } }) })),
     ).toBe(false);
-    expect(sameOutput(state(), state({ view: viewWith({ scale: 2 }) }))).toBe(false);
+  });
+
+  it("sees a moved frame with the same size as a change", () => {
+    const smaller = resizeFrame(view, "se", { x: -120, y: -80 });
+    const moved = moveFrame(smaller, { x: 20, y: 10 });
+
+    expect(sameOutput(state({ view: smaller }), state({ view: moved }))).toBe(false);
   });
 
   it("holds a pictureless page equal to another pictureless page", () => {

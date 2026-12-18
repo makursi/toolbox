@@ -10,6 +10,9 @@ import {
   clearRichTextDocument,
   CONVERT_MENU_NATURAL,
   CONVERT_MENU_ROWS,
+  CROPPER_SETTINGS_GROUPS,
+  CROPPER_STAGE_MIN_WIDTH,
+  CROPPER_WORKBENCH,
   DROPZONE,
   FORMAT_CARD_COUNT,
   FORMAT_ROW,
@@ -59,6 +62,7 @@ import {
   SHELL_SIDEBAR_WIDTH,
   SHELL_CONTENT_PADDING,
   TOOL_COLUMN_WIDTH,
+  TOOL_WIDE_FROM,
   SLASH_MENU_CAP,
   SLASH_MENU_VIEWPORT_GUARD,
   SPAN_RESOLUTION,
@@ -261,7 +265,7 @@ export const CLAIMS = [
   {
     name: "reading-measure",
     about:
-      "the canvas's text is set in a measure no wider than the declared 720px, inside the site's 960px column",
+      "the canvas's text is set in a measure no wider than the declared 720px, in a card centred in the main area's column",
     falsification: { injection: true },
     per: "page",
 
@@ -279,13 +283,12 @@ export const CLAIMS = [
       const { card, column, editable, layout } = reading;
 
       const declared = 720;
-      const columnDeclared = 960;
       const textInside = editable.width <= declared + 1;
       const cardInside = card.width <= declared + 1;
 
       const contentBox = Math.abs(editable.width - card.contentWidth) <= 1;
 
-      const columnWell = Math.abs(column.width - Math.min(columnDeclared, layout)) <= 1;
+      const columnWell = Math.abs(column.width - layout) <= 1;
       const inside =
         card.left >= column.contentLeft - 1 &&
         card.left + card.width <= column.contentLeft + column.contentWidth + 1;
@@ -297,7 +300,9 @@ export const CLAIMS = [
         textInside ? null : `the text measure is past the declared ${declared}px`,
         cardInside ? null : `the card is past the declared ${declared}px`,
         contentBox ? null : "the editable area is not the card's content box",
-        columnWell ? null : `the column is not min(${columnDeclared}, ${layout})`,
+        columnWell
+          ? null
+          : `the column is ${column.width}px instead of the main area's ${layout}px`,
         inside ? null : "the card is outside the column's content box",
         centred ? null : "the card is not centred in the column",
       ].filter((problem) => problem !== null);
@@ -305,7 +310,7 @@ export const CLAIMS = [
       return [
         {
           ok,
-          line: `  ${ok ? "PASS" : "FAIL"}  the canvas's text is set in ${editable.width}px of a ${card.width}px card inside the column's ${column.contentWidth}px content box — card inset ${card.insetLeft}+${card.insetRight}, hairline ${card.hairlineLeft}+${card.hairlineRight}; the declared measure is ${declared} and the column ${columnDeclared} with px-4${
+          line: `  ${ok ? "PASS" : "FAIL"}  the canvas's text is set in ${editable.width}px of a ${card.width}px card inside the column's ${column.contentWidth}px content box — card inset ${card.insetLeft}+${card.insetRight}, hairline ${card.hairlineLeft}+${card.hairlineRight}; the declared measure is ${declared} in a ${column.width}px column within the ${layout}px main area with px-4${
             ok ? "" : ` — ${problems.join("; ")}`
           }`,
         },
@@ -964,6 +969,121 @@ export const CLAIMS = [
     },
   },
   {
+    name: "cropper-workbench",
+    about:
+      "the Image cropper's wide workbench keeps the stage at least 604px at 1280px, grows it at 1440px without a height cap, and lays all five settings groups in a two-column grid with no zoom row, zoom readout or horizontal overflow",
+    falsification: { injection: true },
+    per: "page",
+
+    only: (ctx) => ctx.page.cropperWorkbench === true && ctx.shape.width >= TOOL_WIDE_FROM,
+    read: (ctx) => ctx.read("cropperWorkbench", CROPPER_WORKBENCH),
+    judge: (reading, ctx) => {
+      if (reading.missing !== undefined) {
+        return [
+          {
+            ok: false,
+            line: `  FAIL  the wide workbench has no ${reading.missing} to read — the page never drew the surface this claim is about`,
+          },
+        ];
+      }
+      const { groups, overflow, picture, settings, stageView, zoomControls, zoomReadout } = reading;
+      const results = [];
+      const width = ctx.shape.width;
+      const floor = CROPPER_STAGE_MIN_WIDTH;
+      const stageOk =
+        width === TOOL_WIDE_FROM ? stageView.width >= floor - 1 : stageView.width > floor + 1;
+      results.push({
+        ok: stageOk,
+        line: `  ${stageOk ? "PASS" : "FAIL"}  the stage is ${stageView.width}px wide at ${width}px — it has to be at least ${floor}px at 1280 and wider than ${floor}px at 1440`,
+      });
+
+      const expectedHeight =
+        picture.naturalWidth > 0
+          ? (stageView.width * picture.naturalHeight) / picture.naturalWidth
+          : Number.NaN;
+      const aspect = Math.abs(stageView.height - expectedHeight);
+      const heightOk =
+        picture.naturalWidth > 0 &&
+        picture.naturalHeight > 0 &&
+        stageView.maxHeight === "none" &&
+        Number.isFinite(expectedHeight) &&
+        aspect <= 2;
+      results.push({
+        ok: heightOk,
+        line: `  ${heightOk ? "PASS" : "FAIL"}  the stage has no height cap — ${stageView.width}×${stageView.height} against the ${picture.naturalWidth}×${picture.naturalHeight} picture expects height ${expectedHeight.toFixed(2)} (±2px), computed max-height ${stageView.maxHeight}`,
+      });
+
+      const groupProblems = [];
+      for (const { key, label } of CROPPER_SETTINGS_GROUPS) {
+        const box = groups[key];
+        if (box.width <= 0 || box.height <= 0) {
+          groupProblems.push(`${label} has no box (${box.width}×${box.height})`);
+        }
+        if (box.display === "none" || box.visibility === "hidden" || box.opacity === 0) {
+          groupProblems.push(`${label} is not visible`);
+        }
+        if (
+          box.left < settings.left - 1 ||
+          box.right > settings.right + 1 ||
+          box.top < settings.top - 1 ||
+          box.bottom > settings.bottom + 1
+        ) {
+          groupProblems.push(`${label} leaves the settings box`);
+        }
+      }
+      const columnWidths = settings.columnWidths.map((track) => Number.parseFloat(track));
+      const equalColumns =
+        columnWidths.length === 2 && Math.abs(columnWidths[0] - columnWidths[1]) <= 1;
+      if (settings.display !== "grid" || settings.columns !== 2 || !equalColumns) {
+        groupProblems.push(
+          `the settings area is ${settings.display} with ${settings.columns} column(s) [${settings.columnWidths.join(", ")}]`,
+        );
+      }
+      const [spanFirst, spanSecond, leftFirst, leftSecond, rightColumn] = CROPPER_SETTINGS_GROUPS;
+      if (
+        groups[spanFirst.key].width < settings.width - 1 ||
+        groups[spanSecond.key].width < settings.width - 1
+      ) {
+        groupProblems.push(
+          `${spanFirst.label} or ${spanSecond.label} does not span both settings columns`,
+        );
+      }
+      if (Math.abs(groups[leftFirst.key].left - groups[leftSecond.key].left) > 1) {
+        groupProblems.push(
+          `${leftFirst.label} and ${leftSecond.label} do not share the left column`,
+        );
+      }
+      if (groups[rightColumn.key].left <= groups[leftFirst.key].right - 1) {
+        groupProblems.push(`${rightColumn.label} is not in the right column`);
+      }
+      const groupsOk = groupProblems.length === 0;
+      const groupLine = CROPPER_SETTINGS_GROUPS.map(({ key, label }) => {
+        const box = groups[key];
+        return box.width >= settings.width - 1
+          ? `${label} ${box.width}px`
+          : `${label} ${box.left}..${box.right}`;
+      }).join(", ");
+      results.push({
+        ok: groupsOk,
+        line: `  ${groupsOk ? "PASS" : "FAIL"}  the settings area is a ${settings.display} with ${settings.columns} column(s) [${settings.columnWidths.join(", ")}] and all five groups visible inside its ${settings.width}px box — ${groupLine}${groupsOk ? "" : ` — ${groupProblems.join("; ")}`}`,
+      });
+
+      const zoomOk = zoomControls === 0 && zoomReadout === 0;
+      results.push({
+        ok: zoomOk,
+        line: `  ${zoomOk ? "PASS" : "FAIL"}  the workbench has no zoom row or readout — ${zoomControls} zoom control(s), ${zoomReadout} zoom readout(s)`,
+      });
+
+      const overflowOk = overflow <= 0;
+      results.push({
+        ok: overflowOk,
+        line: `  ${overflowOk ? "PASS" : "FAIL"}  the page has no horizontal overflow — ${overflow}px`,
+      });
+
+      return results;
+    },
+  },
+  {
     name: "selection-toolbar-clearance",
     about:
       "the toolbar that follows a selection sits outside the selected words, below the pinned row, and inside the viewport",
@@ -1477,7 +1597,8 @@ export const CLAIMS = [
   },
   {
     name: "desktop-shell",
-    about: "the desktop shell's geometry at 768px and up",
+    about:
+      "the desktop shell's geometry at 768px and up, with Tool pages filling the main area from 1280px up and the 404 keeping its 960px column",
     falsification: { injection: true },
     per: "page",
 
@@ -1816,15 +1937,20 @@ export const CLAIMS = [
 
           const { heading, root } = column;
           const contentLeft = state.main.left + SHELL_CONTENT_PADDING;
+          const wideTool = ctx.page.name !== "not-found" && ctx.shape.width >= TOOL_WIDE_FROM;
           if (Math.abs(root.left - state.main.left) > 1) {
             columnProblems.push(
-              `the ${label} 960px content column starts at ${Math.round(root.left)}, not the main area's left edge at ${Math.round(state.main.left)}`,
+              `the ${label} content column starts at ${Math.round(root.left)}, not the main area's left edge at ${Math.round(state.main.left)}`,
             );
           }
-          const expectedWidth = Math.min(TOOL_COLUMN_WIDTH, state.main.width);
+          const expectedWidth = wideTool
+            ? state.main.width
+            : Math.min(TOOL_COLUMN_WIDTH, state.main.width);
           if (Math.abs(root.width - expectedWidth) > 1) {
             columnProblems.push(
-              `the ${label} content column is ${root.width}px wide instead of min(${TOOL_COLUMN_WIDTH}, ${Math.round(state.main.width)}) = ${Math.round(expectedWidth)}px`,
+              wideTool
+                ? `the ${label} content column is ${root.width}px wide instead of filling the main area's ${Math.round(state.main.width)}px`
+                : `the ${label} content column is ${root.width}px wide instead of min(${TOOL_COLUMN_WIDTH}, ${Math.round(state.main.width)}) = ${Math.round(expectedWidth)}px`,
             );
           }
           if (Math.abs(root.contentLeft - contentLeft) > 1) {
@@ -1846,11 +1972,15 @@ export const CLAIMS = [
 
         const columnOk = columnProblems.length === 0;
         const what = ctx.page.name === "not-found" ? "the 404" : "the Tool page";
+        const rule =
+          ctx.page.name === "not-found"
+            ? `keeps its ${TOOL_COLUMN_WIDTH}px content column`
+            : `fills the main area from ${TOOL_WIDE_FROM}px up and keeps min(${TOOL_COLUMN_WIDTH}, main width) below`;
         const summary =
           columnReadings.length === 0 ? "no content column to read" : columnReadings.join("; ");
         lines.push({
           ok: columnOk,
-          line: `  ${columnOk ? "PASS" : "FAIL"}  ${what} keeps its ${TOOL_COLUMN_WIDTH}px content column at the main area's left content edge in both sidebar states — ${summary}${columnOk ? "" : ` — ${columnProblems.join("; ")}`}`,
+          line: `  ${columnOk ? "PASS" : "FAIL"}  ${what} ${rule} at the main area's left content edge in both sidebar states — ${summary}${columnOk ? "" : ` — ${columnProblems.join("; ")}`}`,
         });
       }
 
@@ -2178,6 +2308,60 @@ export const FALSIFY = [
     value: "1fr",
   },
   {
+    case: { height: 900, width: 1280 },
+    claim: "cropper-workbench",
+    note: "the stage's 604px floor at 1280 (#395): an unlayered max-width: 500px on the stage view shrinks it below the floor while its height keeps the picture's aspect and the settings, zoom and overflow lines stay green — only the stage-width line goes red",
+    page: "image-cropper",
+    property: "max-width",
+    selector: '[data-slot="cropper-stage-view"]',
+    value: "500px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "cropper-workbench",
+    note: "the stage's growth at 1440 (#395): restoring the old 604px cap on the stage view holds it at 604px instead of growing wider than the floor, so only the stage-width line goes red while its height still follows the picture's aspect",
+    page: "image-cropper",
+    property: "max-width",
+    selector: '[data-slot="cropper-stage-view"]',
+    value: "604px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "cropper-workbench",
+    note: "the stage's missing height cap (#395): max-height: 400px on the stage view cuts its drawn height below the picture's aspect at 1440 while its width, the settings grid, zoom absence and overflow stay green — only the height line goes red",
+    page: "image-cropper",
+    property: "max-height",
+    selector: '[data-slot="cropper-stage-view"]',
+    value: "400px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "cropper-workbench",
+    note: "the settings area's equal two-column grid (#395): grid-template-columns: 1fr leaves the span-2 wrappers creating an implicit second track, so the columns become 86px and 218px instead of the equal 152px tracks, and the two-column settings line goes red while the stage, height, zoom and overflow lines stay green",
+    page: "image-cropper",
+    property: "grid-template-columns",
+    selector: '[data-slot="cropper-settings"]',
+    value: "1fr",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "cropper-workbench",
+    note: "all five settings groups visible (#395): display: none on 圆形头像 leaves that group with no box inside the settings area, so the five-groups line goes red while the two-column grid, stage, height, zoom and overflow lines stay green",
+    page: "image-cropper",
+    property: "display",
+    selector: '[data-slot="cropper-circle"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "cropper-workbench",
+    note: "the page's horizontal overflow at 1280 (#395): forcing the workbench to 1200px wider than its content box makes the document scroll sideways while the stage, height, settings and zoom lines stay green — only the overflow line goes red",
+    page: "image-cropper",
+    property: "width",
+    selector: '[data-slot="cropper-workbench"]',
+    value: "1200px",
+  },
+  {
     case: { height: 900, width: 390 },
     claim: "hit-areas",
     note: "the menu rows behind the page's own surfaces, which exist only while a surface is open — and this reading opens them, so an unlayered rule lands on the rows while they are there. Each row is 44px tall and its overlay is 44px, and the rows sit against each other with no hairline between them: at 40px the row above a neighbour loses its lower reach to that neighbour's overlay and measures 35 instead of 43, while the rows with room stay at 43 — the walk is what moved, not the box. The file menu's four rows are the entry's subject since #238 row 3, and the 表格 control's seven rows are the same injection's second subject since #250 (the `table` hook reaches the in-table state and opens the menu itself). Both of those menus are the registry's since #261 and #262, whose content carries its own slot, so the selector names both slots — an injection that only knew the popover's would land on nothing and report the rows as guarded when nothing was touching them",
@@ -2236,7 +2420,7 @@ export const FALSIFY = [
   {
     case: { height: 900, width: 1280 },
     claim: "reading-measure",
-    note: "the canvas card's 720px ceiling: at 1280 the column's content box is 928px, so a 900px card still fits and the text measure grows to 858 — the declared number is the half this reads",
+    note: "the canvas card's 720px ceiling: at 1280 the column now fills the main area and its content box is wider than 900px, so a 900px card still fits and stays centred while the text measure grows to 858 — the declared number is the half this reads",
     page: "rich-text-editor",
     property: "max-width",
     selector: '[data-slot="rich-text-canvas"]',
@@ -2245,11 +2429,20 @@ export const FALSIFY = [
   {
     case: { height: 900, width: 1280 },
     claim: "reading-measure",
-    note: "the column's own 960px: a 700px shell still fits the card and keeps it centred, so the only thing that moves is the column itself — the half a canvas-only injection cannot prove",
+    note: "the column's fill of the main area: a 700px shell at 1280 still fits the shrunken 720px card and keeps it centred, so the only thing that moves is the column itself — the half a canvas-only injection cannot prove",
     page: "rich-text-editor",
     property: "max-width",
     selector: '[data-slot="tool-page"]',
     value: "700px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "reading-measure",
+    note: "the column's fill at the widest case (#395): restoring the old 960px cap on the Tool page wrapper leaves the column 960px inside the wider main area while the 720px card still fits and stays centred, so only the column-width clause goes red",
+    page: "rich-text-editor",
+    property: "max-width",
+    selector: '[data-slot="tool-page"]',
+    value: "960px",
   },
   {
     case: { height: 900, width: 1280 },
@@ -2488,22 +2681,22 @@ export const FALSIFY = [
     value: "960px",
   },
   {
-    case: { height: 900, width: 1440 },
+    case: { height: 900, width: 1280 },
     claim: "desktop-shell",
-    note: "the Tool page column's left alignment: margin-inline: auto restores the old centred 960px column inside the 1175px main area at 1440, moving the wrapper, its content edge and its h1 107.5px right while the width stays 960px — only the Tool page column line goes red, and the shell lines stay green",
+    note: "the Tool page's wide fill at its first breakpoint (#395): restoring the old 960px cap on the wrapper at 1280 holds it short of the main area's right edge while its left content edge and h1 stay aligned, so only the Tool page column line goes red and the shell lines stay green",
     page: "tool",
-    property: "margin-inline",
+    property: "max-width",
     selector: '[data-slot="tool-page"]',
-    value: "auto",
+    value: "960px",
   },
   {
     case: { height: 900, width: 1440 },
     claim: "desktop-shell",
-    note: "the Tool page column's 960px width: removing the cap stretches the wrapper across the 1175px main area at 1440 while its left content edge and h1 stay aligned, so only the Tool page column line's width clause goes red and the shell lines stay green",
+    note: "the Tool page's wide fill at 1440 (#395): restoring the old 960px cap on the wrapper leaves the main area wider than 960px, so the wrapper no longer reaches its right edge while its left content edge and h1 stay aligned — only the Tool page column line goes red and the shell lines stay green",
     page: "image-to-pdf",
     property: "max-width",
     selector: '[data-slot="tool-page"]',
-    value: "none",
+    value: "960px",
   },
   {
     case: { height: 900, width: 1440 },
@@ -2526,11 +2719,20 @@ export const FALSIFY = [
   {
     case: { height: 900, width: 1440 },
     claim: "desktop-shell",
-    note: 'the collapsed Tool column: the centring rule is scoped to data-sidebar="collapsed", so the expanded reading stays green while the collapsed 960px column is centred in the 1361px collapsed main area (left offset 200.5px) instead of starting at the main area\'s moved left content edge — the collapsed half of the Tool column line goes red on its own',
+    note: 'the Tool page fill in the collapsed sidebar state (#395): the 960px cap scoped to data-sidebar="collapsed" leaves the expanded reading green while the collapsed wrapper stops short of the widened main area\'s right edge — only the collapsed Tool page column line goes red on its own',
     page: "tool",
-    property: "margin-inline",
+    property: "max-width",
     selector: '[data-sidebar="collapsed"] [data-slot="tool-page"]',
-    value: "auto",
+    value: "960px",
+  },
+  {
+    case: { height: 900, width: 1024 },
+    claim: "desktop-shell",
+    note: 'the Tool page\'s 960px cap below 1280 (#395): the collapsed main area at 1024 is barely wider than 960px, so unscoped width changes are too small to escape the ±1px tolerance or are held by the cap; an unlayered min-width: 1000px scoped to data-sidebar="collapsed" forces only the collapsed wrapper past the still-applied 960px cap — the expanded reading stays green and the collapsed Tool page column line goes red on its own',
+    page: "tool",
+    property: "min-width",
+    selector: '[data-sidebar="collapsed"] [data-slot="tool-page"]',
+    value: "1000px",
   },
   {
     case: { height: 900, width: 1440 },

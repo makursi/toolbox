@@ -23,26 +23,26 @@ besides this spec.
       `先选择图片。`; there is exactly one `input[type=file]`, with no `accept`
       and no `multiple`.
 - [ ] **▣** One JPEG through 选择图片 shows its file name and `原图 320 × 200`,
-      the frame and the picture, the readout `裁切框 320 × 200 像素` and `100%`;
-      the frame has the picture's shape and the picture fills
-      it. 导出裁切图片 downloads `photo-裁切.png`; its PNG header says 320 ×
-      200, its decoded quadrants are the fixture's red, green, blue and yellow,
-      the result line starts `已生成 photo-裁切.png，320 × 200 像素，`
-      and 下载 is an `<a download>` over a blob URL that downloads the same
-      bytes again when pressed.
+      the frame and the picture, the readout `裁切框 320 × 200 像素`; the frame
+      has the picture's shape and the picture fills it. There is no zoom
+      readout, no 缩小 or 放大 button. 导出裁切图片 downloads `photo-裁切.png`;
+      its PNG header says 320 × 200, its decoded quadrants are the fixture's
+      red, green, blue and yellow, the result line starts
+      `已生成 photo-裁切.png，320 × 200 像素，` and 下载 is an `<a download>`
+      over a blob URL that downloads the same bytes again when pressed.
 - [ ] **▣** A dropped JPEG loads, 换一张 replaces it, 移除 returns to the empty
       state with 先选择图片。 and a disabled export, and a JPEG renamed to
       `.png` and declared `image/png` still loads from its bytes by paste.
 - [ ] **▣** With a read held open the message line shows `正在读取…`, and it is
       gone once the picture is visible.
 - [ ] **▣** An accepted replacement starts clean after every edit: 自由, the new
-      picture whole in the frame, `100%`, the four orientation quadrants
-      upright, 圆形头像 off, PNG checked, the width field empty with the new
-      width as its placeholder, 质量 back at 90, no result link and no `已生成`.
-      The same holds for a dropped and a pasted replacement.
-- [ ] **▣** A refused replacement leaves the snapshot identical — crop, zoom,
-      ratio, circle, format, width, quality, frame, picture box and the result —
-      and leaves the displayed quadrants as they were; 移除 then starts the next
+      picture whole in the frame, upright orientation, 圆形头像 off, PNG
+      checked, the width field empty with the new width as its
+      placeholder, 质量 back at 90, no zoom readout, and no result link or
+      `已生成`. The same holds for a dropped and a pasted replacement.
+- [ ] **▣** A refused replacement leaves the snapshot identical — crop, ratio,
+      circle, format, width, quality, frame, picture box and the result — and
+      leaves the displayed quadrants as they were; 移除 then starts the next
       picture from the clean defaults.
 - [ ] **▣** Several pasted or dropped files take the first and show
       “一次只能裁一张，已取第一张。”; when the first is refused only its refusal
@@ -68,7 +68,7 @@ besides this spec.
       with an upright frame, the rotated quadrants in the preview, and an
       exported PNG of 200 × 320 with the same upright quadrants.
 
-### Framing
+### Framing and the fixed picture
 
 - [ ] **▣** 常用比例 is one single-select radiogroup of eight radios in the
       order 自由, 1:1 头像, 3:4 小红书, 4:3 横图, 16:9 封面, 9:16 竖屏,
@@ -82,49 +82,67 @@ besides this spec.
       owns, the picture still covers the frame and the readout agrees with the
       frame's new size in source pixels.
 - [ ] **▣** Shrinking keeps the picture covering the frame and the exported PNG
-      equals the readout; growing a handle past the picture clamps back to the
-      whole picture; 放大 raises the zoom and shrinks the crop's readout;
-      dragging the frame moves the picture by the pointer delta, stops at its
-      edge and drags back without a jump; `=` zooms in and `-` zooms out, and
-      zooming out returns to `100%` and the whole picture.
-- [ ] **▣** A plain wheel over the stage scrolls the page and leaves the zoom at
-      100%; Ctrl + wheel over the stage cancels the scroll, raises the zoom and
-      reduces the crop.
+      header equals the readout; growing a handle past the picture clamps back
+      to the whole picture; dragging inside the frame moves it by the pointer
+      delta over the fixed picture, stops at the picture's edge and drags back
+      without a jump; a drag that starts on the picture outside the frame
+      changes neither the frame nor the picture, and the readout agrees with the
+      moved frame's size.
+- [ ] **▣** A plain wheel over the stage scrolls the page and leaves the crop
+      and picture untouched; Ctrl + wheel and Meta + wheel over the stage are
+      not canceled; `=`, `-`, Shift + `=` / `-` and the numpad add / subtract
+      keys leave the picture and frame alone. There are no 缩小 / 放大 buttons,
+      no `[data-slot="cropper-zoom-readout"]`, no visible 缩放比例, and the crop
+      readout stays under the stage.
 - [ ] **▣** On a touch-enabled 390 × 844 context a pinch dispatched inside the
-      stage raises the zoom and the exported PNG matches the zoomed crop's
-      readout.
-- [ ] **▣** 向右旋转 90° and 向左旋转 90° rotate the preview and exported
-      quadrants, change the readout (320 × 200 becomes 200 × 125), keep the
-      frame in place with the picture covering it and show `100%`; four right
-      turns restore the direction and the export, 重置裁切 then 向左旋转 90°
-      turns the other way.
-- [ ] **▣** 水平翻转 and 垂直翻转 mirror the preview and export, leave the frame
-      and the picture's size alone, and two of either restore the direction.
-- [ ] **▣** With a smaller frame, each of the four orientation actions keeps the
-      frame and the content that was under its centre (the red quadrant) under
-      it; a quarter turn raises the picture only as far as covering needs and a
-      flip needs no zoom.
+      stage does not zoom, move or resize the frame, or scale or pan the
+      picture; the crop readout stays 150 × 200, the export is unchanged, and no
+      zoom controls or readout exist.
+- [ ] **▣** 向右旋转 90° and 向左旋转 90° reflow the stage to the turned
+      picture's shape, turn the preview and exported quadrants, swap the readout
+      (320 × 200 becomes 200 × 320 for the whole-picture frame) and show the
+      exported PNG at 200 × 320; four right turns restore the upright direction,
+      stage and export, and 重置裁切 then 向左旋转 90° turns the other way.
+- [ ] **▣** 水平翻转 and 垂直翻转 mirror the preview and exported pixels, leave
+      the frame and the picture's box alone, and two of either restore the
+      direction.
+- [ ] **▣** A free-ratio frame turns with the picture and the stage reflows: a
+      smaller 320 × 200 frame swaps its width and height, the frame turns inside
+      the turned picture, the same selected content is exported rotated, arrow
+      keys move the turned frame one screen pixel with the picture fixed, and a
+      drag on the turned stage moves it by the screen delta.
+- [ ] **▣** A 1:1 frame keeps the same selected region through a quarter turn, a
+      half turn, 重置裁切 and both flips: the readout stays 200 × 200, the frame
+      stays inside the turned picture and the exported quadrants follow the
+      orientation.
+- [ ] **▣** On a 16:9 frame, 向右旋转 90° keeps 16:9 checked and refits the
+      frame around its transformed centre to 200 × 113 inside the 200 × 320
+      turned picture; the export is 200 × 113 with the turned quadrants; a
+      second 向右旋转 90° restores the exact 320 × 180 readout and export with
+      the half-turned quadrants; 重置裁切 returns 320 × 180, and 向左旋转 90°
+      also gives 200 × 113 with the other turn's quadrants.
 - [ ] **▣** 三分线 is a switch, on by default; it draws two vertical and two
       horizontal hairlines at the thirds spanning the frame (the Instrument's
       `cropper-geometry` Claim), turning it off removes them, and exported
       pixels at the thirds equal the source's with the grid on and with it off.
-- [ ] **▣** 重置裁切 clears rotation, flips, zoom and the frame back to the
-      largest centred 3:4 frame of the whole picture, keeps 3:4, the width
-      `640`, JPEG, 质量 `50` and the grid switch's value, and the next export is
-      a 640 × 853 JPEG with the upright quadrants.
+- [ ] **▣** 重置裁切 clears rotation, flips and the frame back to the largest
+      centred 3:4 frame of the whole picture, keeps 3:4, the width `640`,
+      JPEG, 质量 `50` and the grid switch's off value, and the next export is a
+      640 × 853 JPEG with the upright quadrants.
 - [ ] **▣** Tab from 移除 reaches the `role="application"` named 裁切框; its
-      arrow keys move the picture one screen pixel, or ten with Shift, leave the
-      frame where it is, keep the picture covering it and keep the focus on the
-      frame.
+      arrow keys move the frame one screen pixel, or ten with Shift, keep the
+      frame's size, leave the picture fixed, keep the frame inside the picture
+      and keep the focus on the frame.
 - [ ] **▣** Each of the eight named handle buttons takes arrow keys on its own
       side or corner for one screen pixel, or ten with Shift, and keeps the
       focus; 重置裁切 returns every handle's frame to the whole picture.
 - [ ] **▣** The keyboard alone walks the named controls in their DOM order — the
-      frame, all eight handles, 缩小, 放大, 常用比例, the four orientation
+      frame, all eight handles, 常用比例, the four orientation
       buttons, 三分线, 圆形头像, 导出宽度, 导出格式, 重置裁切, the file input
-      and 导出裁切图片 — with the zoom readout named 缩放比例; `+` and `-` work
-      outside a field, a handle's Shift + arrow resizes the frame, and Enter on
-      the export produces the PNG the readout names.
+      and 导出裁切图片 — with no zoom controls or zoom readout in the order; a
+      handle's Shift + arrow resizes the frame, Shift + ArrowRight moves the
+      frame ten screen pixels, and Enter on the export produces the PNG the
+      readout names.
 - [ ] **▣** With a fixed 16:9 frame, handle arrow keys keep 16:9, a side handle
       keeps the perpendicular centre, a corner anchors its opposite corner, and
       growing stops at the picture's bounds.
@@ -180,8 +198,8 @@ besides this spec.
 ### Result, run and failure
 
 - [ ] **▣** Reselecting the current ratio or format, and switching 三分线, leave
-      the result line and 下载 in place. A frame resize, a zoom, a ratio, a
-      rotation, a flip, the circle switch either way, a format, a width, a
+      the result line and 下载 in place. A frame resize, a frame move, a ratio,
+      a rotation, a flip, the circle switch either way, a format, a width, a
       quality and a new picture each remove the link and the generated sentence,
       and re-arm 导出裁切图片 with its label.
 - [ ] **▣** Width spellings that plan the same export — empty versus the crop's
@@ -214,10 +232,10 @@ items above:
 - The hit-area instrument (`apps/web/scripts/touch-targets.mjs`) measures the
   loaded page and the empty page at seven viewport sizes in both schemes, and at
   the three narrow sizes on a second, touch pass. Its `image-cropper` entry
-  names 换一张, 移除, the eight handles, 缩小, 放大, the eight ratios, the four
-  orientation buttons, PNG, JPEG, WebP, 重置裁切, 导出裁切图片, 质量 and the
-  shell's controls after switching to JPEG
-  through 导出格式; 导出宽度, 三分线 and 圆形头像 are declared carriers
+  names 换一张, 移除, the eight handles, the eight ratios, the four orientation
+  buttons, PNG, JPEG, WebP, 重置裁切, 导出裁切图片, 质量 and the shell's
+  controls after switching to JPEG through 导出格式 (缩小 / 放大 are gone with
+  #395); 导出宽度, 三分线 and 圆形头像 are declared carriers
   (`#cropper-export-width`, `#cropper-thirds-grid`, `#cropper-circle-avatar`),
   every one with `.touch-target`. Its `image-cropper-empty` entry has no file
   input and names 选择图片 (empty state only) with the shell's controls. The
@@ -234,45 +252,59 @@ items above:
   circular outline and mask radii, the eight handles on the square bounds, and
   the four grid hairlines at the thirds spanning the frame, restoring the
   switch; `--falsify` injects `grid-template-columns: 1fr` on the ratio group at
-  1440 × 900.
+  1440 × 900. Its `cropper-workbench` Claim runs on the loaded page at 1280 ×
+  900 and 1440 × 900: the stage is at least 604 px at 1280 and wider than 604 px
+  at 1440, has no `max-height` cap and follows the picture's aspect ratio; the
+  settings area is an equal two-column grid with all five groups visible inside
+  it (常用比例 and 旋转与翻转 span both columns, 三分线 and 圆形头像 share the
+  left lower column, 导出 is on the right); there are no zoom controls or zoom
+  readout and no horizontal overflow. Its six `--falsify` injections set the
+  stage's `max-width` to 500 px at 1280 and to 604 px at 1440,
+  `max-height: 400px` at 1440, the settings grid to `grid-template-columns: 1fr`
+  at 1440, 圆形头像 to `display: none` at 1440, and the workbench to
+  `width: 1200px` at 1280.
 - `pnpm test` runs the `core/__tests__/` suite (sniffing, admission and both
-  limits, animation, all eight orientation states and the EXIF reader, framing,
-  smooth zoom past the cap after rotation, keyboard delta and arrow-choice wrap,
-  import-generation cancellation, export size and guards, circle, formats,
-  naming, invalidation with equivalent export plans, BMP header validation and
-  the visitor sentences) and `__tests__/meta.test.ts`.
+  limits, animation, all eight orientation states and the EXIF reader, frame
+  moving and clamping, handle resizing with and without a ratio lock, frame
+  mapping through every orientation action, the exact region for 1:1 / 180° /
+  flips, the fixed non-square 90°/270° refit, the pre-refit frame carried
+  through consecutive quarter turns, ratio reshape, reset, `cropOf`, keyboard
+  delta and arrow-choice wrap, fresh-import defaults, import-generation
+  cancellation, export size and guards, circle, formats, naming, invalidation
+  with equivalent export plans, BMP header validation and the visitor sentences)
+  and `__tests__/meta.test.ts`.
 
 The fingerprint (`apps/web/scripts/ui-fingerprint.mjs`) is a local instrument,
 not a CI step. It declares the loaded workbench's anchors — file row, message,
 workbench, stage column, stage, stage view, picture, frame mask, frame, frame
-outline, grid, zoom readout, crop readout, settings, ratios, orientation,
-thirds, circle, export, export controls, result — plus `tool-page` and the
-shell; `emptyAnchors` reads `cropper-empty` once at 1280 × 900 light before the
-file is set.
+outline, grid, crop readout, settings, ratios, orientation, thirds, circle,
+export, export controls, result — plus `tool-page` and the shell; the old zoom
+readout anchor is gone (#395). `emptyAnchors` reads `cropper-empty` once at 1280
+× 900 light before the file is set.
 
 ## A person must still check
 
 - [ ] **A real screen reader.** The gate reads accessible names and roles with
       locators, not announcements. Listen to the page: the crop frame is a named
-      application (裁切框) whose arrow keys move the picture; each of the eight
-      handle buttons, the zoom buttons, the ratios, the orientation buttons,
-      both switches, the width field, the format
-      radios, 重置裁切 and 导出裁切图片 are announced with their names and
-      states; 缩放比例 is read as the zoom changes; the message line politely
+      application (裁切框) whose arrow keys move the frame; each of the eight
+      handle buttons, the ratios, the orientation buttons, both switches, the
+      width field, the format radios, 重置裁切 and 导出裁切图片 are announced
+      with their names and states; the removed zoom controls and zoom readout
+      are absent from the accessibility tree; the message line politely
       reads 正在读取…, every refusal and the many-files notice; the result row
       politely reads `已生成 …` and `导出失败，请再试一次。` when either
       appears; and the disabled reason and invalid width are read with the
       export button and the field. A person judges whether the frame's
       application role and its two-mode arrow keys work in their screen reader's
       browse mode, and whether the live regions repeat or interrupt.
-- [ ] **A real touch-device pinch.** The gate's pinch is CDP-dispatched touch
-      input on a 390 × 844 Chromium context, not the platform's gesture
-      arbitration. On a real phone, two fingers inside the stage must zoom about
-      their midpoint without the page scrolling or zooming; one finger on the
-      picture moves it, one on a handle resizes the frame, the 44 px targets
-      land under a real finger, and scrolling outside the stage still scrolls
-      the page. Try it on iOS Safari and Android Chrome, and with the page at
-      rest and while the sticky result row is in view.
+- [ ] **A real touch device.** The gate's pinch is CDP-dispatched touch input on
+      a 390 × 844 Chromium context, not the platform's gesture arbitration. On a
+      real phone, two fingers must not zoom or move the frame or picture; one
+      finger dragged inside the crop frame moves it, one on a handle resizes the
+      frame, one outside the frame does nothing, the 44 px targets land under a
+      real finger, and scrolling outside the stage still scrolls the page. Try
+      it on iOS Safari and Android Chrome, with the page at rest and while the
+      sticky result row is in view.
 - [ ] **The visual quality of resampling.** The gate asserts dimensions,
       quadrants and transparency, not that a photograph looks right. Inspect a
       real photo cropped and exported at its own pixels, at a small width, and
@@ -310,16 +342,22 @@ file is set.
       alpha survives in PNG and WebP and becomes pure white in JPEG, the
       downloaded file opens in an image viewer, and the canvas stays within each
       browser's own limits. CI runs Chromium only.
-- [ ] **Both colour schemes and the breakpoints.** At 1280px and up the stage
-      (about 604px of the 928px inner width) and the 300px rail sit side by side
-      in the order 常用比例 → 旋转与翻转 → 三分线 → 圆形头像 → 导出; below
-      1280px it is one column with the stage first. Check the mask's dimming,
-      the hairline frame, the thirds lines on busy and plain photos, the round
-      avatar's outline and handles, the focus ring, the file row's truncation,
-      the message line, and that the pinned result row keeps its two rows and
-      its download on screen at every width, including the empty state, in both
-      schemes. The instruments print the measurements; whether it reads well is
-      a person's.
+- [ ] **Both colour schemes and the breakpoints.** At 1280px and up the shared
+      Tool page fills the main area and the Image cropper workbench has the
+      stage on the left using the remaining width (at least 604px at 1280px,
+      growing at 1440px with no height cap) and a 320px two-column settings grid
+      on the right: 常用比例 and 旋转与翻转 span both
+      columns, 三分线 and 圆形头像 share the lower left, 导出 is lower right,
+      and all five groups are visible; below 1280px it is one column with the
+      stage first, and below 768px the mobile layout is unchanged apart from the
+      removed zoom row and the interaction model. Check a tall picture grows the
+      page without a stage height cap and the pinned result row stays on screen;
+      check the mask's dimming, the hairline frame, the thirds lines on busy and
+      plain photos, the round avatar's outline and handles, the focus ring, the
+      file row's truncation, the message line, and that the pinned result row
+      keeps its two rows and its download on screen at every width, including
+      the empty state, in both schemes. The instruments print the measurements;
+      whether it reads well is a person's.
 - [ ] **A long run and failure by hand.** Use a large photo so 正在导出… is
       visible long enough to read; change the ratio or width during the run and
       confirm no download lands and the button returns enabled; use a real
@@ -332,8 +370,10 @@ file is set.
       the Application panel holds no localStorage, sessionStorage or IndexedDB
       record; a reload returns the empty page with no picture and no result. The
       no-outbound spec asserts requests on the wire, not storage.
-- [ ] **A real mouse and trackpad.** Drag the picture and every handle, drag
-      past the picture's edge and back, Ctrl + wheel or a trackpad pinch over
-      the stage, a plain two-finger scroll over it, and `+` / `-` with the
-      cursor outside a field; the page scrolls when it should, the crop does not
-      jump and no pointer capture is left behind.
+- [ ] **A real mouse and trackpad.** Drag inside the frame to move it over the
+      fixed picture, drag outside the frame and confirm nothing changes, drag
+      every handle and past the picture's edge and back, then use a plain wheel
+      and a two-finger scroll over the stage: the page scrolls when it should,
+      Ctrl + wheel or a trackpad pinch does not zoom, `+` / `-` do nothing, the
+      picture stays fixed, the crop does not jump and no pointer capture is left
+      behind.

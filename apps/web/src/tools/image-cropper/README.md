@@ -1,11 +1,13 @@
 # Image cropper
 
-Crops one picture in the browser. A picture is chosen, dropped or pasted; it
-moves and zooms beneath one fixed crop frame, and the frame's shape
-follows 自由 or one of seven fixed ratios. The visitor can rotate and flip the
-picture, show a thirds grid, switch on a circular avatar, and export PNG, JPEG
-or WebP at the crop's own pixels or at a width they type. Everything happens in
-the tab: nothing is uploaded, nothing is stored, and a refresh starts empty.
+Crops one picture in the browser. A picture is chosen, dropped or pasted; it is
+shown fitted in the stage, and the visitor moves and resizes one crop frame over
+it. The frame's shape follows 自由 or one of seven fixed ratios; rotating or
+flipping moves the picture and frame together, except that a non-square fixed
+ratio wins on a 90°/270° turn. The visitor can show a thirds grid, switch on a
+circular avatar, and export PNG, JPEG or WebP at the crop's own pixels or at a
+width they type. There is no zoom. Everything happens in the tab: nothing is
+uploaded, nothing is stored, and a refresh starts empty.
 
 The input is JPEG, PNG or WebP, decided by the file's first bytes and never by
 its name or declared type; the file input has no `accept` attribute. AVIF, BMP,
@@ -18,16 +20,18 @@ and the browser's decode applies it before the displayed size, the frame and the
 export are computed.
 
 A run re-encodes the picture through the browser's own canvas encoder. The
-preview and the export read the same crop view, so the crop rectangle, the
-orientation and the zoom cannot disagree. PNG and WebP keep transparency; JPEG
-and every circle export without alpha flatten transparent pixels to pure white.
-The export file is named `原文件名-裁切.<ext>`, and after it is produced the
-pinned result row keeps the name, pixel size and byte count with a 下载 link.
-Any change that would change the output takes that result away.
+preview and the export read the same crop view, so the crop rectangle and the
+orientation cannot disagree. PNG and WebP keep transparency; JPEG and every
+circle export without alpha flatten transparent pixels to pure white. The export
+file is named `原文件名-裁切.<ext>`, and after it is produced the pinned result
+row keeps the name, pixel size and byte count with a 下载 link. Any change that
+would change the output takes that result away.
 
 The settled and rejected branches behind these decisions are the `Image cropper`
-tree in `docs/agents/design-notes.md` (2026-12-17); its output is spec #370. The
-Tool's own rules are in [`rules.md`](./rules.md); the manual checklist is in
+tree in `docs/agents/design-notes.md` (2026-12-17; its output is spec #370) and
+its revision `Image cropper — fixed picture and a wider workbench` (2026-12-18;
+spec #390), which supersedes the earlier tree's fixed-frame and zoom branches.
+The Tool's own rules are in [`rules.md`](./rules.md); the manual checklist is in
 [`qa-checklist.md`](./qa-checklist.md).
 
 ## Layout
@@ -46,7 +50,7 @@ core/                   pure, browser-free logic; the part `pnpm test` covers
   admission.ts          one file's verdict, and the pixel re-check of the decoded bitmap
   bytes.ts              ascii and startsWith byte helpers
   circle.ts             the inscribed circle and its backdrop per format
-  crop-view.ts          the framing model: initial view, zoom, move, handles, orientation, reset, cropOf
+  crop-view.ts          the framing model: initial view, move, handles, orientation, reset, cropOf
   export-size.ts        the output size and the width, side and pixel guards
   formats.ts            the export format table, the quality range, alpha and the flatten rule
   frame.ts              the Size and CropFrame types and the initial frame
@@ -64,7 +68,7 @@ core/                   pure, browser-free logic; the part `pnpm test` covers
   sniff.ts              the first 96 bytes: JPEG, PNG, WebP, the refused images, or nothing
   __tests__/            one *.test.ts per module above
 
-  crop-stage/crop-stage.tsx                     the stage, its frame and eight handles, drag, pinch, wheel, zoom row
+  crop-stage/crop-stage.tsx                     the stage, its frame and eight handles, drag and keyboard
   ratio-row/ratio-row.tsx                       the 常用比例 ToggleGroup
   orientation-controls/orientation-controls.tsx the four rotation and flip buttons
   thirds-grid/thirds-grid.tsx                   the 三分线 Switch
@@ -95,6 +99,14 @@ apps/web/public/tools/image-cropper/cover.jpg   1440x1080 JPEG (quality 88), 4:3
                                                 the owner's 1920x1080 source was centre-cropped once
                                                 and no source copy is kept
 ```
+
+Below 1280px the workbench is one column with the stage first and capped at
+604px. From 1280px (`xl`) the stage column takes the remaining width without a
+height cap — at least 604px at 1280px and wider from 1440px up — and the
+settings area is a 320px two-column grid: 常用比例 and 旋转与翻转 span both
+columns, 三分线 and 圆形头像 share the left lower column, and 导出 takes the
+right. All five groups stay visible; the crop readout stays under the stage and
+the always-rendered result row stays pinned to the viewport bottom.
 
 A hook that knows nothing about this Tool goes to `src/hooks/` instead, and UI
 that no route owns goes to `src/components/`. The threshold is ownership, not
@@ -137,65 +149,68 @@ how many places use it — the place that counts consumers is `packages/*`.
    A refused replacement leaves the current picture, its view, its export
    choices and any produced result exactly as they were; only the sentence
    shows. An accepted picture is a fresh import: 自由, the whole picture in the
-   frame, orientation 1, scale 1, offset 0, 圆形头像 off, PNG, the width field
-   empty and 质量 90. The 三分线 switch is not reset, because it is a guide and
-   not part of the output. 移除 returns to the empty state with the same
-   defaults, and the switch still keeps its value. Every import and
-   every 移除 advances a generation token (`core/import-generation.ts`): a
-   queued read that settles after a newer import or after 移除 is ignored,
-   and 移除 clears the reading state immediately.
+   frame, orientation 1, 圆形头像 off, PNG, the width field empty and 质量 90.
+   The 三分线 switch is not reset, because it is a guide and not part of the
+   output. 移除 returns to the empty state with the same defaults, and the
+   switch still keeps its value. Every import and every 移除 advances a
+   generation token (`core/import-generation.ts`): a queued read that settles
+   after a newer import or after 移除 is ignored, and 移除 clears the reading
+   state immediately.
 
-3. **Put the picture under the frame.** A `CropView` holds the upright picture's
-   size, an orientation from the eight quarter-turn and flip states, the crop
-   frame, the ratio, the picture's scale and its top-left offset. The stage is
-   the upright picture's box at 100%: its aspect ratio is the picture's and a
-   stage unit is one upright source pixel at that scale. At a fresh view the
-   picture fills the stage, the frame is the whole picture and the readout says
-   100%. The scale's floor is the scale at which the picture exactly covers the
-   frame, so the picture can never leave a band inside the frame; the readout is
-   `scale / cover scale`, which is why 100% means exactly
-   covering. 缩小 and 放大, `+`/`=` and `-`, Ctrl/⌘ + wheel over the stage and a
-   two-finger pinch all multiply that zoom; the wheel without a modifier scrolls
-   the page. The zoom is anchored on the frame's centre, or on the midpoint of a
-   pinch, and the offset is clamped so the picture still covers the frame. The
-   scale's upper bound is
-   `max(min(8, picture width, picture height), current scale)` stage units per
-   source pixel, so a crop never falls below one source pixel on either side; a
-   rotation that raises the scale past the cap still zooms out smoothly and
-   zooming in at that ceiling is a no-op.
+3. **Put the picture in the stage and the frame on top of it.** A `CropView`
+   holds the upright picture's size, an orientation from the eight quarter-turn
+   and flip states, the crop frame in oriented picture pixels, and the ratio. It
+   also carries the unrefitted frame through consecutive quarter-turns of a
+   fixed non-square ratio. It holds no scale or offset. The stage draws the
+   picture fitted to the stage width at the current orientation's aspect ratio:
+   its box is `orientedPicture(view).width / height`, and a stage unit is one
+   oriented picture pixel at that display size. At a fresh view the picture
+   fills the stage and the frame is the whole picture. The picture itself cannot
+   be dragged or panned, and the stage has no wheel or pinch listener: a plain
+   wheel scrolls the page, and a second pointer cancels the gesture instead of
+   zooming.
 
-   Dragging inside the frame moves the picture under it; dragging outside the
-   frame does nothing. The eight handles resize the frame from their own side or
-   corner: in 自由 the two sides move independently, and in a fixed ratio the
-   opposite edge or corner stays anchored while the other follows the ratio. The
-   frame is clamped to `frameBounds` (the part of the stage the displayed
-   picture also covers) and no side may be smaller than one source pixel. The
-   readout under the stage is the crop's own pixels, rounded to whole pixels and
-   at least one; `cropOf` is the one function that turns the view into that
-   upright source rectangle.
+   Dragging inside the frame moves the whole frame by the pointer delta; a drag
+   that starts outside the frame does nothing and does not draw a new frame.
+   Handle drags have precedence at the frame edges. The eight handles resize the
+   frame from their own side or corner: in 自由 the two sides move
+   independently, and in a fixed ratio the opposite edge or corner stays
+   anchored while the other follows the ratio. The frame is clamped to
+   `frameBounds` (the whole oriented picture box) and no side may be smaller
+   than one source pixel. The readout under the stage is the crop's own pixels,
+   rounded to whole pixels and at least one; `cropOf` is the one function that
+   clips the frame to the oriented picture and returns that rectangle for the
+   readout and export.
 
 4. **Pick a ratio, turn, flip, reset.** The eight ratios are one single-select
    `ToggleGroup` in two columns: 自由, 1:1 头像, 3:4 小红书, 4:3 横图,
    16:9 封面, 9:16 竖屏, 2:3 海报, 5:7 证件. A fixed-ratio choice keeps the
    frame's centre and area: with width divided by height as the ratio, the new
    sides are √(area × ratio) and √(area ÷ ratio); when the new frame would leave
-   the visible picture it is scaled down to the largest frame of that shape that
-   fits, and it is slid back inside the bounds. 自由 releases the width/height
-   link without resizing. 重置裁切 returns orientation, zoom and offset to the
-   fresh view and puts the frame at the largest centred frame of the current
-   ratio that the whole picture holds; the ratio, 圆形头像, format, width,
-   quality and the 三分线 switch keep their values.
+   the oriented picture it is scaled down to the largest frame of that shape
+   that fits, and it is slid back inside the bounds. 自由 releases the
+   width/height link without resizing. 重置裁切 returns orientation to upright
+   and puts the frame at the largest centred frame of the current ratio that the
+   whole picture holds; the ratio, 圆形头像, format, width, quality and
+   the 三分线 switch keep their values. With zoom gone there is no scale or
+   offset for reset to clear.
 
    向右旋转 90°, 向左旋转 90°, 水平翻转 and 垂直翻转 compose in the eight-state
-   orientation group. A turn or flip is about the frame's centre: the source
-   content that was under the centre is mapped to the new orientation and put
-   back under the same centre, the frame rectangle stays where it was, and the
-   scale is raised only as far as covering the frame now needs. The frame's
-   readout changes when a quarter turn changes which source pixels it holds; the
-   zoom is still 100% when the raised picture exactly covers the frame again.
-   The preview draws its CSS matrix and the export draws its canvas transform
-   from the same `orientationTransform`, and both take their rectangle from
-   `cropOf`.
+   orientation group. A turn or flip transforms the picture and the crop frame
+   together, and the stage reflows to the new oriented picture's width and
+   height (a quarter turn swaps them). For 1:1, a 180° turn and both flips, the
+   transformed frame keeps the exact selected region. For a 90°/270° turn of a
+   non-square fixed ratio, the ratio lock wins: the mapped frame is refitted
+   around its transformed centre to the active fixed ratio inside the turned
+   picture, so the selected content changes while the ratio does not. The view
+   keeps the pre-refit frame across consecutive quarter-turns and maps it
+   cumulatively, so turning right twice — a 180° turn — restores the exact
+   region: a full-width 16:9 frame on a 320 × 200 picture returns to 320 × 180,
+   and four quarter turns restore the original frame. A flip, a real move or
+   resize, a ratio switch and reset drop the carried frame; a clamped move that
+   changes nothing and reselecting the same ratio keep it. The preview draws its
+   CSS matrix and the export draws its canvas transform from the same
+   `orientationTransform`, and both take their rectangle from `cropOf`.
 
 5. **Circle and the guide grid.** 圆形头像 saves the ratio in force, applies 1:1
    through the same centre-and-area reshape and disables the whole ratio row
@@ -250,21 +265,21 @@ how many places use it — the place that counts consumers is `packages/*`.
    without overlap.
 
 8. **The result cannot go stale.** `core/invalidation.ts` compares an output
-   snapshot: the picture by identity, the view's orientation, ratio, scale,
-   picture box, frame and offset, then the format, quality, circle and the
-   effective export plan (`cropOf(view)` with `exportPlan(crop, width)`). Width
-   strings that plan the same output — whitespace, leading zeros, empty versus a
-   width equal to the crop's own width — are the same output; a change to the
-   planned size or its availability is a change. Any real change — a frame
-   resize, a zoom or move, a ratio, a rotation or flip, the circle switch, the
-   format, the width or the quality, or a new picture — clears the link and the
-   generated sentence and re-arms the button. A no-op such as selecting the
-   ratio already selected, and the guide grid, are not output changes and leave
-   the result alone. A change made while an export is running makes that run set
-   no result and start no download when it finishes. A failed encode
-   shows 导出失败，请再试一次。 with no download, puts the encoder's or
-   browser's own error in the console only, and leaves the button ready to try
-   again. `useExport` holds one running export at a time.
+   snapshot: the picture by identity, the view's orientation, ratio, picture
+   size and frame, then the format, quality, circle and the effective export
+   plan (`cropOf(view)` with `exportPlan(crop, width)`). Width strings that plan
+   the same output — whitespace, leading zeros, empty versus a width equal to
+   the crop's own width — are the same output; a change to the planned size or
+   its availability is a change. Any real change — a frame move or resize, a
+   ratio, a rotation or flip, the circle switch, the format, the width or the
+   quality, or a new picture — clears the link and the generated sentence and
+   re-arms the button. A no-op such as selecting the ratio already selected, and
+   the guide grid, are not output changes and leave the result alone. A change
+   made while an export is running makes that run set no result and start no
+   download when it finishes. A failed encode shows 导出失败，请再试一次。 with
+   no download, puts the encoder's or browser's own error in the console only,
+   and leaves the button ready to try again. `useExport` holds one running
+   export at a time.
 
 ## What CI covers, and what is still yours
 
@@ -278,67 +293,86 @@ build and asserts the items marked **▣** in
 [`qa-checklist.md`](./qa-checklist.md): the page's title, Category card and
 sitemap; the empty state and the single unfiltered file input; choose, drop,
 paste, 换一张 and 移除; every refusal sentence, the size and pixel limits and
-both animations; the upright EXIF fixture; the eight handles, pointer drag,
-wheel and pinch zoom; the ratio reshape and the release to 自由; circle locking
-and the transparent or white circle export; the thirds grid and its absence from
-the export; rotation, flips and reset; every width refusal; PNG, JPEG and WebP
-output read back from the downloaded bytes; quality; the keyboard path; and the
+both animations; the upright EXIF fixture; the eight handles, frame drag on the
+fixed picture, clamping, outside drags doing nothing, the absence of the zoom
+row, zoom readout and shortcuts, plain-wheel scrolling and a no-op pinch; the
+ratio reshape and the release to 自由; circle locking and the transparent or
+white circle export; the thirds grid and its absence from the export; rotation
+and flips reflowing the stage and keeping the selected region (with the
+fixed-ratio 90°/270° refit and the half-turn restoration), reset; every width
+refusal; PNG, JPEG and WebP output read back from the downloaded bytes; quality;
+the keyboard path moving the frame and resizing through the handles; and the
 result row's content, invalidation, in-flight run and failure. Since #383
 `apps/web/e2e/cover-generator.spec.ts` shares the PNG header reader in
 `apps/web/e2e/png-header.ts`; the gate no longer asserts equal format-item
 widths, ratio columns, circle radii, handle bounds or grid hairline positions,
 because those drawn-geometry claims belong to the Instrument below. The gate
-adds the 移除-cancels-an-in-flight-read case and equivalent width spellings
-keeping the result. Since #383 `apps/web/e2e/no-outbound-requests.spec.ts` also
-runs this Tool's import and export and asserts no request leaves the origin and
-no console noise or page error appears; `apps/web/e2e/accessibility.spec.ts`
-runs axe on `/tools/image-cropper` in both colour schemes at 1280×900;
-`site-shell.spec.ts` and `categories.spec.ts` read the shared `TOOLS` fixture
-that names the route, title, description and Category.
+also covers the 移除-cancels-an-in-flight-read case and equivalent width
+spellings keeping the result. Since #383
+`apps/web/e2e/no-outbound-requests.spec.ts` also runs this Tool's import and
+export and asserts no request leaves the origin and no console noise or page
+error appears; `apps/web/e2e/accessibility.spec.ts` runs axe on
+`/tools/image-cropper` in both colour schemes at 1280×900; `site-shell.spec.ts`
+and `categories.spec.ts` read the shared `TOOLS` fixture that names the route,
+title, description and Category.
 
 The hit-area instrument declares two `PAGES` entries for the Tool. The loaded
 entry hands the shared fixture to `fileInput`, switches to JPEG
-through 导出格式 and declares by name 换一张, 移除, the eight
-handles, 缩小 and 放大, the eight ratios, the four orientation buttons, the
-three formats, 重置裁切, 导出裁切图片 and 质量 (whose native range carries a
-matching `aria-label`), plus the shell's controls. The empty entry has no file
-input and declares 选择图片 with the shell controls. The width input and
-the 三分线 and 圆形头像 switches are named only by a `<label for>`, so they
-remain carriers (`#cropper-export-width`, `#cropper-thirds-grid`,
-`#cropper-circle-avatar`); both entries scan `outgoing: ["body"]` and set
-`resultRow`. The page-level `pinned-result-row` Claim runs on both entries at
-every width: the loaded scrolling page must keep the row inside the viewport
-with its bottom on the viewport's bottom at the top and halfway readings, and
-the non-scrolling empty page must have the row bottom on the viewport's bottom.
-Its two `--falsify` entries make it `position: static` at 390×900 on the loaded
-page and `margin-top: 0` at 1440×900 on the empty page. The page-level
-`cropper-geometry` Claim switches 圆形头像 on, reads the ratio columns, equal
-format widths, circle radii and square frame, handles on the square bounds and
-grid hairlines at the thirds, then switches the circle off; its `--falsify`
-injection collapses the ratio grid to one column at 1440×900. The fingerprint is
-a local instrument, not a CI step: it declares the loaded workbench's anchors —
-the file row, message, workbench, stage and its picture, mask, frame, outline,
-grid and readouts, the settings rail and its sections, the export controls and
-the result row — plus the shell and `tool-page`, and reads the empty state's
+through 导出格式 and declares by name 换一张, 移除, the eight handles, the eight
+ratios, the four orientation buttons, the three
+formats, 重置裁切, 导出裁切图片 and 质量 (whose native range carries a matching
+`aria-label`), plus the shell's controls; it also enables `cropperGeometry` and
+`cropperWorkbench`. The empty entry has no file input and declares 选择图片 with
+the shell controls. The width input and the 三分线 and 圆形头像 switches are
+named only by a `<label for>`, so they remain carriers (`#cropper-export-width`,
+`#cropper-thirds-grid`, `#cropper-circle-avatar`); both entries scan
+`outgoing: ["body"]` and set `resultRow`. The page-level `pinned-result-row`
+Claim runs on both entries at every width: the loaded scrolling page must keep
+the row inside the viewport with its bottom on the viewport's bottom at the top
+and halfway readings, and the non-scrolling empty page must have the row bottom
+on the viewport's bottom. Its two `--falsify` entries make it `position: static`
+at 390×900 on the loaded page and `margin-top: 0` at 1440×900 on the empty page.
+The page-level `cropper-geometry` Claim switches 圆形头像 on, reads the ratio
+columns, equal format widths, circle radii and square frame, handles on the
+square bounds and grid hairlines at the thirds, then switches the circle off;
+its `--falsify` injection collapses the ratio grid to one column at 1440×900.
+The page-level `cropper-workbench` Claim runs on the loaded entry at 1280×900
+and 1440×900: the stage is at least 604px at 1280px and wider than 604px at
+1440px, with no height cap and the picture's aspect; the settings area is an
+equal two-column grid with all five groups visible
+(常用比例 and 旋转与翻转 spanning both, 三分线 and 圆形头像 sharing the left
+lower column, 导出 on the right); the page has no 缩小/放大 controls or zoom
+readout and no horizontal overflow. Its six `--falsify` injections cover the
+604px floor, the old 604px cap, a height cap, a one-column settings grid, a
+hidden 圆形头像 and a 1200px workbench. The fingerprint is a local instrument,
+not a CI step: it declares the loaded workbench's anchors — the file row,
+message, workbench, stage column, stage, stage view, picture, mask, frame,
+outline, grid, crop readout, settings area and its sections, export controls and
+result row — plus the shell and `tool-page`, and reads the empty state's
 `cropper-empty` through `emptyAnchors` before its file input is set.
 
 The unit tests in `core/__tests__/` hold the pure layer: sniffing, format
 recognition and MIME types; admission order, the two limits, the pixel re-check,
 APNG and animated WebP detection; all eight orientation maps and the EXIF
-reader; the framing arithmetic (cover, zoom clamps, move, handle resize, fixed
-ratio, reshape, reset), smooth zoom after a rotation raises the scale past the
-cap, the keyboard step and arrow-key choice wrap; the export size and its
-guards; BMP header validation; import-generation cancellation; the circle mask
-and backdrop; the format table and quality mapping; naming; invalidation
-including equivalent width plans; and the exact wording of every visitor
-sentence. What no machine here can confirm — a real screen reader, a real
-touch-device pinch, the visual quality of resampling, and the browsers' own
-decoders on real files — is the unmarked list in
+reader; the framing arithmetic (frame move and clamp over the oriented picture,
+handle resize with and without a ratio lock, mapping a frame through all eight
+orientation states and four actions, exact region for 1:1 / 180° / flips,
+non-square 90°/270° refit around its transformed centre, the carried pre-refit
+frame across consecutive quarter-turns (a half turn restores the exact region
+and four turns restore the original frame), ratio reshape, reset, cropOf), the
+keyboard step and arrow-key choice wrap, fresh-import defaults; the export size
+and its guards; BMP header validation; import-generation cancellation; the
+circle mask and backdrop; the format table and quality mapping; naming;
+invalidation including equivalent width plans; and the exact wording of every
+visitor sentence. What no machine here can confirm — a real screen reader, touch
+dragging on a real device, the visual quality of resampling, and the browsers'
+own decoders on real files — is the unmarked list in
 [`qa-checklist.md`](./qa-checklist.md). The instrument baselines and the
 recorded run evidence live outside this Tool:
 `apps/web/docs/design/instruments.md` and `apps/web/docs/design/log.md`.
 
-The design tree that produced this Tool, including the decisions this README
-records, is committed at `docs/agents/design-notes.md` under `Image cropper`
-(2026-12-17). The fingerprint baseline the instruments were compared against is
+The design trees behind this Tool, including the decisions this README records,
+are committed at `docs/agents/design-notes.md` under `Image cropper`
+(2026-12-17) and `Image cropper — fixed picture and a wider workbench`
+(2026-12-18). The fingerprint baseline the instruments were compared against is
 a local file, not a repository one.

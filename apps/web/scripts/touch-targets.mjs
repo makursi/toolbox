@@ -86,6 +86,10 @@ const SHELL_HEADER_HEIGHT = 61;
 
 const TOOL_COLUMN_WIDTH = 960;
 
+const TOOL_WIDE_FROM = 1280;
+
+const CROPPER_STAGE_MIN_WIDTH = 604;
+
 const CATEGORY_CARD_MIN = 480;
 
 const CATEGORY_CARD_MAX = 560;
@@ -194,8 +198,6 @@ const PAGES = [
       "下边手柄",
       "左下角手柄",
       "左边手柄",
-      "缩小",
-      "放大",
       "自由",
       "1:1 头像",
       "3:4 小红书",
@@ -218,6 +220,7 @@ const PAGES = [
     afterFile: switchCropperToJpegFormat,
     carriers: ["#cropper-export-width", "#cropper-thirds-grid", "#cropper-circle-avatar"],
     cropperGeometry: true,
+    cropperWorkbench: true,
     fileInput: "input[type=file]",
     name: "image-cropper",
     outgoing: ["body"],
@@ -798,6 +801,75 @@ const CROPPER_GEOMETRY = `(() => {
     maskRadii: radii(mask),
     handles,
     lines,
+  });
+})()`;
+
+const CROPPER_SETTINGS_GROUPS = [
+  { key: "ratios", selector: '[data-slot="cropper-ratios"]', label: "常用比例" },
+  { key: "orientation", selector: '[data-slot="cropper-orientation"]', label: "旋转与翻转" },
+  { key: "thirds", selector: '[data-slot="cropper-thirds"]', label: "三分线" },
+  { key: "circle", selector: '[data-slot="cropper-circle"]', label: "圆形头像" },
+  { key: "export", selector: '[data-slot="cropper-export"]', label: "导出" },
+];
+
+const CROPPER_WORKBENCH = `(() => {
+  const round = (value) => Math.round(value * 100) / 100;
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return {
+      bottom: round(rect.bottom),
+      display: style.display,
+      height: round(rect.height),
+      left: round(rect.left),
+      maxHeight: style.maxHeight,
+      opacity: parseFloat(style.opacity),
+      right: round(rect.right),
+      top: round(rect.top),
+      visibility: style.visibility,
+      width: round(rect.width),
+    };
+  };
+  const stageView = document.querySelector('[data-slot="cropper-stage-view"]');
+  if (stageView === null) return JSON.stringify({ missing: "cropper-stage-view" });
+  const picture = document.querySelector('[data-slot="cropper-picture"]');
+  if (picture === null) return JSON.stringify({ missing: "cropper-picture" });
+  const settings = document.querySelector('[data-slot="cropper-settings"]');
+  if (settings === null) return JSON.stringify({ missing: "cropper-settings" });
+  const groups = {};
+  const missing = [];
+  for (const { key, selector } of ${JSON.stringify(CROPPER_SETTINGS_GROUPS)}) {
+    const element = document.querySelector(selector);
+    if (element === null) missing.push(selector);
+    else groups[key] = box(element);
+  }
+  if (missing.length > 0) return JSON.stringify({ missing: missing.join(", ") });
+  const settingsStyle = getComputedStyle(settings);
+  const columns = settingsStyle.gridTemplateColumns
+    .split(" ")
+    .filter((token) => token !== "" && token !== "none");
+  const zoomControls = [...document.querySelectorAll('button, [role="button"], [role="radio"]')].filter(
+    (el) => {
+      const label = (el.getAttribute("aria-label") || el.innerText || "").trim();
+      return label === "缩小" || label === "放大";
+    },
+  ).length;
+  return JSON.stringify({
+    groups,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    picture: {
+      naturalHeight: picture.naturalHeight,
+      naturalWidth: picture.naturalWidth,
+    },
+    settings: {
+      ...box(settings),
+      columnWidths: columns,
+      columns: columns.length,
+      display: settingsStyle.display,
+    },
+    stageView: box(stageView),
+    zoomControls,
+    zoomReadout: document.querySelector('[data-slot="cropper-zoom-readout"]') === null ? 0 : 1,
   });
 })()`;
 
@@ -3201,6 +3273,9 @@ export {
   clearRichTextDocument,
   CONVERT_MENU_NATURAL,
   CONVERT_MENU_ROWS,
+  CROPPER_SETTINGS_GROUPS,
+  CROPPER_STAGE_MIN_WIDTH,
+  CROPPER_WORKBENCH,
   DROPZONE,
   FORMAT_CARD_COUNT,
   FORMAT_ROW,
@@ -3252,6 +3327,7 @@ export {
   CATEGORY_NAMES,
   CATEGORY_SLUGS,
   TOOL_COLUMN_WIDTH,
+  TOOL_WIDE_FROM,
   CATEGORY_CARD_GAP,
   CATEGORY_CARD_MAX,
   CATEGORY_CARD_MIN,
