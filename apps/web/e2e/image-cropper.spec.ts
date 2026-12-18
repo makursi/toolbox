@@ -6,16 +6,20 @@ import {
   animatedWebp,
   apng,
   chooseWithButton,
+  decodeImage,
   decodePng,
   dropFiles,
   jpeg,
+  noisyPng,
   open,
   pasteFiles,
   png,
   pngHeader,
+  readImageHeader,
   readPreviewQuadrants,
   readPngHeader,
   TOOL_PATH,
+  transparentImage,
   webp,
   withExifOrientation,
 } from "./image-cropper-page";
@@ -65,6 +69,28 @@ function expectQuadrant(actual: number[], expected: "red" | "green" | "blue" | "
     expect(green, "yellow quadrant").toBeGreaterThan(150);
     expect(blue, "yellow quadrant").toBeLessThan(110);
   }
+}
+
+function expectQuadrants(quadrants: number[][]): void {
+  const [red, green, blue, yellow] = quadrants;
+  if (red === undefined || green === undefined || blue === undefined || yellow === undefined) {
+    throw new Error("the decoded image had no quadrants to read");
+  }
+  expectQuadrant(red, "red");
+  expectQuadrant(green, "green");
+  expectQuadrant(blue, "blue");
+  expectQuadrant(yellow, "yellow");
+}
+
+/** Press the export button, wait for the download it starts, and read its bytes. */
+async function downloadExport(page: Page): Promise<{ bytes: Buffer; name: string }> {
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "导出裁切图片", exact: true }).click();
+  const download = await downloading;
+  const path = await download.path();
+  if (path === null) throw new Error("the export produced no file to read");
+
+  return { bytes: await readFile(path), name: download.suggestedFilename() };
 }
 
 test("the media Category, the page title and the sitemap name the Tool", async ({ page }) => {
@@ -195,6 +221,223 @@ test("one JPEG goes in through 选择图片, and 导出裁切图片 downloads a 
   expect(offSite, "requests off this origin").toEqual([]);
   expect(crashes, "uncaught errors and unhandled rejections").toEqual([]);
 });
+
+test("导出格式 is one single-select choice of three equal items, PNG first, and 质量 belongs to JPEG and WebP", async ({
+  page,
+}) => {
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const group = page.getByRole("radiogroup", { name: "导出格式" });
+  await expect(group).toBeVisible();
+
+  const pngChoice = group.getByRole("radio", { name: "PNG", exact: true });
+  const jpegChoice = group.getByRole("radio", { name: "JPEG", exact: true });
+  const webpChoice = group.getByRole("radio", { name: "WebP", exact: true });
+  await expect(group.getByRole("radio")).toHaveCount(3);
+  await expect(pngChoice).toHaveAttribute("aria-checked", "true");
+  await expect(jpegChoice).toHaveAttribute("aria-checked", "false");
+  await expect(webpChoice).toHaveAttribute("aria-checked", "false");
+
+  const boxes = await Promise.all(
+    [pngChoice, jpegChoice, webpChoice].map((item) => item.boundingBox()),
+  );
+  const widths: number[] = [];
+  for (const box of boxes) {
+    if (box === null) throw new Error("a format choice has no box to measure");
+    widths.push(box.width);
+  }
+  expect(
+    Math.max(...widths) - Math.min(...widths),
+    "the three format items are not equal width",
+  ).toBeLessThanOrEqual(1);
+
+  // PNG has no quality to offer, so the row is not rendered at all.
+  await expect(page.getByLabel("质量", { exact: true })).toHaveCount(0);
+
+  // Tab reaches the checked item; the arrow keys move the focus and the choice.
+  await page.getByRole("button", { name: "导出裁切图片", exact: true }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(pngChoice).toBeFocused();
+
+  await page.keyboard.press("ArrowRight");
+  await expect(jpegChoice).toHaveAttribute("aria-checked", "true");
+  await expect(jpegChoice).toBeFocused();
+  await expect(pngChoice).toHaveAttribute("aria-checked", "false");
+
+  const quality = page.getByLabel("质量", { exact: true });
+  await expect(quality).toBeVisible();
+  await expect(quality).toHaveAttribute("type", "range");
+  await expect(quality).toHaveAttribute("min", "0");
+  await expect(quality).toHaveAttribute("max", "100");
+  await expect(quality).toHaveValue("90");
+
+  await page.keyboard.press("ArrowRight");
+  await expect(webpChoice).toHaveAttribute("aria-checked", "true");
+  await expect(quality).toBeVisible();
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(jpegChoice).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(pngChoice).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByLabel("质量", { exact: true })).toHaveCount(0);
+});
+
+test("PNG, JPEG and WebP each download a valid file of that format at the crop's own pixels", async ({
+  page,
+}) => {
+  await open(page);
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  const group = page.getByRole("radiogroup", { name: "导出格式" });
+  const outputs = [
+    { label: "PNG", format: "png", extension: "png", mime: "image/png" },
+    { label: "JPEG", format: "jpeg", extension: "jpeg", mime: "image/jpeg" },
+    { label: "WebP", format: "webp", extension: "webp", mime: "image/webp" },
+  ] as const;
+
+  for (const output of outputs) {
+    const choice = group.getByRole("radio", { name: output.label, exact: true });
+    await choice.click();
+    await expect(choice, output.label).toHaveAttribute("aria-checked", "true");
+
+    const { bytes, name } = await downloadExport(page);
+
+    expect(name, output.label).toBe(`photo-裁切.${output.extension}`);
+    expect(readImageHeader(bytes), output.label).toEqual({
+      format: output.format,
+      width: PHOTO_WIDTH,
+      height: PHOTO_HEIGHT,
+    });
+
+    const decoded = await decodeImage(page.context(), bytes, output.mime);
+    expect({ width: decoded.width, height: decoded.height }, output.label).toEqual({
+      width: PHOTO_WIDTH,
+      height: PHOTO_HEIGHT,
+    });
+    expectQuadrants(decoded.quadrants);
+  }
+});
+
+test("the quality slider starts at 90, only JPEG and WebP expose it, and a lower quality gives a smaller file at the same pixels", async ({
+  page,
+}) => {
+  await open(page);
+  const noise = await noisyPng(page.context());
+  await chooseWithButton(page, noise);
+
+  const group = page.getByRole("radiogroup", { name: "导出格式" });
+  await group.getByRole("radio", { name: "JPEG", exact: true }).click();
+
+  const quality = page.getByLabel("质量", { exact: true });
+  await expect(quality).toHaveValue("90");
+
+  const setQuality = async (value: number): Promise<void> => {
+    await quality.fill(String(value));
+  };
+
+  const highJpeg = await downloadExport(page);
+  await setQuality(20);
+  await expect(quality).toHaveValue("20");
+  const lowJpeg = await downloadExport(page);
+
+  expect(
+    lowJpeg.bytes.byteLength,
+    "JPEG at quality 20 is not smaller than at the default 90",
+  ).toBeLessThan(highJpeg.bytes.byteLength);
+
+  const highJpegPixels = await decodeImage(page.context(), highJpeg.bytes, "image/jpeg");
+  const lowJpegPixels = await decodeImage(page.context(), lowJpeg.bytes, "image/jpeg");
+  expect({ width: highJpegPixels.width, height: highJpegPixels.height }).toEqual({
+    width: 320,
+    height: 200,
+  });
+  expect({ width: lowJpegPixels.width, height: lowJpegPixels.height }).toEqual({
+    width: highJpegPixels.width,
+    height: highJpegPixels.height,
+  });
+
+  // The slider's value survives a format switch, and WebP takes it too.
+  await group.getByRole("radio", { name: "WebP", exact: true }).click();
+  await expect(quality).toHaveValue("20");
+  const lowWebp = await downloadExport(page);
+  await setQuality(90);
+  await expect(quality).toHaveValue("90");
+  const highWebp = await downloadExport(page);
+
+  expect(lowWebp.bytes.byteLength, "WebP at quality 20 is not smaller than at 90").toBeLessThan(
+    highWebp.bytes.byteLength,
+  );
+
+  const highWebpPixels = await decodeImage(page.context(), highWebp.bytes, "image/webp");
+  const lowWebpPixels = await decodeImage(page.context(), lowWebp.bytes, "image/webp");
+  expect({ width: highWebpPixels.width, height: highWebpPixels.height }).toEqual({
+    width: 320,
+    height: 200,
+  });
+  expect({ width: lowWebpPixels.width, height: lowWebpPixels.height }).toEqual({
+    width: highWebpPixels.width,
+    height: highWebpPixels.height,
+  });
+});
+
+for (const source of [
+  { format: "png", label: "PNG" },
+  { format: "webp", label: "WebP" },
+] as const) {
+  test(`a transparent ${source.label} keeps its alpha in PNG and WebP, and turns pure white in JPEG`, async ({
+    page,
+  }) => {
+    await open(page);
+    const fixture = await transparentImage(page.context(), source.format);
+    await chooseWithButton(page, fixture);
+
+    const group = page.getByRole("radiogroup", { name: "导出格式" });
+    const outputs = [
+      { label: "PNG", extension: "png", mime: "image/png", alpha: true },
+      { label: "WebP", extension: "webp", mime: "image/webp", alpha: true },
+      { label: "JPEG", extension: "jpeg", mime: "image/jpeg", alpha: false },
+    ] as const;
+
+    for (const output of outputs) {
+      const choice = group.getByRole("radio", { name: output.label, exact: true });
+      await choice.click();
+      await expect(choice, output.label).toHaveAttribute("aria-checked", "true");
+
+      const { bytes, name } = await downloadExport(page);
+      expect(name, output.label).toBe(`half-transparent-裁切.${output.extension}`);
+
+      const decoded = await decodeImage(page.context(), bytes, output.mime);
+      expect({ width: decoded.width, height: decoded.height }, output.label).toEqual({
+        width: 64,
+        height: 48,
+      });
+
+      const [topLeft, topRight, bottomLeft] = decoded.quadrants;
+      if (topLeft === undefined || topRight === undefined || bottomLeft === undefined) {
+        throw new Error("the decoded image had no quadrants to read");
+      }
+
+      if (output.alpha) {
+        expect(topLeft[3], `${output.label} lost the transparent left half`).toBe(0);
+        expect(bottomLeft[3], `${output.label} lost the transparent left half`).toBe(0);
+        expect(topRight[3], `${output.label} lost the opaque red half`).toBe(255);
+      } else {
+        expect(topLeft, "JPEG did not flatten transparency to pure white").toEqual([
+          255, 255, 255, 255,
+        ]);
+        expect(bottomLeft, "JPEG did not flatten transparency to pure white").toEqual([
+          255, 255, 255, 255,
+        ]);
+        expect(topRight[3]).toBe(255);
+      }
+      expect(topRight[0], `${output.label} lost the red half`).toBeGreaterThan(200);
+    }
+  });
+}
 
 test("drag, 换一张, 移除 and paste load and clear the picture by the same path", async ({
   page,
