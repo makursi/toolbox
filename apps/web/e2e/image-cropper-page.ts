@@ -605,25 +605,13 @@ export async function readCropSize(page: Page): Promise<{ width: number; height:
   return { width: Number(match[1]), height: Number(match[2]) };
 }
 
-/** The zoom readout as a whole percentage. */
-export async function readZoomPercent(page: Page): Promise<number> {
-  const text = (await page.locator('[data-slot="cropper-zoom-readout"]').innerText()).trim();
-  const match = /^(\d+)%$/.exec(text);
-  if (match === null) throw new Error(`the zoom readout did not parse: ${text}`);
-  return Number(match[1]);
-}
-
-/** Drag a locator's centre by a viewport delta with the real mouse. */
-export async function dragBy(
+/** Drag from a viewport point by a delta with the real mouse. */
+export async function dragPointBy(
   page: Page,
-  locator: Locator,
+  point: { x: number; y: number },
   deltaX: number,
   deltaY: number,
 ): Promise<void> {
-  await locator.scrollIntoViewIfNeeded();
-  const box = await locator.boundingBox();
-  if (box === null) throw new Error("the handle or frame to drag has no box");
-  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const viewport = page.viewportSize();
   if (
     viewport !== null &&
@@ -638,6 +626,19 @@ export async function dragBy(
   await page.mouse.down();
   await page.mouse.move(point.x + deltaX, point.y + deltaY, { steps: 12 });
   await page.mouse.up();
+}
+
+/** Drag a locator's centre by a viewport delta with the real mouse. */
+export async function dragBy(
+  page: Page,
+  locator: Locator,
+  deltaX: number,
+  deltaY: number,
+): Promise<void> {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error("the handle or frame to drag has no box");
+  await dragPointBy(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, deltaX, deltaY);
 }
 
 /** Whether one box contains another, with the one-pixel slack of a rendered hairline. */
