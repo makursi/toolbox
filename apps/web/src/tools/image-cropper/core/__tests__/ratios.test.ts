@@ -4,9 +4,9 @@ import {
   applyRatio,
   frameBounds,
   initialView,
+  moveFrame,
   pictureCoversFrame,
   resizeFrame,
-  zoomTo,
 } from "../crop-view";
 import type { CropFrame } from "../frame";
 import { DEFAULT_RATIO, RATIOS, frameArea, ratioAspects, reshapeFrame } from "../ratios";
@@ -131,13 +131,14 @@ describe("switching ratio on a crop view", () => {
     expect(applyRatio(view, "free").frame).toBe(landscape);
   });
 
-  it("keeps the reshaped frame inside the visible picture when zoomed", () => {
-    const zoomed = zoomTo(initialView(PICTURE), 2);
-    const next = applyRatio(zoomed, "3:4");
+  it("keeps a moved frame's reshape inside the picture", () => {
+    const shrunk = resizeFrame(initialView(PICTURE), "se", { x: -160, y: -100 });
+    const moved = moveFrame(shrunk, { x: 80, y: 40 });
+    const next = applyRatio(moved, "3:4");
 
-    expectRect(next.frame, { x: 85, y: 0, width: 150, height: 200 });
     expect(pictureCoversFrame(next)).toBe(true);
     expectInside(next.frame, frameBounds(next));
+    expect(frameArea(next.frame)).toBeCloseTo(frameArea(moved.frame));
   });
 });
 

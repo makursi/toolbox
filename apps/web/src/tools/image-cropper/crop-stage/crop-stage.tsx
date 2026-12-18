@@ -1,14 +1,12 @@
 "use client";
 
 import {
-  useEffect,
   useRef,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
 } from "react";
 
-import { Button } from "@/components/ui/button";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
 import {
@@ -17,24 +15,12 @@ import {
   type Handle,
   type Point,
   cropOf,
-  movePicture,
+  moveFrame,
   resizeFrame,
-  zoomIn,
-  zoomOf,
-  zoomPercent,
-  zoomOut,
-  zoomTo,
 } from "../core/crop-view";
 import { exportSize } from "../core/export-size";
 import type { CropFrame, Size } from "../core/frame";
-import {
-  cropFrameLabel,
-  cropReadout,
-  zoomInLabel,
-  zoomOutLabel,
-  zoomReadout,
-  zoomReadoutLabel,
-} from "../core/hints";
+import { cropFrameLabel, cropReadout } from "../core/hints";
 import { arrowDelta } from "../core/keyboard";
 import { orientationTransform } from "../core/orientation";
 import { mimeType, type ImageFormat } from "../core/sniff";
@@ -76,13 +62,6 @@ type Gesture =
       startClientX: number;
       startClientY: number;
       startView: CropView;
-    }
-  | {
-      kind: "pinch";
-      pointerIds: [number, number];
-      startDistance: number;
-      startMid: Point;
-      startView: CropView;
     };
 
 type CropStageProps = {
@@ -96,9 +75,8 @@ type CropStageProps = {
 };
 
 /**
- * The stage draws the picture under a fixed frame and owns the gestures that
- * change the shared crop view: handle drags, picture drags, pinch, wheel and
- * the visible zoom controls.
+ * The stage draws the picture under a movable frame and owns the pointer drags
+ * that move or resize the frame.
  */
 export function CropStage({
   file,
@@ -112,7 +90,7 @@ export function CropStage({
   const url = useObjectUrl(file, mimeType(format));
   const stage = useRef<HTMLDivElement | null>(null);
   const frame = useRef<HTMLDivElement | null>(null);
-  const pointers = useRef(new Map<number, Point>());
+  const pointers = useRef(new Set<number>());
   const gesture = useRef<Gesture | null>(null);
 
   const size = exportSize(cropOf(view));
@@ -127,48 +105,12 @@ export function CropStage({
   };
   const frameBox = percentBox(view.frame, view.picture);
 
-  useEffect(() => {
-    const element = stage.current;
-    if (element === null) return undefined;
-
-    const handleWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      if (event.deltaY === 0) return;
-      onViewChange(event.deltaY < 0 ? zoomIn(view) : zoomOut(view));
-    };
-
-    element.addEventListener("wheel", handleWheel, { passive: false });
-    return () => element.removeEventListener("wheel", handleWheel);
-  }, [onViewChange, view]);
-
-  const stagePoint = (clientX: number, clientY: number, from: CropView): Point => {
-    const rect = stage.current?.getBoundingClientRect();
-    if (rect === undefined || rect.width === 0) return { x: 0, y: 0 };
-    const units = from.picture.width / rect.width;
-    return { x: (clientX - rect.left) * units, y: (clientY - rect.top) * units };
-  };
-
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-
-    if (pointers.current.size > 2) return;
-
-    if (pointers.current.size === 2) {
-      const [firstId, secondId] = [...pointers.current.keys()];
-      if (firstId === undefined || secondId === undefined) return;
-      const first = pointers.current.get(firstId);
-      const second = pointers.current.get(secondId);
-      if (first === undefined || second === undefined) return;
-      gesture.current = {
-        kind: "pinch",
-        pointerIds: [firstId, secondId],
-        startDistance: Math.max(1, distance(first, second)),
-        startMid: stagePoint((first.x + second.x) / 2, (first.y + second.y) / 2, view),
-        startView: view,
-      };
+    pointers.current.add(event.pointerId);
+    if (pointers.current.size > 1) {
+      gesture.current = null;
       return;
     }
 
@@ -200,71 +142,32 @@ export function CropStage({
       };
       return;
     }
-
-    gesture.current = null;
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const point = pointers.current.get(event.pointerId);
-    if (point === undefined) return;
-    point.x = event.clientX;
-    point.y = event.clientY;
-
     const current = gesture.current;
-    if (current === null) return;
+    if (current === null || event.pointerId !== current.pointerId) return;
 
     const rect = stage.current?.getBoundingClientRect();
     if (rect === undefined || rect.width === 0) return;
     const units = current.startView.picture.width / rect.width;
+    const delta = {
+      x: (event.clientX - current.startClientX) * units,
+      y: (event.clientY - current.startClientY) * units,
+    };
 
     if (current.kind === "move") {
-      if (event.pointerId === current.pointerId) {
-        onViewChange(
-          movePicture(current.startView, {
-            x: (event.clientX - current.startClientX) * units,
-            y: (event.clientY - current.startClientY) * units,
-          }),
-        );
-      }
+      onViewChange(moveFrame(current.startView, delta));
       return;
     }
 
-    if (current.kind === "handle") {
-      if (event.pointerId === current.pointerId) {
-        onViewChange(
-          resizeFrame(current.startView, current.handle, {
-            x: (event.clientX - current.startClientX) * units,
-            y: (event.clientY - current.startClientY) * units,
-          }),
-        );
-      }
-      return;
-    }
-
-    const first = pointers.current.get(current.pointerIds[0]);
-    const second = pointers.current.get(current.pointerIds[1]);
-    if (first === undefined || second === undefined) return;
-    const mid = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
-    const midView = stagePoint(mid.x, mid.y, current.startView);
-    const zoomed = zoomTo(
-      current.startView,
-      zoomOf(current.startView) * (distance(first, second) / current.startDistance),
-      current.startMid,
-    );
-    onViewChange(
-      movePicture(zoomed, { x: midView.x - current.startMid.x, y: midView.y - current.startMid.y }),
-    );
+    onViewChange(resizeFrame(current.startView, current.handle, delta));
   };
 
   const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId);
     const current = gesture.current;
-    if (current === null) return;
-    if (current.kind === "pinch") {
-      if (current.pointerIds.includes(event.pointerId)) gesture.current = null;
-    } else if (current.pointerId === event.pointerId) {
-      gesture.current = null;
-    }
+    if (current !== null && current.pointerId === event.pointerId) gesture.current = null;
   };
 
   const arrowStep = (event: ReactKeyboardEvent<HTMLElement>): Point | null => {
@@ -278,7 +181,7 @@ export function CropStage({
     const delta = arrowStep(event);
     if (delta === null) return;
     event.preventDefault();
-    onViewChange(movePicture(view, delta));
+    onViewChange(moveFrame(view, delta));
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, handle: Handle) => {
@@ -291,7 +194,7 @@ export function CropStage({
 
   return (
     <section className="flex flex-col gap-6" data-slot="cropper-stage">
-      {/* The 6px side inset and 24px gap keep the 44px handle overlays inside the viewport and clear of the zoom row. */}
+      {/* The 6px side inset and the page's 16px padding keep the 44px handle overlays inside the viewport. */}
       <div className="px-1.5">
         <div
           className="relative mx-auto w-full max-w-[604px] touch-none select-none"
@@ -327,7 +230,7 @@ export function CropStage({
             />
           </div>
 
-          {/* The frame is a focusable application surface: its arrow keys move the picture, so the generic-div a11y rules cannot describe it. */}
+          {/* The frame is a focusable application surface: its arrow keys move the frame, so the generic-div a11y rules cannot describe it. */}
           {/* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- see above. */}
           <div
             aria-label={cropFrameLabel}
@@ -374,40 +277,9 @@ export function CropStage({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2">
-          <Button
-            className="touch-target h-11 px-4"
-            onClick={() => onViewChange(zoomOut(view))}
-            type="button"
-            variant="outline"
-          >
-            {zoomOutLabel}
-          </Button>
-          <output
-            aria-label={zoomReadoutLabel}
-            aria-live="polite"
-            className="min-w-14 text-center text-sm tabular-nums"
-            data-slot="cropper-zoom-readout"
-          >
-            {zoomReadout(zoomPercent(view))}
-          </output>
-          <Button
-            className="touch-target h-11 px-4"
-            onClick={() => onViewChange(zoomIn(view))}
-            type="button"
-            variant="outline"
-          >
-            {zoomInLabel}
-          </Button>
-        </div>
-        <p
-          className="text-sm leading-[1.45] text-muted-foreground"
-          data-slot="cropper-crop-readout"
-        >
-          {cropReadout(size.width, size.height)}
-        </p>
-      </div>
+      <p className="text-sm leading-[1.45] text-muted-foreground" data-slot="cropper-crop-readout">
+        {cropReadout(size.width, size.height)}
+      </p>
     </section>
   );
 }
@@ -419,8 +291,4 @@ function percentBox(rect: CropFrame, picture: Size): CSSProperties {
     width: `${(rect.width / picture.width) * 100}%`,
     height: `${(rect.height / picture.height) * 100}%`,
   };
-}
-
-function distance(a: Point, b: Point): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
 }

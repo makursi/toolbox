@@ -11,10 +11,7 @@ export const exportingLabel = "正在导出…";
 export const downloadLabel = "下载";
 export const needPicture = "先选择图片。";
 export const exportFailed = "导出失败，请再试一次。";
-export const zoomOutLabel = "缩小";
-export const zoomInLabel = "放大";
 export const cropFrameLabel = "裁切框";
-export const zoomReadoutLabel = "缩放比例";
 export const orientationHeading = "旋转与翻转";
 export const rotateLeftLabel = "向左旋转 90°";
 export const rotateRightLabel = "向右旋转 90°";
@@ -56,11 +53,6 @@ export function generatedLine(name: string, width: number, height: number, bytes
 /** The crop frame's size readout in upright original pixels. */
 export function cropReadout(width: number, height: number): string {
   return `裁切框 ${width} × ${height} 像素`;
-}
-
-/** The zoom readout: a whole percent, with 100% where the picture exactly covers the frame. */
-export function zoomReadout(percent: number): string {
-  return `${percent}%`;
 }
 
 function kilobytes(bytes: number): number {

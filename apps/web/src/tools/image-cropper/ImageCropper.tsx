@@ -8,15 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
 import { CircleAvatar } from "./circle-avatar/circle-avatar";
-import {
-  applyRatio,
-  cropOf,
-  orientView,
-  resetView,
-  zoomIn,
-  zoomOut,
-  type CropView,
-} from "./core/crop-view";
+import { applyRatio, cropOf, orientView, resetView, type CropView } from "./core/crop-view";
 import { exportPlan, exportSize } from "./core/export-size";
 import { type ExportFormat } from "./core/formats";
 import { EMPTY_EDITOR, freshImport, type EditorState } from "./core/fresh-import";
@@ -65,7 +57,6 @@ export function ImageCropper() {
   const ratioBeforeCircle = useRef<Ratio>(EMPTY_EDITOR.ratioBeforeCircle);
   const output: OutputState = { picture, view, format, quality, width: widthInput, circle };
   const { status, result, start } = useExport(output);
-  const hasView = view !== null;
 
   const adopt = useCallback((state: EditorState) => {
     setView(state.view);
@@ -75,39 +66,6 @@ export function ImageCropper() {
     setCircle(state.circle);
     ratioBeforeCircle.current = state.ratioBeforeCircle;
   }, []);
-
-  useEffect(() => {
-    if (!hasView) return undefined;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-      ) {
-        return;
-      }
-
-      const direction =
-        event.key === "+" || event.key === "="
-          ? "in"
-          : event.key === "-" || event.key === "_" || event.key === "−"
-            ? "out"
-            : null;
-      if (direction === null) return;
-
-      event.preventDefault();
-      setView((current) => {
-        if (current === null) return current;
-        return direction === "in" ? zoomIn(current) : zoomOut(current);
-      });
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [hasView]);
 
   const importPicture = useCallback(
     (files: readonly File[]) => {
