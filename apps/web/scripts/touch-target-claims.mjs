@@ -32,6 +32,7 @@ import {
   measureUploadBlock,
   openSection,
   PINNED_ROW,
+  PINNED_RESULT_ROW,
   placeCaretInBody,
   PREVIEW_MAX_SHARE,
   readCarriers,
@@ -744,6 +745,50 @@ export const CLAIMS = [
         {
           ok,
           line: `  ${ok ? "PASS" : "FAIL"}  the result row stays inside the viewport while the page list scrolls, and does not sit over the last row — halfway: row ${read.middle.row.top}..${read.middle.row.bottom} of a ${read.middle.viewport}px viewport at scroll ${read.middle.scrollY}${shouldPin ? " (pinned is required here)" : " (too short to reach the pin)"}; at the end: row ${read.end.row.top}..${read.end.row.bottom}, last row ends ${read.end.last.bottom}`,
+        },
+      ];
+    },
+  },
+  {
+    name: "pinned-result-row",
+    about:
+      "the Image cropper result row stays inside the viewport while the page scrolls at its narrow case",
+    falsification: { injection: true },
+    per: "page",
+
+    only: (ctx) => ctx.page.resultRow === true && ctx.narrow,
+    read: (ctx) => ctx.read("pinnedResultRow", PINNED_RESULT_ROW),
+    judge: (read) => {
+      if (read.missing === true) {
+        return [{ ok: false, line: "  FAIL  the Image cropper result row is not on the page" }];
+      }
+      if (!read.scrollable) {
+        return [
+          {
+            ok: false,
+            line: `  FAIL  the page does not scroll (${read.reach}px of travel), so the pinned result row was not exercised — the page has to be long enough for this reading`,
+          },
+        ];
+      }
+
+      const states = [read.top, read.middle, read.end];
+      const inside = states.every(
+        (state) => state.row.top >= 0 && state.row.bottom <= state.viewport,
+      );
+      const pinned = [read.top, read.middle].every(
+        (state) => Math.abs(state.row.bottom - state.viewport) <= 2,
+      );
+      const ok = inside && pinned;
+      const problems = [
+        inside ? null : "one of the readings finds the row outside the viewport",
+        pinned ? null : "the top or halfway reading is not on the viewport's bottom edge",
+      ].filter((problem) => problem !== null);
+      return [
+        {
+          ok,
+          line: `  ${ok ? "PASS" : "FAIL"}  the result row stays at the viewport's bottom while the page scrolls — top ${read.top.row.top}..${read.top.row.bottom}, halfway ${read.middle.row.top}..${read.middle.row.bottom}, end ${read.end.row.top}..${read.end.row.bottom} of a ${read.middle.viewport}px viewport at scroll ${read.top.scrollY}/${read.middle.scrollY}/${read.end.scrollY}${
+            ok ? "" : ` — ${problems.join("; ")}`
+          }`,
         },
       ];
     },
@@ -1933,6 +1978,15 @@ export const FALSIFY = [
     page: "image-to-pdf",
     property: "position",
     selector: '[data-slot="pdf-result"]',
+    value: "static",
+  },
+  {
+    case: { height: 900, width: 390 },
+    claim: "pinned-result-row",
+    note: "the result row's stickiness: a static row scrolls with the page instead of staying at the bottom, so the top and halfway readings catch it below the viewport while the page itself is long enough to scroll",
+    page: "image-cropper",
+    property: "position",
+    selector: '[data-slot="cropper-result"]',
     value: "static",
   },
   {

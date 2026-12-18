@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import {
+  chooseWithButton as chooseCropperPicture,
+  jpeg as cropperJpeg,
+  open as openImageCropper,
+} from "./image-cropper-page";
+import {
   chooseFiles,
   inspectDownloadedPdf,
   jpeg,
@@ -131,6 +136,27 @@ test("the Image to PDF conversion reaches nothing off this origin, and prints no
   // happened" is a fact about the bytes rather than about the page's own state.
   const pdf = await inspectDownloadedPdf(path);
   expect(pdf.pageCount, "a PDF was really built from the two picked images").toBe(2);
+
+  expect(watched.offSite, "requests off this origin").toEqual([]);
+  expect(watched.noise, "console errors and warnings").toEqual([]);
+  expect(watched.crashes, "uncaught errors and unhandled rejections").toEqual([]);
+});
+
+test("the Image cropper's import and export reach nothing off this origin, and print nothing", async ({
+  page,
+  baseURL,
+}) => {
+  const watched = watch(page, originOf(baseURL));
+
+  await openImageCropper(page);
+  const photo = await cropperJpeg(page.context());
+  await chooseCropperPicture(page, photo);
+  await expect(page.locator('[data-slot="cropper-picture"]')).toBeVisible();
+
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "导出裁切图片", exact: true }).click();
+  const download = await downloading;
+  expect(await download.path(), "the export produced a file to read").not.toBeNull();
 
   expect(watched.offSite, "requests off this origin").toEqual([]);
   expect(watched.noise, "console errors and warnings").toEqual([]);

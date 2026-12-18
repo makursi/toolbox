@@ -122,7 +122,7 @@ prose and routes are in `touch-target-claims.md`.
 
 ## Page hooks
 
-`PAGES` is the eleven pages and what each must carry. Every page's `controls`
+`PAGES` is the twelve pages and what each must carry. Every page's `controls`
 also carries the shell's shared controls — `切换到`, the wordmark
 `马库斯的大书箱`, the `切换分类侧栏` header trigger and the six `CATEGORY_NAMES`
 (the shell's Category links on every route since #353, the trigger at every
@@ -203,6 +203,35 @@ measured from the page, and the list must scroll at 360×900 too.
 The download link's derived name is the date (`图片-YYYY-MM-DD.pdf`), which the
 instrument cannot write in advance, so it is a carrier; every match must carry
 the class.
+
+### image-cropper
+
+`fileInput` is the hidden `input[type=file]` that 选择图片 and 换一张 open; the
+sweep hands it the shared fixture once, so the controls it measures are the
+loaded workbench's. 选择图片 exists only before the file and is therefore not in
+`controls`; the quality range is not there either, because the captured state is
+the default PNG and only JPEG and WebP render that range.
+
+`controls` names every loaded-state control whose accessible name is its own
+text or its `aria-label`: 换一张 and 移除, the eight handle
+buttons, 缩小 and 放大, the eight ratio labels, the four orientation labels, the
+three format labels, 重置裁切 and 导出裁切图片. The shell's names travel in
+`SHELL_CONTROLS`.
+
+Three controls are named by a `<label for>`, which `LABEL` does not read, so
+they are declared as `carriers` instead: `#cropper-export-width`,
+`#cropper-thirds-grid` and `#cropper-circle-avatar`. Each has to carry
+`.touch-target` (`class-carriers`), and the measure still walks its hit area
+like every other control's.
+
+`resultRow: true` marks the always-rendered `[data-slot="cropper-result"]` so
+the page-level `pinned-result-row` Claim reads it at narrow widths.
+`outgoing: ["body"]` holds the whole document to the no-outgoing-layer reading,
+as every other Tool page does.
+
+The loaded page at the narrow cases is taller than the viewport, which is what
+gives `pinned-result-row` a page that can scroll; a page too short makes the
+Claim red rather than silently passing.
 
 ### cover
 
@@ -517,6 +546,20 @@ browser scrolled to. The flow position is taken from the end, where the row is
 not sticking, rather than derived from a sticky formula — a Claim that
 re-implemented stickiness could agree with a broken row. `last` is the last page
 row, the one the result row must not sit over.
+
+### `PINNED_RESULT_ROW`
+
+The Image cropper result row at the same three scroll positions (#383). The row
+is `[data-slot="cropper-result"]`, always rendered, and sticky to the viewport's
+bottom; the reading scrolls to the top, to half of the scroll reach and to the
+end, recording the row's top and bottom, the scroll position and the viewport at
+each. `reach` is the document's travel, and the Claim requires it to exceed 40px
+before it accepts the reading: a page too short to scroll never exercised the
+pin. The top and halfway readings must put the row's bottom on the viewport's
+bottom (±2px); the end reading only has to be inside the viewport, because
+`ToolPage`'s own bottom padding leaves the row's final flow position 40px above
+that edge. There is no "last row" half here: the row is the page's last element,
+and the Claim is only that it stays inside the viewport while the page scrolls.
 
 ### `SELECTION_CLEARANCE`
 
