@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent,
+} from "react";
 
 import { Button } from "@/components/ui/button";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
@@ -21,7 +27,15 @@ import {
 } from "../core/crop-view";
 import { exportSize } from "../core/export-size";
 import type { CropFrame, Size } from "../core/frame";
-import { cropReadout, zoomInLabel, zoomOutLabel, zoomReadout } from "../core/hints";
+import {
+  cropFrameLabel,
+  cropReadout,
+  zoomInLabel,
+  zoomOutLabel,
+  zoomReadout,
+  zoomReadoutLabel,
+} from "../core/hints";
+import { arrowDelta } from "../core/keyboard";
 import { orientationTransform } from "../core/orientation";
 import { mimeType, type ImageFormat } from "../core/sniff";
 
@@ -253,6 +267,28 @@ export function CropStage({
     }
   };
 
+  const arrowStep = (event: ReactKeyboardEvent<HTMLElement>): Point | null => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return null;
+    const width = stage.current?.getBoundingClientRect().width ?? 0;
+    return arrowDelta(event.key, event.shiftKey, view.picture.width, width);
+  };
+
+  const handleFrameKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+    const delta = arrowStep(event);
+    if (delta === null) return;
+    event.preventDefault();
+    onViewChange(movePicture(view, delta));
+  };
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, handle: Handle) => {
+    const delta = arrowStep(event);
+    if (delta === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onViewChange(resizeFrame(view, handle, delta));
+  };
+
   return (
     <section className="flex flex-col gap-3" data-slot="cropper-stage">
       <div
@@ -289,11 +325,21 @@ export function CropStage({
           />
         </div>
 
+        {/*
+          The frame is a focusable application surface: its arrow keys move the
+          picture, so the generic-div a11y rules cannot describe it
+          (`docs/agents/design-notes.md` → Image cropper, branch 12).
+        */}
+        {/* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- see above. */}
         <div
-          className="absolute cursor-move"
+          aria-label={cropFrameLabel}
+          className="absolute cursor-move rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
           data-slot="cropper-frame"
+          onKeyDown={handleFrameKeyDown}
           ref={frame}
+          role="application"
           style={frameBox}
+          tabIndex={0}
         >
           <div
             aria-hidden="true"
@@ -318,13 +364,15 @@ export function CropStage({
             <span className={`absolute ${HANDLE_PLACEMENT[handle]}`} key={handle}>
               <button
                 aria-label={HANDLE_LABELS[handle]}
-                className="touch-target block size-4 touch-none rounded-sm border-2 border-background bg-primary"
+                className="touch-target block size-4 touch-none rounded-sm border-2 border-background bg-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                 data-handle={handle}
+                onKeyDown={(event) => handleKeyDown(event, handle)}
                 type="button"
               />
             </span>
           ))}
         </div>
+        {/* oxlint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -338,6 +386,7 @@ export function CropStage({
             {zoomOutLabel}
           </Button>
           <output
+            aria-label={zoomReadoutLabel}
             aria-live="polite"
             className="min-w-14 text-center text-sm tabular-nums"
             data-slot="cropper-zoom-readout"
