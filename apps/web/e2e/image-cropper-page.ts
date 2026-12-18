@@ -25,28 +25,32 @@ export async function open(page: Page): Promise<void> {
 
 export type NamedBytes = { name: string; mimeType: string; buffer: Buffer };
 
+type CanvasImageOptions = { width?: number; height?: number; name?: string };
+
 /**
- * A JPEG, built by the browser's own canvas encoder, with four clearly coloured
- * quadrants (red, green / blue, yellow). The colours prove the exported pixels
- * were drawn from the chosen picture and stayed in their corners.
+ * A picture in one of the accepted formats, built by the browser's own canvas
+ * encoder, with four clearly coloured quadrants (red, green / blue, yellow).
  *
  * It is built in a page of its own (`AGENTS.md` → Gotchas: build a large
  * fixture in a page that is not the one under test), decoded back, and its
  * dimensions checked before it is handed over.
  */
-export async function jpeg(
+async function canvasImage(
   context: BrowserContext,
-  options: { width?: number; height?: number; name?: string } = {},
+  format: "jpeg" | "png" | "webp",
+  options: CanvasImageOptions = {},
 ): Promise<NamedBytes> {
   const width = options.width ?? 320;
   const height = options.height ?? 200;
-  const name = options.name ?? "photo.jpg";
+  const extension = format === "jpeg" ? "jpg" : format;
+  const name = options.name ?? `photo.${extension}`;
+  const type = `image/${format}`;
 
   const builder = await context.newPage();
 
   try {
     const dataUrl = await builder.evaluate(
-      ({ width: canvasWidth, height: canvasHeight }) => {
+      ({ width: canvasWidth, height: canvasHeight, type: canvasType }) => {
         const canvas = document.createElement("canvas");
         canvas.width = canvasWidth;
         canvas.height = canvasHeight;
@@ -70,13 +74,20 @@ export async function jpeg(
           canvasHeight - halfHeight,
         );
 
-        return canvas.toDataURL("image/jpeg", 0.95);
+        return canvas.toDataURL(canvasType, 0.95);
       },
-      { width, height },
+      { width, height, type },
     );
 
     const buffer = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
-    expect(buffer.subarray(0, 3).toString("hex"), "the fixture is not a JPEG").toBe("ffd8ff");
+    if (format === "jpeg") {
+      expect(buffer.subarray(0, 3).toString("hex"), "the fixture is not a JPEG").toBe("ffd8ff");
+    } else if (format === "png") {
+      expect(buffer.subarray(0, 8).toString("hex"), "the fixture is not a PNG").toBe(PNG_SIGNATURE);
+    } else {
+      expect(buffer.subarray(0, 4).toString("latin1"), "the fixture is not a WebP").toBe("RIFF");
+      expect(buffer.subarray(8, 12).toString("latin1"), "the fixture is not a WebP").toBe("WEBP");
+    }
 
     const decoded = await builder.evaluate(async (source) => {
       const image = new Image();
@@ -87,10 +98,31 @@ export async function jpeg(
     }, dataUrl);
     expect(decoded).toEqual({ width, height });
 
-    return { name, mimeType: "image/jpeg", buffer };
+    return { name, mimeType: type, buffer };
   } finally {
     await builder.close();
   }
+}
+
+export async function jpeg(
+  context: BrowserContext,
+  options: CanvasImageOptions = {},
+): Promise<NamedBytes> {
+  return canvasImage(context, "jpeg", options);
+}
+
+export async function png(
+  context: BrowserContext,
+  options: CanvasImageOptions = {},
+): Promise<NamedBytes> {
+  return canvasImage(context, "png", options);
+}
+
+export async function webp(
+  context: BrowserContext,
+  options: CanvasImageOptions = {},
+): Promise<NamedBytes> {
+  return canvasImage(context, "webp", options);
 }
 
 /**
@@ -99,11 +131,210 @@ export async function jpeg(
  * The file chooser is what the real button opens; driving that event is the
  * page-level claim that the button is the way in.
  */
-export async function chooseWithButton(page: Page, file: NamedBytes): Promise<void> {
+export async function chooseWithButton(
+  page: Page,
+  file: NamedBytes,
+  buttonName = "选择图片",
+): Promise<void> {
   const choosing = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "选择图片", exact: true }).click();
+  await page.getByRole("button", { name: buttonName, exact: true }).click();
   const chooser = await choosing;
   await chooser.setFiles(file);
+}
+
+type TransferEntry = { name: string; mimeType: string; base64: string };
+
+function transferEntries(files: readonly NamedBytes[]): TransferEntry[] {
+  return files.map((file) => ({
+    name: file.name,
+    mimeType: file.mimeType,
+    base64: file.buffer.toString("base64"),
+  }));
+}
+
+/**
+ * Drop real files onto the body, the way a visitor drops them anywhere on the
+ * page. `delayMs` gives the dropped files a slow `arrayBuffer` so the reading
+ * state can be observed before the bytes arrive.
+ */
+export async function dropFiles(
+  page: Page,
+  files: readonly NamedBytes[],
+  readDelayMs = 0,
+): Promise<void> {
+  await page.evaluate(
+    ({ entries, delayMs }) => {
+      const transfer = new DataTransfer();
+      for (const entry of entries) {
+        const binary = atob(entry.base64);
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        const file =
+          delayMs > 0
+            ? new (class SlowFile extends File {
+                override async arrayBuffer(): Promise<ArrayBuffer> {
+                  await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
+                  return super.arrayBuffer();
+                }
+              })([bytes], entry.name, { type: entry.mimeType })
+            : new File([bytes], entry.name, { type: entry.mimeType });
+        transfer.items.add(file);
+      }
+
+      document.body.dispatchEvent(
+        new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }),
+      );
+    },
+    { entries: transferEntries(files), delayMs: readDelayMs },
+  );
+}
+
+/** Paste real files from a clipboard payload onto the body. */
+export async function pasteFiles(page: Page, files: readonly NamedBytes[]): Promise<void> {
+  await page.evaluate((entries) => {
+    const transfer = new DataTransfer();
+    for (const entry of entries) {
+      const binary = atob(entry.base64);
+      const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+      transfer.items.add(new File([bytes], entry.name, { type: entry.mimeType }));
+    }
+
+    document.body.dispatchEvent(
+      new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: transfer }),
+    );
+  }, transferEntries(files));
+}
+
+function pngChunk(type: string, payload: Buffer): Buffer {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(payload.length);
+
+  return Buffer.concat([length, Buffer.from(type, "latin1"), payload, Buffer.alloc(4)]);
+}
+
+/**
+ * A PNG that stops after its header (and any extra chunks): enough for header
+ * admission, never enough to decode.
+ */
+export function pngHeader(width: number, height: number, extraChunks: Buffer[] = []): Buffer {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+
+  return Buffer.concat([
+    Buffer.from(PNG_SIGNATURE, "hex"),
+    pngChunk("IHDR", ihdr),
+    ...extraChunks,
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/** An APNG header with the `acTL` chunk that declares its animation. */
+export function apng(): Buffer {
+  const actl = Buffer.alloc(8);
+  actl.writeUInt32BE(2, 0);
+
+  return pngHeader(4, 4, [pngChunk("acTL", actl)]);
+}
+
+function riffChunk(type: string, payload: Buffer): Buffer {
+  const header = Buffer.alloc(8);
+  header.write(type, 0, "latin1");
+  header.writeUInt32LE(payload.length, 4);
+
+  return Buffer.concat([
+    header,
+    payload,
+    payload.length % 2 === 1 ? Buffer.alloc(1) : Buffer.alloc(0),
+  ]);
+}
+
+/** A WebP whose VP8X flags mark it as an animation. */
+export function animatedWebp(): Buffer {
+  const vp8x = Buffer.from([0x02, 0, 0, 0, 3, 0, 0, 3, 0, 0]);
+  const chunks = Buffer.concat([riffChunk("VP8X", vp8x), riffChunk("ANIM", Buffer.alloc(6))]);
+  const header = Buffer.alloc(12);
+  header.write("RIFF", 0, "latin1");
+  header.writeUInt32LE(4 + chunks.length, 4);
+  header.write("WEBP", 8, "latin1");
+
+  return Buffer.concat([header, chunks]);
+}
+
+/** Put an `APP1/Exif` segment carrying `orientation` directly after the JPEG's SOI. */
+export function withExifOrientation(jpegBytes: Buffer, orientation: number): Buffer {
+  const exif = Buffer.from([
+    0x45,
+    0x78,
+    0x69,
+    0x66,
+    0x00,
+    0x00,
+    0x49,
+    0x49,
+    0x2a,
+    0x00,
+    0x08,
+    0x00,
+    0x00,
+    0x00,
+    0x01,
+    0x00,
+    0x12,
+    0x01,
+    0x03,
+    0x00,
+    0x01,
+    0x00,
+    0x00,
+    0x00,
+    orientation,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+  ]);
+  const app1 = Buffer.alloc(4);
+  app1[0] = 0xff;
+  app1[1] = 0xe1;
+  app1.writeUInt16BE(exif.length + 2, 2);
+
+  return Buffer.concat([jpegBytes.subarray(0, 2), app1, exif, jpegBytes.subarray(2)]);
+}
+
+/** Read the preview's drawn pixels from a canvas at its upright, expected size. */
+export async function readPreviewQuadrants(
+  page: Page,
+  size: { width: number; height: number },
+): Promise<number[][]> {
+  const image = page.locator('[data-slot="cropper-frame"] img');
+  await expect(image).toBeVisible();
+
+  return await image.evaluate(async (element, dimensions) => {
+    if (!(element instanceof HTMLImageElement)) throw new Error("the preview is not an image");
+    await element.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = dimensions.width;
+    canvas.height = dimensions.height;
+    const context = canvas.getContext("2d");
+    if (context === null) throw new Error("no 2d context to read the preview in");
+
+    context.drawImage(element, 0, 0, dimensions.width, dimensions.height);
+    const at = (x: number, y: number): number[] => [...context.getImageData(x, y, 1, 1).data];
+    const quarterWidth = Math.floor(dimensions.width / 4);
+    const quarterHeight = Math.floor(dimensions.height / 4);
+
+    return [
+      at(quarterWidth, quarterHeight),
+      at(dimensions.width - quarterWidth, quarterHeight),
+      at(quarterWidth, dimensions.height - quarterHeight),
+      at(dimensions.width - quarterWidth, dimensions.height - quarterHeight),
+    ];
+  }, size);
 }
 
 /** The PNG signature and IHDR dimensions, read in Node without the page's code. */

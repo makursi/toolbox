@@ -6,6 +6,7 @@ import { exportSize } from "../../core/export-size";
 import { exportFormatSpecs, type ExportSettings } from "../../core/formats";
 import type { CropFrame } from "../../core/frame";
 import { outputName } from "../../core/naming";
+import { mimeType, type ImageFormat } from "../../core/sniff";
 import { encodeImage } from "../../export/encode-image";
 
 export type ExportStatus = "idle" | "exporting" | "done" | "failed";
@@ -18,7 +19,7 @@ export type ExportResult = {
   bytes: number;
 };
 
-export type ExportSource = { file: File; name: string };
+export type ExportSource = { file: File; name: string; format: ImageFormat };
 
 export function useExport() {
   const [status, setStatus] = useState<ExportStatus>("idle");
@@ -41,7 +42,8 @@ export function useExport() {
 
       try {
         const size = exportSize(frame, width);
-        bitmap = await createImageBitmap(source.file);
+        const sourceBlob = source.file.slice(0, source.file.size, mimeType(source.format));
+        bitmap = await createImageBitmap(sourceBlob, { imageOrientation: "from-image" });
         const blob = await encodeImage(bitmap, frame, size, settings);
         const name = outputName(source.name, exportFormatSpecs[settings.format].extension);
 
