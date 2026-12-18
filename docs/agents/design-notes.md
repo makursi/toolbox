@@ -27,6 +27,7 @@ named once; a row that names two trees is an area both settled.
 | UI 组件选择（shadcn 优先、手绘例外）                       | `shadcn components first for UI/UX`              |
 | 图片、表格与图片面板                                       | `V2`                                             |
 | 图片格式转换 / 格式卡行（1024px 起一行五张）               | `Image converter formats`                        |
+| 图片裁切（要做的 Tool、裁切模型与输入）                    | `Image cropper`                                  |
 | 图像上传 / 上传块（读取路由）                              | `Image upload`                                   |
 | 封面与图片资源                                             | `Image assets`, `Asset processing`               |
 | 封面生成器的三处文件上传（形状、文案、反馈）               | `Cover uploads`                                  |
@@ -3167,3 +3168,206 @@ None.
 - **Rewriting tests by dropping the accessibility, hit-area or state guards.**
   Rejected: only the layout, selectors, anchor slots and thresholds may move;
   the semantic guards stay and extend to the mobile Sheet.
+
+---
+
+# Image cropper — a cropping Tool inside the toolbox (2026-12-17)
+
+## The question
+
+The owner wants a new `image-cropper` Tool, with a product document outside the
+repo (`文档-2026-12-16.md`, 765 lines) and the reference page
+https://2x.nz/tools/image-cropper/. The PRD proposes import (click, drag,
+paste), a crop stage with free and fixed ratios, rotation and flips, guides, a
+circular avatar mode, PNG/JPEG/WebP export, custom width and quality, across
+phases V1.0/V1.1/V1.2 and P0/P1/P2. The tree settled over three rounds on the
+same day, and every branch is closed. The spec is issue **#370** and its tickets
+are **#371–#384**; this tree is their record.
+
+## Settled branches
+
+1. **The first release is P0 + P1, V1.0 and V1.1 in one build.** Import,
+   preview, free and fixed-ratio cropping, rotation and flips, PNG/JPEG/WebP
+   export, the circular avatar, the thirds grid, custom export width, JPEG/WebP
+   quality and touch ship together. P2 (undo/redo, more ratios, background fill,
+   more guides, processing history, batch) is out. Mobile is not a later phase:
+   the site's 390px and 44px rules already require it.
+2. **The crop frame is the fixed object; the picture moves and zooms under it.**
+   The stage holds one crop frame whose shape follows the chosen ratio. Eight
+   handles resize the frame; dragging inside the frame moves the picture; the
+   picture is zoomed by gestures and always covers the frame. The PRD's 5.2 and
+   5.3 stand; 5.4's "move the selection" is read as moving the picture. The
+   window is called 裁切框, not 选区.
+3. **Identity: title 图片裁切, slug `image-cropper`, Category media
+   (媒体工具).** The reference's 实用工具 placement and the "在线" prefix are
+   not taken. The words are 裁切 (not 裁剪), 裁切框, 原图, 取景. The description
+   draft is "裁切图片，调整比例与方向，导出 PNG、JPEG 或 WebP。"
+4. **Import accepts JPEG, PNG and WebP only, by byte sniffing.** No extension
+   trust and no `accept` attribute. Anything else, AVIF and BMP included, is
+   refused with one sentence. The image-converter's wider input list is not
+   inherited.
+5. **One picture per visit, 20 MB and 40 M pixels.** The numbers follow the
+   image-to-pdf precedent for one decode. The iOS canvas-area ceiling is
+   recorded as a known risk rather than defended by a different cap.
+6. **The page is a workbench inside the 960 column, and the action row is
+   pinned.** The empty state is a full-width drop zone (choose, drag, paste).
+   Once a picture is in, a file row runs across the top (name, original
+   size, 换一张, 移除). From 1280px (`xl`) the workbench is two columns: the
+   stage (about 604px of the 928 inner width) left and a 300px settings rail
+   right, in the
+   order 常用比例 → 旋转与翻转 → 三分线 → 圆形头像 → 导出（宽度、格式、质量）.
+   Below 1280px it is one column with the stage first. The zoom row and the crop
+   readout sit under the stage. The result row is pinned to the bottom of the
+   viewport on every width and is always rendered: 导出裁切图片, the disabled
+   reason, progress, a failure sentence, the download.
+7. **Custom width is optional and may upscale.** Empty means the crop's
+   original-pixel size (the placeholder shows it). The field takes an integer
+   1–8192; height is round(width × crop height ÷ crop width), at least 1. The
+   export is refused, with the reason on the button, when the longest side would
+   pass 8192 or the total would pass 40 M pixels (the import number). Upscaling
+   is allowed without a warning.
+8. **Quality is a native range, 0–100, default 90, only for JPEG and WebP.** PNG
+   renders no quality row at all. The value divided by 100 goes to the encoder.
+   This follows cover-generator's recorded reason: the shadcn Slider's single
+   thumb has no accessible name, so a labelled native `input[type=range]` is
+   used.
+9. **Circle mode locks 1:1 but not the format.** Turning 圆形头像 on forces the
+   ratio to 1:1 (the ratio row is disabled and shows 1:1); turning it off
+   restores the ratio it had before. The frame is drawn as a circle, its eight
+   handles on the square bounds. The format stays selectable: PNG and WebP keep
+   the outside transparent, JPEG flattens it to pure white, and any export
+   without alpha flattens transparent pixels to pure white. The default format
+   is PNG; toggling circle changes only the ratio.
+10. **A ratio switch keeps the centre and the area; reset re-centres the default
+    framing.** Any fixed-ratio switch, circle's 1:1 lock included, keeps the
+    frame's centre and area and takes the new shape (w = √(area × ratio), h =
+    √(area ÷ ratio)); when that would leave the picture, it is scaled down to
+    fit. 自由 releases the width/height link without resizing. After import the
+    ratio is 自由 and the frame is the whole picture. 重置裁切 (a text button at
+    the end of the export section) zeroes rotation and flips, returns zoom and
+    offset, and puts the frame at the largest centred frame of the current ratio
+    the whole picture can hold; ratio, circle, format, width and quality stay.
+11. **Output naming and the result.** `原文件名-裁切.<ext>`; no filename field.
+    Success still auto-downloads, and the pinned row keeps the name, dimensions
+    and byte count of the generated file plus a 下载 link (a real
+    `<a download>`). Every output-changing edit clears the result and re-arms; a
+    no-op such as reselecting the current ratio does not. A run shows 正在导出…
+    and blocks a second start; a failure shows its sentence in the row with no
+    download, the browser's or encoder's text only in the console.
+12. **Zoom inputs and the keyboard path.** Touch pinches; under the stage
+    are 缩小, the percentage readout and 放大; `+`/`-` also work. The
+    percentage's 100% is the picture exactly covering the frame. Ctrl/⌘ + wheel
+    is an additional desktop shortcut (the owner's choice on top of the base);
+    the plain wheel keeps scrolling the page. The crop frame is focusable
+    (accessible name 裁切框); arrow keys move the picture and Shift speeds the
+    move up; the eight handles are individually named buttons whose arrow keys
+    resize the side or corner. Keyboard alone can frame a crop.
+13. **Ratio labels follow the reference's use-case words.** 自由 / 1:1 头像 /
+    3:4 小红书 / 4:3 横图 / 16:9 封面 / 9:16 竖屏 / 2:3 海报 / 5:7 证件; the
+    number stays the primary read.
+14. **The cover was supplied and cropped in place.** The owner's 1920×1080
+    source became `/tools/image-cropper/cover.jpg` (1440×1080, quality 88,
+    centred 4:3 crop at 240,0) through `scripts/assets.py cover --move`; the
+    input and the would-be source copy are deleted at the owner's direction, and
+    the asset doc records it. `meta.cover` will name it.
+15. **Replacing the picture is a fresh import.** Any accepted new picture resets
+    the ratio to 自由, the frame to the whole new picture, rotation, flips, zoom
+    and offset, circle off, format PNG, width empty, quality 90. A refused new
+    file changes nothing about the current picture or its state; only the
+    refusal sentence shows.
+16. **Animated pictures are refused.** Animated WebP and APNG get their own
+    sentence, 这张图是动图，只能裁静态图。 (GIF is already under the
+    unsupported-format sentence). Detection reads the bytes: WebP's
+    `ANIM`/`VP8X` animation bit and PNG's `acTL` chunk. The first frame is never
+    taken silently.
+17. **One picture at a time; a multi-file drop or paste takes the first.** The
+    rest are ignored with the line 一次只能裁一张，已取第一张。 When the first
+    file is refused, only its refusal sentence shows; it does not look onward
+    for a substitute.
+18. **Input and output defaults.** EXIF orientation is honoured (all eight)
+    before the original size is read. Export is a re-encode: no source EXIF or
+    GPS, the canvas's sRGB; alpha is kept in PNG and WebP and flattened to pure
+    white for JPEG. Nothing is written to localStorage or IndexedDB; a refresh
+    clears the page. One picture only, no history.
+19. **The control layer.** Ratios and export format are single-select
+    ToggleGroups: ratios in two columns; format as three equal items PNG, JPEG,
+    WebP. Circle is a Switch with a label. Rotation and flips are four icon
+    Buttons with the accessible
+    names 向左旋转 90°, 向右旋转 90°, 水平翻转, 垂直翻转. Export width is an
+    Input with `inputMode="numeric"` and the label 导出宽度（像素）; quality is
+    the native range of branch 8. The primary action is a
+    Button 导出裁切图片; 重置裁切, 换一张, 移除 and 下载 are text buttons or
+    links.
+20. **Visitor-facing copy was approved, with px written as 像素.** 选择图片; the
+    empty-state hint 拖入图片，或粘贴剪贴板里的图片。; the file row 原图 2284 ×
+    1280 with 换一张 and 移除; the empty reason 先选择图片。;
+    headings 常用比例, 旋转与翻转, 导出; switch 圆形头像; the width
+    label 导出宽度（像素） with the crop's source width as placeholder and the
+    hint 留空用裁切框的原尺寸。; width
+    refusals 宽度要在 1 到 8192 之间。, 导出图的边长不能超过 8192 像素。, 导出图不能超过 4000 万像素。;
+    the readout 裁切框 1628 × 1053 像素; zoom 缩小 / 100%
+    / 放大; 重置裁切; 导出裁切图片; 正在导出…; the success
+    line 已生成 photo-裁切.png，1628 × 1053 像素，142
+    KB。 with 下载; 导出失败，请再试一次。; 正在读取…; and the
+    refusals 这个文件不是图片，换一个再试。, 这个格式的图片暂时不支持，请换成 JPEG、PNG 或 WebP 的图片。, 这张图片已经损坏，读不出来，换一张再试。, 这个文件有 25
+    MB，上限是 20 MB。, 这张图有 2284 ×
+    1280 像素，上限是 4000 万。, 这张图是动图，只能裁静态图。, 一次只能裁一张，已取第一张。 No
+    middle dots are used in visitor copy.
+21. **The thirds grid's control — the copy table never named one — is
+    a 三分线 Switch between 旋转与翻转 and 圆形头像, on by default.** Two
+    horizontal and two vertical hairlines show inside the crop frame and are
+    never exported. The grid was in the scope from the start; the spec names the
+    control and its default.
+
+## Open branches
+
+None.
+
+## Rejected branches, and why
+
+- **V1.0 only, with V1.1 in a later phase.** The reference surface is the whole
+  V1.0 + V1.1; splitting would rebuild the same layout and state twice.
+- **All of P2 now.** Undo/redo is edit history, batch is another list shape,
+  background fill is beyond cropping, history is storage.
+- **A selection moved and resized on an always-whole, fitted picture (the
+  reference screenshot's model).** Rejected: the PRD names picture move and zoom
+  as separate interactions, and a small face cannot be picked precisely on a
+  phone from a fitted whole image.
+- **Keeping 在线 in the registry title, or copying the
+  reference's 实用工具 category.** The site's existing titles carry no 在线, and
+  images and the cover generator already live in 媒体工具.
+- **AVIF and BMP inputs because a sibling has them.** The PRD names three
+  formats; "whatever the browser can decode" was already rejected for
+  image-to-pdf.
+- **50 MB/64 M or 100 MB/268 M limits.** A single crop is one decode; the
+  single-image precedent is the number already accepted for that job.
+- **An export button at the end of the rail, not pinned; or one long single
+  column.** The stage/rail split starts at 1280 because 1024 leaves the stage
+  only about 380px; the pinned row is the sibling's already-measured pattern.
+- **Width that may only shrink, or smaller 4096/16 M caps.** Exact platform
+  sizes are a real use; 40 M is the import number.
+- **Quality as three presets, a number field, or no control.** The PRD asks for
+  adjustment; the native range is the recorded labelled slider path.
+- **Circle locking the format to PNG, or disabling the switch on JPEG/WebP.**
+  The white-flatten rule from 9.3 is kept instead.
+- **A ratio switch that takes the largest new-ratio frame in the visible
+  picture, or no reset control.** Area-preserving keeps the framing from
+  jumping; reset gives back the default once the frame is wrong.
+- **The output name without a suffix, or a fixed date name.** The suffix keeps
+  the source name recognisable and the new file distinct.
+- **Pointer-only framing, or wheel zoom without a modifier.** The plain wheel is
+  the site's rejected scroll hijack; Ctrl/⌘ + wheel is accepted as the extra
+  shortcut, and the keyboard path is the base.
+- **Bare-number ratio labels, or the PRD's generic words.** The reference's
+  use-case labels were chosen; the number is still the primary read.
+- **Keeping some settings across a replacement picture.** A width from the old
+  picture applied to a new one would surprise; a replacement is a fresh import.
+- **Accepting an animated picture and cropping its first frame, silently or with
+  a note.** The sibling rejected the same quiet loss for GIF.
+- **Refusing a whole multi-file drop, or queueing the files.** Taking the first
+  with one line is forgiving without being a batch.
+- **Dropping EXIF orientation, keeping source metadata, or storing the state.**
+  The site's precedents already answer these; the PRD says a refresh re-imports.
+- **A dropdown for export format, or a bare checkbox for circle.** The
+  ToggleGroup and Switch are the layer's own single-choice controls; the owner
+  approved them with the rest of the copy table.
