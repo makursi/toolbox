@@ -9,6 +9,7 @@ import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
 import { cropOf, initialView, zoomIn, zoomOut, type CropView } from "./core/crop-view";
 import { exportPlan, exportSize } from "./core/export-size";
+import { DEFAULT_FORMAT, DEFAULT_QUALITY, type ExportFormat } from "./core/formats";
 import {
   changePictureLabel,
   downloadLabel,
@@ -26,6 +27,7 @@ import {
   widthLabel,
 } from "./core/hints";
 import { CropStage } from "./crop-stage/crop-stage";
+import { ExportControls } from "./export-controls/export-controls";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
 import { usePictureImport } from "./hooks/use-picture-import/use-picture-import";
 
@@ -38,6 +40,8 @@ export function ImageCropper() {
   const [dragging, setDragging] = useState(false);
   const [view, setView] = useState<CropView | null>(null);
   const [widthInput, setWidthInput] = useState("");
+  const [format, setFormat] = useState<ExportFormat>(DEFAULT_FORMAT);
+  const [quality, setQuality] = useState(DEFAULT_QUALITY);
   const { status, result, start, reset } = useExport();
   const hasView = view !== null;
 
@@ -77,13 +81,32 @@ export function ImageCropper() {
   const importPicture = useCallback(
     (files: readonly File[]) => {
       void importFiles(files).then((accepted) => {
-        if (accepted !== null) {
-          reset();
-          setView(initialView(accepted));
-        }
+        if (accepted === null) return;
+        setFormat(DEFAULT_FORMAT);
+        setQuality(DEFAULT_QUALITY);
+        reset();
+        setView(initialView(accepted));
       });
     },
     [importFiles, reset],
+  );
+
+  const changeFormat = useCallback(
+    (next: ExportFormat) => {
+      if (next === format) return;
+      setFormat(next);
+      reset();
+    },
+    [format, reset],
+  );
+
+  const changeQuality = useCallback(
+    (next: number) => {
+      if (next === quality) return;
+      setQuality(next);
+      reset();
+    },
+    [quality, reset],
   );
 
   const discard = useCallback(() => {
@@ -261,6 +284,13 @@ export function ImageCropper() {
               {widthHint}
             </p>
           </section>
+
+          <ExportControls
+            format={format}
+            onFormatChange={changeFormat}
+            onQualityChange={changeQuality}
+            quality={quality}
+          />
         </>
       )}
 
@@ -292,7 +322,7 @@ export function ImageCropper() {
             disabled={!canExport}
             onClick={() => {
               if (picture !== null && crop !== null && plan !== null && plan.size !== null) {
-                void start(picture, crop, plan.width ?? undefined);
+                void start(picture, crop, plan.width ?? undefined, { format, quality });
               }
             }}
           >
@@ -322,7 +352,7 @@ export function ImageCropper() {
 }
 
 function ResultLine({ result }: { result: ExportResult }) {
-  const url = useObjectUrl(result.blob, "image/png");
+  const url = useObjectUrl(result.blob, result.blob.type);
 
   return (
     <>

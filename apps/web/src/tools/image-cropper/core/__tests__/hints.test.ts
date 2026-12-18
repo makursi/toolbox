@@ -10,11 +10,13 @@ import {
   exportPixelLimit,
   exportSideLimit,
   exportingLabel,
+  formatHeading,
   generatedLine,
   multipleFilesNotice,
   needPicture,
   originalSize,
   pickLabel,
+  qualityLabel,
   readingLabel,
   removeLabel,
   widthHint,
@@ -42,6 +44,8 @@ describe("the Image cropper's visitor copy", () => {
     expect(exportFailed).toBe("导出失败，请再试一次。");
     expect(zoomOutLabel).toBe("缩小");
     expect(zoomInLabel).toBe("放大");
+    expect(formatHeading).toBe("导出格式");
+    expect(qualityLabel).toBe("质量");
     expect(changePictureLabel).toBe("换一张");
     expect(removeLabel).toBe("移除");
     expect(dropHint).toBe("拖入图片，或粘贴剪贴板里的图片。");
@@ -87,6 +91,8 @@ describe("the Image cropper's visitor copy", () => {
       downloadLabel,
       needPicture,
       exportFailed,
+      formatHeading,
+      qualityLabel,
       widthLabel,
       widthHint,
       widthRange,
