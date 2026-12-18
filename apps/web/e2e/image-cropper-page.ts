@@ -1,17 +1,10 @@
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
-/**
- * How the gate drives the Image cropper Tool.
- *
- * Everything here is a page-level action or a reading of the bytes that came
- * out, because this is where the spec sits: a real browser, the production
- * build, a real JPEG through the page's own picker, and a PNG read back with a
- * Node header reader and a blank page's canvas.
- */
+import { PNG_SIGNATURE, readPngHeader } from "./png-header";
+
+/** The gate's page-level actions and byte readings for the Image cropper Tool. */
 
 export const TOOL_PATH = "/tools/image-cropper";
-
-export const PNG_SIGNATURE = "89504e470d0a1a0a";
 
 /** Open the Tool and wait until React has claimed the page. */
 export async function open(page: Page): Promise<void> {
@@ -27,14 +20,7 @@ export type NamedBytes = { name: string; mimeType: string; buffer: Buffer };
 
 type CanvasImageOptions = { width?: number; height?: number; name?: string };
 
-/**
- * A picture in one of the accepted formats, built by the browser's own canvas
- * encoder, with four clearly coloured quadrants (red, green / blue, yellow).
- *
- * It is built in a page of its own (`AGENTS.md` → Gotchas: build a large
- * fixture in a page that is not the one under test), decoded back, and its
- * dimensions checked before it is handed over.
- */
+/** A picture in one of the accepted formats with four coloured quadrants, built and decoded in its own page (`AGENTS.md`). */
 async function canvasImage(
   context: BrowserContext,
   format: "jpeg" | "png" | "webp",
@@ -125,12 +111,7 @@ export async function webp(
   return canvasImage(context, "webp", options);
 }
 
-/**
- * Choose one file through the page's own 选择图片 button and its picker.
- *
- * The file chooser is what the real button opens; driving that event is the
- * page-level claim that the button is the way in.
- */
+/** Choose one file through the page's own 选择图片 button and its file chooser. */
 export async function chooseWithButton(
   page: Page,
   file: NamedBytes,
@@ -152,11 +133,7 @@ function transferEntries(files: readonly NamedBytes[]): TransferEntry[] {
   }));
 }
 
-/**
- * Drop real files onto the body, the way a visitor drops them anywhere on the
- * page. `delayMs` gives the dropped files a slow `arrayBuffer` so the reading
- * state can be observed before the bytes arrive.
- */
+/** Drop real files onto the body, with an optional slow `arrayBuffer` read for observing 正在读取…. */
 export async function dropFiles(
   page: Page,
   files: readonly NamedBytes[],
@@ -211,10 +188,7 @@ function pngChunk(type: string, payload: Buffer): Buffer {
   return Buffer.concat([length, Buffer.from(type, "latin1"), payload, Buffer.alloc(4)]);
 }
 
-/**
- * A PNG that stops after its header (and any extra chunks): enough for header
- * admission, never enough to decode.
- */
+/** A PNG that stops after its header and any extra chunks. */
 export function pngHeader(width: number, height: number, extraChunks: Buffer[] = []): Buffer {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
@@ -443,14 +417,6 @@ export async function readAlphaCounts(
   } finally {
     await reader.close();
   }
-}
-
-/** The PNG signature and IHDR dimensions, read in Node without the page's code. */
-export function readPngHeader(bytes: Buffer): { width: number; height: number } {
-  expect(bytes.subarray(0, 8).toString("hex"), "the download is not a PNG").toBe(PNG_SIGNATURE);
-  expect(bytes.subarray(12, 16).toString("latin1"), "the PNG has no IHDR first").toBe("IHDR");
-
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
 /** The JPEG signature and the first start-of-frame's dimensions, read in Node. */
@@ -690,13 +656,7 @@ export function decodePng(context: BrowserContext, bytes: Buffer): Promise<Decod
   return decodeImage(context, bytes, "image/png");
 }
 
-/**
- * A 64×48 PNG or WebP, transparent on the left half and opaque red on the right.
- *
- * Built by the browser's own canvas encoder in a page of its own, and its pixels
- * are checked before it is handed over, so the white-and-transparent claims
- * downstream speak in terms of what the encoder actually wrote.
- */
+/** A 64×48 PNG or WebP, transparent on the left half and opaque red on the right, checked before use. */
 export async function transparentImage(
   context: BrowserContext,
   format: "png" | "webp",
@@ -766,14 +726,7 @@ export async function transparentImage(
   }
 }
 
-/**
- * A 320×200 PNG of deterministic per-pixel noise, so its size tracks the encoder's
- * quality instead of a flat fill's.
- *
- * Checked to be incompressible before it is handed over: a periodic "noise"
- * fixture compresses to nothing and would make a size assertion pass on an image
- * that has none (`AGENTS.md` → Gotchas).
- */
+/** A 320×200 deterministic-noise PNG, checked to be incompressible before use (`AGENTS.md`). */
 export async function noisyPng(
   context: BrowserContext,
   options: { width?: number; height?: number; name?: string } = {},

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   HANDLES,
   MAX_SCALE,
+  ZOOM_STEP,
   type Handle,
   applyRatio,
   coverScale,
@@ -119,6 +120,20 @@ describe("a crop view", () => {
     expect(zoomIn(furthest)).toBe(furthest);
     expect(zoomBy(furthest, 2)).toBe(furthest);
     expect(pictureCoversFrame(furthest)).toBe(true);
+  });
+
+  it("keeps the zoom smooth after a rotation raises the scale past the cap", () => {
+    const turned = orientView(
+      { ...initialView(PICTURE), frame: { x: 0, y: 0, width: PICTURE.width, height: 1 } },
+      "rotate-right",
+    );
+    expect(turned.scale).toBeGreaterThan(maxScale(turned));
+
+    const out = zoomOut(turned);
+    expect(out.scale).toBeCloseTo(turned.scale / ZOOM_STEP);
+    expect(out.scale).toBeGreaterThan(maxScale(turned));
+    expect(zoomIn(turned)).toBe(turned);
+    expect(pictureCoversFrame(out)).toBe(true);
   });
 
   it("caps a tiny picture so a crop always has at least one source pixel", () => {

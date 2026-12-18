@@ -6,7 +6,7 @@ export const metadata = toolMetadata(meta);
 
 export default function ImageCropperPage() {
   return (
-    <ToolPage meta={meta}>
+    <ToolPage fill meta={meta}>
       <ImageCropper />
     </ToolPage>
   );

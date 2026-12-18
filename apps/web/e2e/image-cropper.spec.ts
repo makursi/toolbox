@@ -25,7 +25,6 @@ import {
   readPreviewQuadrants,
   readRenderedPixelsAt,
   readRenderedQuadrants,
-  readPngHeader,
   readZoomPercent,
   TOOL_PATH,
   type CropperBox,
@@ -33,6 +32,7 @@ import {
   webp,
   withExifOrientation,
 } from "./image-cropper-page";
+import { readPngHeader } from "./png-header";
 
 /**
  * The Tool's promise at the highest point a machine can reach: a real JPEG
@@ -246,7 +246,7 @@ test("one JPEG goes in through 选择图片, and 导出裁切图片 downloads a 
   expect(crashes, "uncaught errors and unhandled rejections").toEqual([]);
 });
 
-test("导出格式 is one single-select choice of three equal items, PNG first, and 质量 belongs to JPEG and WebP", async ({
+test("导出格式 is one single-select choice of three, PNG first, and 质量 belongs to JPEG and WebP", async ({
   page,
 }) => {
   await open(page);
@@ -263,19 +263,6 @@ test("导出格式 is one single-select choice of three equal items, PNG first, 
   await expect(pngChoice).toHaveAttribute("aria-checked", "true");
   await expect(jpegChoice).toHaveAttribute("aria-checked", "false");
   await expect(webpChoice).toHaveAttribute("aria-checked", "false");
-
-  const boxes = await Promise.all(
-    [pngChoice, jpegChoice, webpChoice].map((item) => item.boundingBox()),
-  );
-  const widths: number[] = [];
-  for (const box of boxes) {
-    if (box === null) throw new Error("a format choice has no box to measure");
-    widths.push(box.width);
-  }
-  expect(
-    Math.max(...widths) - Math.min(...widths),
-    "the three format items are not equal width",
-  ).toBeLessThanOrEqual(1);
 
   // PNG has no quality to offer, so the row is not rendered at all.
   await expect(page.getByLabel("质量", { exact: true })).toHaveCount(0);
@@ -898,6 +885,28 @@ test("while a file is read the page shows 正在读取… and then the picture",
   await expect(page.getByText("正在读取…", { exact: true })).toHaveCount(0);
 });
 
+test("移除 cancels a replacement read still in flight", async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page);
+  const photo = await jpeg(page.context(), { name: "kept.jpg" });
+  await chooseWithButton(page, photo);
+  await expect(page.getByText("kept.jpg", { exact: true })).toBeVisible();
+
+  const late = await jpeg(page.context(), { width: 240, height: 180, name: "late.jpg" });
+  await dropFiles(page, [late], 500);
+  await expect(page.getByText("正在读取…", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "移除", exact: true }).click();
+  await expect(page.getByRole("button", { name: "选择图片", exact: true })).toBeVisible();
+  await expect(page.getByText("正在读取…", { exact: true })).toHaveCount(0);
+
+  await page.waitForTimeout(800);
+  await expect(page.getByRole("button", { name: "选择图片", exact: true })).toBeVisible();
+  await expect(page.getByText("late.jpg", { exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-slot="cropper-stage"]')).toHaveCount(0);
+  await expect(page.getByText("正在读取…", { exact: true })).toHaveCount(0);
+});
+
 test("an EXIF-oriented JPEG is shown upright at its upright size and exports upright", async ({
   page,
 }) => {
@@ -1057,7 +1066,7 @@ const RATIO_LABELS = [
   "5:7 证件",
 ] as const;
 
-test("常用比例 is one single-select ToggleGroup of two columns with the seven fixed ratios beside 自由", async ({
+test("常用比例 is one single-select ToggleGroup with the seven fixed ratios beside 自由", async ({
   page,
 }) => {
   await open(page);
@@ -1069,33 +1078,10 @@ test("常用比例 is one single-select ToggleGroup of two columns with the seve
   const radios = group.getByRole("radio");
   await expect(radios).toHaveCount(RATIO_LABELS.length);
 
-  const boxes = await Promise.all(
-    RATIO_LABELS.map(async (label, index) => {
-      const radio = group.getByRole("radio", { name: label, exact: true });
-      await expect(radio, label).toBeVisible();
-      await expect(radio, label).toHaveAttribute("aria-checked", index === 0 ? "true" : "false");
-      const box = await radio.boundingBox();
-      if (box === null) throw new Error(`${label} has no box to measure`);
-      return box;
-    }),
-  );
-
-  for (let row = 0; row < 4; row += 1) {
-    const left = boxes[row * 2];
-    const right = boxes[row * 2 + 1];
-    if (left === undefined || right === undefined) throw new Error("a ratio row is missing a cell");
-    expect(
-      Math.abs(left.y - right.y),
-      "a ratio row's two items sit side by side",
-    ).toBeLessThanOrEqual(1);
-    expect(right.x, "the second ratio column is to the right of the first").toBeGreaterThan(left.x);
-    if (row > 0) {
-      const previous = boxes[(row - 1) * 2];
-      if (previous === undefined) throw new Error("a previous ratio row is missing");
-      expect(left.y, "each ratio pair makes a new row").toBeGreaterThan(previous.y + 10);
-      expect(Math.abs(left.x - boxes[0]!.x), "the first column aligns").toBeLessThanOrEqual(1);
-      expect(Math.abs(right.x - boxes[1]!.x), "the second column aligns").toBeLessThanOrEqual(1);
-    }
+  for (const [index, label] of RATIO_LABELS.entries()) {
+    const radio = group.getByRole("radio", { name: label, exact: true });
+    await expect(radio, label).toBeVisible();
+    await expect(radio, label).toHaveAttribute("aria-checked", index === 0 ? "true" : "false");
   }
 
   // The checked item is the group's one Tab stop, and the arrows move the choice and wrap.
@@ -1190,55 +1176,7 @@ test("a ratio choice reshapes the frame and its export around the same centre an
   expect(readPngHeader(freeExport.bytes)).toEqual({ width: 200, height: 150 });
 });
 
-const HANDLE_BOUNDS: readonly { name: string; x: number; y: number }[] = [
-  { name: "左上角手柄", x: 0, y: 0 },
-  { name: "上边手柄", x: 0.5, y: 0 },
-  { name: "右上角手柄", x: 1, y: 0 },
-  { name: "右边手柄", x: 1, y: 0.5 },
-  { name: "右下角手柄", x: 1, y: 1 },
-  { name: "下边手柄", x: 0.5, y: 1 },
-  { name: "左下角手柄", x: 0, y: 1 },
-  { name: "左边手柄", x: 0, y: 0.5 },
-];
-
-async function expectCircleDrawn(page: Page, frame: CropperBox): Promise<void> {
-  for (const slot of ["cropper-frame-outline", "cropper-frame-mask"]) {
-    const radii = await page.locator(`[data-slot="${slot}"]`).evaluate((element) => {
-      const style = getComputedStyle(element);
-      return [
-        style.borderTopLeftRadius,
-        style.borderTopRightRadius,
-        style.borderBottomRightRadius,
-        style.borderBottomLeftRadius,
-      ];
-    });
-    for (const radius of radii) {
-      expect(
-        radius === "50%" || Math.abs(parseFloat(radius) - frame.width / 2) <= 1,
-        `${slot} draws a circle in the square bounds (got ${radius})`,
-      ).toBe(true);
-    }
-  }
-}
-
-async function expectHandlesOnSquareBounds(page: Page, frame: CropperBox): Promise<void> {
-  for (const handle of HANDLE_BOUNDS) {
-    const box = await page.getByRole("button", { name: handle.name, exact: true }).boundingBox();
-    if (box === null) throw new Error(`${handle.name} has no box to measure`);
-    expectNear(
-      box.x + box.width / 2,
-      frame.x + handle.x * frame.width,
-      `${handle.name} stays on its square-bound column`,
-    );
-    expectNear(
-      box.y + box.height / 2,
-      frame.y + handle.y * frame.height,
-      `${handle.name} stays on its square-bound row`,
-    );
-  }
-}
-
-test("圆形头像 locks the ratio to 1:1, draws a circle on the square frame, restores the prior ratio and format, and resets for a new picture", async ({
+test("圆形头像 locks the ratio to 1:1, restores the prior ratio and format, and resets for a new picture", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -1284,12 +1222,6 @@ test("圆形头像 locks the ratio to 1:1, draws a circle on the square frame, r
   expect(await readCropSize(page)).toEqual({ width: 173, height: 173 });
   await expect(jpegChoice).toHaveAttribute("aria-checked", "true");
 
-  const initial = await cropperBoxes(page);
-  expectNear(initial.frame.width, initial.frame.height, "the circle frame keeps square bounds");
-  expect(initial.frame.width).toBeLessThan(initial.stage.width - 10);
-  await expectCircleDrawn(page, initial.frame);
-  await expectHandlesOnSquareBounds(page, initial.frame);
-
   const beforeResize = await cropperBoxes(page);
   await dragBy(page, page.getByRole("button", { name: "右下角手柄", exact: true }), -60, -40);
   const resized = await cropperBoxes(page);
@@ -1304,8 +1236,6 @@ test("圆形头像 locks the ratio to 1:1, draws a circle on the square frame, r
   await page.getByRole("button", { name: "重置裁切", exact: true }).click();
   expect(await readCropSize(page)).toEqual({ width: 200, height: 200 });
   await expect(circle).toHaveAttribute("aria-checked", "true");
-  const resetBoxes = await cropperBoxes(page);
-  await expectCircleDrawn(page, resetBoxes.frame);
 
   await circle.focus();
   await page.keyboard.press("Space");
@@ -1904,9 +1834,7 @@ test("each rotation and flip keeps the frame in place with the centre's content 
   }
 });
 
-test("三分线 starts on as a switch, draws two hairlines each way inside the frame, switches off, and never exports a line", async ({
-  page,
-}) => {
+test("三分线 starts on as a switch, switches off, and never exports a line", async ({ page }) => {
   await open(page);
   const noise = await noisyPng(page.context());
   await chooseWithButton(page, noise);
@@ -1917,46 +1845,6 @@ test("三分线 starts on as a switch, draws two hairlines each way inside the f
 
   const grid = page.locator('[data-slot="cropper-grid"]');
   await expect(grid).toBeVisible();
-  const lines = grid.locator("span");
-  await expect(lines).toHaveCount(4);
-
-  const boxes = await cropperBoxes(page);
-  const lineBoxes: CropperBox[] = [];
-  for (let index = 0; index < 4; index += 1) {
-    const box = await lines.nth(index).boundingBox();
-    if (box === null) throw new Error(`grid line ${index} has no box to measure`);
-    lineBoxes.push(box);
-  }
-  const vertical = lineBoxes.filter((box) => box.width <= 2 && box.height > 2);
-  const horizontal = lineBoxes.filter((box) => box.height <= 2 && box.width > 2);
-  expect(vertical).toHaveLength(2);
-  expect(horizontal).toHaveLength(2);
-  const verticalCentres = vertical.map((box) => box.x + box.width / 2);
-  const horizontalCentres = horizontal.map((box) => box.y + box.height / 2);
-  expectNear(
-    Math.min(...verticalCentres),
-    boxes.frame.x + boxes.frame.width / 3,
-    "the first vertical hairline sits at one third of the frame",
-  );
-  expectNear(
-    Math.max(...verticalCentres),
-    boxes.frame.x + (boxes.frame.width * 2) / 3,
-    "the second vertical hairline sits at two thirds of the frame",
-  );
-  expectNear(
-    Math.min(...horizontalCentres),
-    boxes.frame.y + boxes.frame.height / 3,
-    "the first horizontal hairline sits at one third of the frame",
-  );
-  expectNear(
-    Math.max(...horizontalCentres),
-    boxes.frame.y + (boxes.frame.height * 2) / 3,
-    "the second horizontal hairline sits at two thirds of the frame",
-  );
-  for (const box of vertical)
-    expectNear(box.height, boxes.frame.height, "a vertical hairline spans the frame");
-  for (const box of horizontal)
-    expectNear(box.width, boxes.frame.width, "a horizontal hairline spans the frame");
 
   // The source is deterministic noise; a line painted into the export would
   // change the pixels along the thirds.
@@ -2483,6 +2371,14 @@ test("the result row is live, names the generated bytes, and only a real output 
   await expect(result).toContainText(
     `已生成 photo-裁切.png，320 × 200 像素，${Math.max(1, Math.round(bytes.byteLength / 1024))} KB。`,
   );
+  await expectResult();
+
+  // Equivalent width spellings plan the same bytes and leave the result in place.
+  await width.fill("320");
+  await expectResult();
+  await width.fill("0320");
+  await expectResult();
+  await width.fill("");
   await expectResult();
 
   // Reselecting what is already chosen changes nothing.

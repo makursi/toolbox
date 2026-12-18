@@ -72,4 +72,16 @@ describe("sameOutput", () => {
     expect(sameOutput(state(), empty)).toBe(false);
     expect(sameOutput(empty, state())).toBe(false);
   });
+
+  it("ignores width spellings that plan the same export", () => {
+    expect(sameOutput(state(), state({ width: "320" }))).toBe(true);
+    expect(sameOutput(state({ width: "640" }), state({ width: "0640" }))).toBe(true);
+    expect(sameOutput(state({ width: "640" }), state({ width: " 640 " }))).toBe(true);
+  });
+
+  it("sees a width change that changes the planned size or its availability", () => {
+    expect(sameOutput(state(), state({ width: "640" }))).toBe(false);
+    expect(sameOutput(state(), state({ width: "0" }))).toBe(false);
+    expect(sameOutput(state({ width: "8192" }), state({ width: "640" }))).toBe(false);
+  });
 });

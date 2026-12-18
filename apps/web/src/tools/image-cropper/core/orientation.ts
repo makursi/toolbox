@@ -105,13 +105,7 @@ export function swapsSides(orientation: ExifOrientation): boolean {
   return orientation >= 5;
 }
 
-/**
- * The picture's dimensions as a visitor sees them.
- *
- * The last four values turn the picture by a quarter, so the stored width and
- * height swap with it. The pixel count is unchanged, so the pixel limit holds
- * either way.
- */
+/** The picture's upright dimensions: values 5–8 swap the stored width and height. */
 export function displaySize(
   size: { width: number; height: number },
   orientation: ExifOrientation,

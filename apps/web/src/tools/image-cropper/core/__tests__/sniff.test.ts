@@ -33,6 +33,22 @@ function isoBmff(majorBrand: string, compatibleBrands: string[]): Uint8Array {
   return bytes((size >> 24) & 0xff, (size >> 16) & 0xff, (size >> 8) & 0xff, size & 0xff, ...body);
 }
 
+function bmp(width: number, height: number, planes = 1, bpp = 24): Uint8Array {
+  const header = new Uint8Array(54);
+  const view = new DataView(header.buffer);
+  header[0] = 0x42;
+  header[1] = 0x4d;
+  view.setUint32(2, header.length, true);
+  view.setUint32(10, 54, true);
+  view.setUint32(14, 40, true);
+  view.setInt32(18, width, true);
+  view.setInt32(22, height, true);
+  view.setUint16(26, planes, true);
+  view.setUint16(28, bpp, true);
+
+  return header;
+}
+
 describe("sniffFormat", () => {
   it("reads a JPEG, a PNG and a WebP from their own signatures", () => {
     expect(sniffFormat(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe("jpeg");
@@ -43,7 +59,8 @@ describe("sniffFormat", () => {
   it("recognises the formats this Tool does not take as images", () => {
     expect(sniffFormat(bytes(...ascii("GIF87a")))).toBe("gif");
     expect(sniffFormat(bytes(...ascii("GIF89a")))).toBe("gif");
-    expect(sniffFormat(bytes(0x42, 0x4d, 0x36, 0x00))).toBe("bmp");
+    expect(sniffFormat(bmp(64, 48))).toBe("bmp");
+    expect(sniffFormat(bmp(64, -48, 1, 32))).toBe("bmp");
     expect(sniffFormat(isoBmff("avif", ["avif", "mif1"]))).toBe("avif");
     expect(sniffFormat(isoBmff("heic", ["heic", "mif1"]))).toBe("heic");
     expect(sniffFormat(isoBmff("mif1", ["mif1"]))).toBe("heic");
@@ -52,6 +69,7 @@ describe("sniffFormat", () => {
   it("answers null for anything that is not an image", () => {
     expect(sniffFormat(bytes())).toBeNull();
     expect(sniffFormat(bytes(...ascii("this is text, renamed to .png")))).toBeNull();
+    expect(sniffFormat(bytes(...ascii("BM is only text, not a bitmap")))).toBeNull();
     expect(sniffFormat(bytes(...ascii("RIFF"), 0, 0, 0, 0, ...ascii("WAVE")))).toBeNull();
     expect(sniffFormat(isoBmff("mp42", ["isom", "mp42"]))).toBeNull();
   });
@@ -59,6 +77,15 @@ describe("sniffFormat", () => {
   it("answers null for a signature cut short before it is complete", () => {
     expect(sniffFormat(bytes(0x89, 0x50, 0x4e))).toBeNull();
     expect(sniffFormat(bytes(0xff, 0xd8))).toBeNull();
+    expect(sniffFormat(bmp(64, 48).subarray(0, 28))).toBeNull();
+  });
+
+  it("rejects a BMP-like header whose DIB fields do not describe a bitmap", () => {
+    expect(sniffFormat(bmp(0, 48))).toBeNull();
+    expect(sniffFormat(bmp(64, 0))).toBeNull();
+    expect(sniffFormat(bmp(64, 48, 2))).toBeNull();
+    expect(sniffFormat(bmp(64, 48, 1, 0))).toBeNull();
+    expect(sniffFormat(bmp(64, 48, 1, 7))).toBeNull();
   });
 
   it("reads the whole ftyp brand list within the declared byte length", () => {

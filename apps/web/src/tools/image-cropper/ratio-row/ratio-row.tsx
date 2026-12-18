@@ -3,20 +3,8 @@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { ratioHeading, ratioLabels } from "../core/hints";
+import { arrowChoice } from "../core/keyboard";
 import { RATIOS, type Ratio } from "../core/ratios";
-
-function ratioInDirection(ratio: Ratio, key: string): Ratio | null {
-  const direction =
-    key === "ArrowRight" || key === "ArrowDown"
-      ? 1
-      : key === "ArrowLeft" || key === "ArrowUp"
-        ? -1
-        : 0;
-  if (direction === 0) return null;
-
-  const index = RATIOS.indexOf(ratio);
-  return RATIOS[(index + direction + RATIOS.length) % RATIOS.length] ?? ratio;
-}
 
 /** One single-select ToggleGroup of the eight ratio choices, two per row. */
 export function RatioRow({
@@ -39,7 +27,7 @@ export function RatioRow({
         disabled={disabled}
         onKeyDown={(event) => {
           if (disabled) return;
-          const next = ratioInDirection(ratio, event.key);
+          const next = arrowChoice(RATIOS, ratio, event.key);
           if (next === null) return;
           event.preventDefault();
           if (next !== ratio) onRatioChange(next);

@@ -1,7 +1,4 @@
-/**
- * How much one picture may be: the file's bytes and the pixels one decode
- * would ask for. Each refusal names the real number and the limit it crossed.
- */
+/** How much one picture may be: the file's bytes and the pixels one decode would ask for. */
 
 const MEGABYTE = 1024 * 1024;
 const PIXELS_PER_WAN = 10_000;
@@ -12,11 +9,7 @@ export const MAX_IMAGE_MEGABYTES = 20;
 /** The per-file byte limit. */
 export const MAX_IMAGE_BYTES = MAX_IMAGE_MEGABYTES * MEGABYTE;
 
-/**
- * The most pixels one image may decode to. A header can name this many in a
- * few dozen bytes, so the count is read from the header before decoding and
- * again from the decoded bitmap.
- */
+/** The most pixels one image may decode to, read from its header and again from the decoded bitmap. */
 export const MAX_IMAGE_PIXELS = 40_000_000;
 
 /** Why a file was refused because of its size. */

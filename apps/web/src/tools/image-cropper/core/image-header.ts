@@ -1,4 +1,4 @@
-import { ascii } from "./bytes";
+import { ascii, PNG_SIGNATURE } from "./bytes";
 import type { Size } from "./frame";
 import { readExifOrientation, type ExifOrientation } from "./orientation";
 import type { ImageFormat } from "./sniff";
@@ -20,11 +20,9 @@ export function readImageHeader(format: ImageFormat, bytes: Uint8Array): ImageHe
   return size === null ? null : { size, orientation: 1 };
 }
 
-const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-
 function readPngSize(bytes: Uint8Array): Size | null {
   if (bytes.byteLength < 24) return null;
-  if (!pngSignature.every((byte, index) => bytes[index] === byte)) return null;
+  if (!PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) return null;
   if (ascii(bytes, 12, 4) !== "IHDR") return null;
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -142,7 +140,7 @@ export function isAnimatedImage(format: ImageFormat, bytes: Uint8Array): boolean
 
 function isApng(bytes: Uint8Array): boolean {
   if (bytes.byteLength < 8) return false;
-  if (!pngSignature.every((byte, index) => bytes[index] === byte)) return false;
+  if (!PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) return false;
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 8;

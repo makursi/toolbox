@@ -53,14 +53,25 @@
   `ToggleGroup` 的单选模式（`radiogroup` /
   `radio`），比例两列、格式三项等宽；旋转与翻转是四枚只有图标、用 `aria-label`
   与 `title` 命名的按钮；三分线与圆形头像各是一个带 `<label for>`
-  的 Switch；质量是原生
-  `input[type=range]`，标签 质量。重置裁切 是文字按钮，放在导出段内。
+  的 Switch；质量是原生 `input[type=range]`，由 `<label for>` 与同名的
+  `aria-label` 命名为 质量。重置裁切 是文字按钮，放在导出段内。
 - **结果行**
-  `cropper-result`：`sticky bottom-0`，每时每刻都渲染。第一行是 导出裁切图片 按钮以及当时的禁用理由（无图时是 先选择图片。，宽度不合法时是那句宽度 / 边长 / 像素原因）；第二行是一个
+  `cropper-result`：`sticky bottom-0`，每时每刻都渲染，钉在视口底边，空态也一样。页面根容器用
+  `flex-1` 撑满 `ToolPage` 剩下的高度（`ToolPage` 的
+  `fill`）并以负下边距吃进页内下边距，结果行再用 `mt-auto`
+  压到底；空态页面因此不滚动，结果行底沿就在视口底边，载入页比视口高时仍按 sticky 行为钉底且不压住上方内容。第一行是 导出裁切图片 按钮以及当时的禁用理由（无图时是 先选择图片。，宽度不合法时是那句宽度 / 边长 / 像素原因）；第二行是一个
   `aria-live="polite"`
   区域，放失败句或结果句加 下载 链接。结果行是唯一的导出入口，也是空态的「还缺什么」提示。
 - 标题、`metadata` 与分类页上的 Tool Card 是站点级 `ToolPage`
   外壳与分类页的，不在本文件职权内。
+- **手绘例外（裁切框与八枚手柄）**：裁切框是舞台上的可聚焦 `role="application"`
+  几何面（`tabIndex=0`，方向键移动图片、指针拖动改框），八枚手柄是钉在框边上、用
+  `data-handle`
+  驱动指针与键盘改框的绝对定位按钮。没有官方 shadcn 组件覆盖这种「坐标系内的矩形面 + 随框几何定位的手柄」结构与行为，官方
+  `Button`
+  的自带盒子、排版与动效也会和 44px 命中区覆盖层及几何定位冲突（站点规则的 a、b 两款例外）；所以这两处保留手绘的原生
+  `div` 与 `<button>`，手柄仍挂 `.touch-target`
+  达到 44px。改动它们时继续按这条记录复核。
 
 ## 取景模型
 
@@ -80,7 +91,9 @@
 
 - **缩放**：`zoomTo(view, targetZoom, anchor = frameCentre(view))` 把目标乘上
   `coverScale` 后夹在
-  `[coverScale, max(coverScale, maxScale(view))]`；保持锚点下的源像素不动，再把偏移夹回盖住。缩小 / 放大 与
+  `[coverScale, max(coverScale, maxScale(view), view.scale)]`；上限至少是当前 scale，所以方向把 scale 抬到
+  `maxScale`
+  之上后，缩小仍平滑退回而不是跳到上限，放大则停在当前值。保持锚点下的源像素不动，再把偏移夹回盖住。缩小 / 放大 与
   `+`/`=`、`-` 每按一次乘除 `ZOOM_STEP = 1.1`；捏合把两指起始距离比乘到起始
   `zoomOf` 上，锚点是起始中点。Ctrl/⌘ + 滚轮只在舞台元素上用 `preventDefault`
   改缩放，增量非零才动，向上放大；没有修饰键的滚轮不拦，照常滚页面。缩放以框中心为默认锚点；夹紧后若回到同一
@@ -131,7 +144,9 @@
   `FF D8 FF`，PNG 看八字节签名，WebP 看 `RIFF` + `WEBP`。AVIF（brand `avif` /
   `avis` /
   `avio`）、HEIC（`heic`、`heix`、`hevc`、`hevx`、`heim`、`heis`、`hevm`、`hevs`、`mif1`、`msf1`）、GIF（`GIF87a`
-  / `GIF89a`）与 BMP（`BM`）被认成「认识但不收」，其它字节是
+  / `GIF89a`）与 BMP（`BM`
+  且 DIB 头合法：已知 DIB 长度、平面数为 1、宽高非零、位深合法；纯文本以 `BM`
+  开头不是图片）被认成「认识但不收」，其它字节是
   `null`，即不是图片。文件扩展名、`File.type` 与输入框的 `accept`
   从不参与决定（也没有 `accept`）。
 - **四句拒绝**（`core/refusal.ts`，一句一类，互相不同，均有单测）：`null`
@@ -158,11 +173,12 @@
   `bitmap.close()`，`Picture` 存文件名、原
   `File`、解码后的宽高与格式。解码抛错一律回到损坏句。
 - **一张图**：输入的多个文件只检查第一个。第一个被收下且一次来了多个，消息是 一次只能裁一张，已取第一张。；第一个被拒就只显示它的拒绝句，不再试后面的。读取是串行的
-  `queue`，`pending`
-  计数归零才把 正在读取… 收起。被拒的替换图不碰当前图片、视图、导出设置与已生成的结果；只有消息变。被收下的替换图走
+  `queue`，`pending` 计数归零才把 正在读取… 收起。每次 `importFiles`
+  与 移除 都推进 `core/import-generation.ts`
+  的代次：更早的排队读取即使后来完成，也不再改图片或消息；移除立即清掉 reading，所以它的迟到结果不会被页面收下。被拒的替换图不碰当前图片、视图、导出设置与已生成的结果；只有消息变。被收下的替换图走
   `freshImport`：比例 自由、框 = 整张新图、方向 1、缩放 1、偏移 0、圆形头像关、格式 PNG、宽度空、质量 90；`ratioBeforeCircle`
   也回到 自由。**三分线开关不在其中**，换图、移除、重置都保持它原来的值（见下节）。
-- 移除 清掉图片与消息，并把编辑器置于
+- 移除 清掉图片、消息与读取状态，并把编辑器置于
   `EMPTY_EDITOR`（视图空、PNG、90、宽度空、圆形头像关）；三分线也算它的「原来的值」。
 
 ## 导出面
@@ -253,9 +269,12 @@
 - **失效的唯一规则**：`core/invalidation.ts` 的 `OutputState` 是
   `{ picture, view, format, quality, width, circle }`。`sameOutput`
   逐项比较：`picture` 按**对象身份**（同名同尺寸的新图也是新图）；`view` 比
-  `orientation`、`ratio`、`scale`、`picture.width/height`、`frame.x/y/width/height`、`offset.x/y`；再比
-  `format`、`quality`、`width`（原始字符串）与 `circle`。`useExport`
-  有一个 effect 盯 `output`：`sameOutput` 为假就更新 `previous`、`generation`
+  `orientation`、`ratio`、`scale`、`picture.width/height`、`frame.x/y/width/height`、`offset.x/y`；宽度不比原始字符串，而是用
+  `cropOf(view)` 与 `exportPlan(crop, width)`
+  比实质输出（计划尺寸的宽高与原因都相同才算相同：`""`、`" 320 "`、`"0320"`
+  与裁切宽 320 时的 `"320"` 等价；改变尺寸或可用性才失效）；再比
+  `format`、`quality` 与 `circle`。`useExport` 有一个 effect 盯
+  `output`：`sameOutput` 为假就更新 `previous`、`generation`
   加一、`setResult(null)`，并且不在运行时把状态收回 `idle`；渲染时
   `currentResult` 再用一次 `sameOutput`
   过滤。所以改变图片、裁切框、比例、方向、缩放、翻转、圆、格式、宽度或质量都会让下载链接与「已生成」句立刻消失并重新武装按钮；重选当前比例 / 格式、把框拖到夹紧处不动、切三分线都不是输出变化，结果照旧。输出改变发生在运行中时，那次运行最终既不设结果也不下载。
@@ -316,27 +335,37 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
 
 ## 量具与门禁
 
-- **命中区量具**（`apps/web/scripts/touch-targets.mjs` 的 `PAGES`）：`fileInput`
-  是隐藏的 `input[type=file]`，先把共享 fixture 交给它再量载入态。`controls`
-  按名声明：换一张、移除、八枚手柄、缩小、放大、八条比例、四枚方向、PNG / JPEG /
-  WebP、重置裁切、导出裁切图片，加上外壳控件。**选择图片**只在空态存在，**质量**只在 JPEG
-  / WebP 存在（抓取态是默认 PNG），所以这两个名字不在 `controls`
-  里；导出宽度输入、三分线、圆形头像只由 `<label for>` 命名，`LABEL`
-  读不到，所以放在
+- **命中区量具**（`apps/web/scripts/touch-targets.mjs` 的
+  `PAGES`）：两个页面条目覆盖 image-cropper 的两种状态。`image-cropper` 的
+  `fileInput` 是隐藏的
+  `input[type=file]`，先把共享 fixture 交给它，再用页面自己的 导出格式 单选切到 JPEG，好让载入态的
+  `controls`
+  按名包含：换一张、移除、八枚手柄、缩小、放大、八条比例、四枚方向、PNG / JPEG /
+  WebP、重置裁切、导出裁切图片、**质量**（原生 range 带同名
+  `aria-label`，`LABEL`
+  读得到），加上外壳控件。导出宽度输入、三分线、圆形头像只由 `<label for>`
+  命名，`LABEL` 读不到，所以仍放在
   `carriers`：`#cropper-export-width`、`#cropper-thirds-grid`、`#cropper-circle-avatar`（每个都必须带
-  `.touch-target`）。`outgoing: ["body"]` 做整页无出站层扫描；`resultRow: true`
-  让页面级 Claim 读结果行。
+  `.touch-target`）；`outgoing: ["body"]` 和 `resultRow: true`
+  在两个条目上都保留。`image-cropper-empty` 没有 `fileInput`，在空态按名量
+  **选择图片** 与外壳控件，同样扫整页无出站层并让 `resultRow` 读结果行。
 - **Claim
-  `pinned-result-row`**（#383）：只在窄例上的 image-cropper 跑。`PINNED_RESULT_ROW`
+  `pinned-result-row`**（#383）：在 image-cropper 的两个条目、所有宽度与两套配色上跑。`PINNED_RESULT_ROW`
   把 `[data-slot="cropper-result"]`
   在文档顶部、滚动一半、底部三个位置的上下沿、`scrollY`
-  与视口高度读出来；**页面必须真的滚得动（滚动余量 >
-  40px）**，否则报红而不是沉默。框要在三个位置都在视口内，顶部与正中的底沿要在视口底边（±2px），底部只要求仍在视口内（Tool 页的
-  `py-10` 留了 40px 的流内位置）。证伪：390×900 上把
-  `[data-slot="cropper-result"]` 的 `position` 注入成
-  `static`，行随页滚走，顶部 / 正中读在视口下方。它是页面级 `pinned-result-row`
-  的注入条目，默认值和读数在 `apps/web/docs/design/instruments.md` 与
-  `.agents/skills/instruments/references/touch-target-claims.md`。
+  与视口高度读出来。页面可滚动（滚动余量 >
+  40px）时，三个位置都须在视口内，顶部与正中的底沿贴住视口底边（±2px），底部仍在视口内（载入页底部流内位置会因页面自己的下边距高于底边，但结果行的 sticky 位置在滚动末端留在视口底边）；不可滚动（空态短页）时，三个位置的底沿都须贴住视口底边（±2px）。证伪有两条：390×900 载入页把
+  `position` 注入成
+  `static`，行随页滚走，顶部 / 正中读在视口下方；1440×900 空态页把 `margin-top`
+  注入成 `0`，结果行回到正常流上方，不再贴视口底边。
+- **Claim `cropper-geometry`**（#383 复审）：只在带图载入的 `image-cropper`
+  条目跑。`CROPPER_GEOMETRY`
+  先由页面自己的 圆形头像 开关切到圆模式，读五组几何，再把开关关回去：八条比例成两列四行（同行顶边 ±1px、左缘对齐、第二列在右、每行都在上一行下方）；三个导出格式项等宽（最大最小宽差 ≤1px）；圆模式下裁切框为正方形（±2px）且
+  `cropper-frame-outline` 与 `cropper-frame-mask` 四角半径为 `50%`
+  或半宽（±1px）；八枚手柄中心落在方框四角与四边中点（±2px）；`cropper-grid`
+  的四条发丝线两条竖向、两条横向，中心落在 1/3 与 2/3（±2px）且长度铺满框（±2px）。证伪：1440×900 给
+  `[data-slot="cropper-ratios"] [role="radiogroup"]` 注入
+  `grid-template-columns: 1fr`，比例网格变一列，只有比例那一行变红，其余四行保持绿。
 - **指纹**（`apps/web/scripts/ui-fingerprint.mjs`）：`fileInput`
   给共享 fixture 后，`anchors` 声明载入态：`tool-page` 与外壳锚点，再加上
   `cropper-file-row`、`cropper-message`、`cropper-workbench`、`cropper-stage-column`、`cropper-stage`、`cropper-stage-view`、`cropper-picture`、`cropper-frame-mask`、`cropper-frame`、`cropper-frame-outline`、`cropper-grid`、`cropper-zoom-readout`、`cropper-crop-readout`、`cropper-settings`、`cropper-ratios`、`cropper-orientation`、`cropper-thirds`、`cropper-circle`、`cropper-export`、`cropper-export-controls`、`cropper-result`。空态只有
@@ -345,7 +374,9 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
   `anchors`，否则每个文件后的视图都会把它读成缺锚点。`cropper-grid`
   在默认三分线开着时存在，指纹拍的正是这个默认状态。
 - **其它门禁**：`apps/web/e2e/image-cropper.spec.ts` 断言 `qa-checklist.md`
-  里的 ▣ 项（路由、目录卡、sitemap、导入、拒绝、方向、框、比例、重置、导出、结果与键盘）；`apps/web/e2e/no-outbound-requests.spec.ts`
+  里的 ▣ 项（路由、目录卡、sitemap、导入、拒绝、方向、框、比例、重置、导出、结果与键盘），包括等宽宽度的等价拼写不失效与移除取消进行中的读取；等宽格式项、比例两列、圆框半径、手柄在方框边、三分线位置的**绘制几何**只在
+  `cropper-geometry`
+  量具里断言，门禁不再直接读这些计算样式或盒子。`apps/web/e2e/no-outbound-requests.spec.ts`
   另跑一次本页的导入与导出，断言零跨源请求、零 console 噪音与零未捕获错误；`apps/web/e2e/accessibility.spec.ts`
   在 `/tools/image-cropper`
   的浅色与深色各跑一遍 axe（1280×900）；`site-shell.spec.ts` 与
@@ -354,7 +385,8 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
 - **单测**：`core/__tests__/`
   覆盖所有纯层：嗅探、准入顺序与两道限制、解码尺寸复查、APNG
   / 动画 WebP、八值方向与 EXIF 读法、取景算术（盖住、缩放夹紧、移动、手柄、固定比例、重塑、重置）、键盘步长、导出尺寸与守卫、圆与底色、格式表与质量映射、命名、失效比较、每句访客原文；`__tests__/meta.test.ts`
-  盯身份与封面。
+  盯身份与封面。复审补的单测盯住：方向抬高缩放后的平滑缩小、宽度等价拼写的失效比较、BMP 头字段校验、比例 / 格式共用的方向键回绕、`core/import-generation.ts`
+  的代次取消。
 
 ## 已知风险
 

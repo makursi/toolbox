@@ -1620,3 +1620,30 @@ complete。**指纹**：`PAGES`
 passed（2.0m）、exit 0；axe 在 image-cropper 的浅色与深色各通过，新的 cropper
 no-outbound 用例通过。**文档**：instruments.md 的 touch-targets / ui-fingerprint
 / axe 页数与退出条件、三份 references 的页面 / 读数 / Claim 行已同步。
+
+**#383 的复审修复（2026-12-18；spec
+#370）**：**单测先红**：给缩放上限、等价宽度计划、BMP 头字段、方向键回绕与导入代次加测试后，`vitest`
+聚焦跑出 7 个失败（含缺失的 `import-generation` 模块），修复后那 7 个文件 61
+passed。**门禁先红**：临时撤掉 `remove`
+的代次与 reading 清理、退回按原始宽度字符串比较，`CI=1 PW_PORT=32400 ... playwright test e2e/image-cropper.spec.ts -g "移除 cancels|the result row is live"`
+两条都红（迟到文件仍被收下；等价宽度编辑清掉下载链接），恢复后同一命令 2
+passed（11.6s）并重新构建。**最终门禁**：`pnpm gate` **15 步全绿**，Vitest **884
+passed /
+98 文件**；`CI=1 PW_PORT=32400 pnpm --filter @toolbox/web exec playwright test e2e/image-cropper.spec.ts`
+**38 passed（48.6s）**，`cover-generator`、`no-outbound-requests` 与
+`accessibility` **41 passed（50.7s）**。**量具（自有运行，INSTRUMENT_PORT=32401
+CDP_PORT=9344，每次 cleanup
+complete）**：`pnpm instruments -- --claim hit-areas --claim named-controls --claim pinned-result-row --claim cropper-geometry --case 1440x900`
+exit 0、`ALL PASS`（58.4s；新 `image-cropper-empty`
+的选择图片与 JPEG 状态的 质量 都量到）；`--case 390x900`
+同四条 Claim 连同桌面 / 触屏两支全部 PASS，exit
+0。**证伪**：`--falsify --claim pinned-result-row --claim cropper-geometry --case 1440x900`
+**ALL FALSIFIED**（11.5s）：空态注入
+`[data-slot="cropper-result"] { margin-top: 0 }`
+后行在 417..516、离开 900 视口底边，比例网格注入 `grid-template-columns: 1fr`
+后只有比例行红、其余四条几何行仍绿，恢复后都绿；`--falsify --claim pinned-result-row --case 390x900`
+**ALL FALSIFIED**（10.0s）：载入页注入 `position: static`
+后顶部与正中读在 1627..1726 /
+1214..1313，恢复后绿。**其它**：`pnpm fmt:check`、comment/docs
+checks 与类型检查在全量 `pnpm gate` 中通过；`pnpm build` 用
+`NEXT_PUBLIC_BLOB_HOST` 与 `BLOB_FAKE=1` 构建成功。

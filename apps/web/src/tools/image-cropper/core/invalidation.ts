@@ -1,4 +1,5 @@
-import type { CropView } from "./crop-view";
+import { cropOf, type CropView } from "./crop-view";
+import { exportPlan } from "./export-size";
 import type { ExportFormat } from "./formats";
 
 /**
@@ -19,11 +20,27 @@ export function sameOutput(a: OutputState, b: OutputState): boolean {
   return (
     a.picture === b.picture &&
     sameView(a.view, b.view) &&
+    samePlannedExport(a.view, a.width, b.view, b.width) &&
     a.format === b.format &&
     a.quality === b.quality &&
-    a.width === b.width &&
     a.circle === b.circle
   );
+}
+
+function samePlannedExport(
+  a: CropView | null,
+  widthA: string,
+  b: CropView | null,
+  widthB: string,
+): boolean {
+  if (a === null || b === null) return widthA === widthB;
+
+  const planA = exportPlan(cropOf(a), widthA);
+  const planB = exportPlan(cropOf(b), widthB);
+  if (planA.reason !== planB.reason) return false;
+  if (planA.size === null || planB.size === null) return planA.size === planB.size;
+
+  return planA.size.width === planB.size.width && planA.size.height === planB.size.height;
 }
 
 function sameView(a: CropView | null, b: CropView | null): boolean {
