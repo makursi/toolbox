@@ -19,7 +19,7 @@ Sidebar 贴视口左缘、占满视口高；主区域的页头带着侧栏触发
 
 ## 开始
 
-需要 Node.js 22.12.0 或更新（CI 跑 Node 24），以及 pnpm 12.3.4——`package.json`
+需要 Node.js 22.12.0 或更新（CI 跑 Node 24），以及 pnpm 12.8.0——`package.json`
 里 `packageManager` 钉住的版本。
 
 ```bash

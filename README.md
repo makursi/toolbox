@@ -26,7 +26,7 @@ Maintained — the site is live, and each new Tool lands as its own pull request
 
 ## Getting started
 
-You need Node.js 22.12.0 or newer (CI runs Node 24) and pnpm 12.3.4, the version
+You need Node.js 22.12.0 or newer (CI runs Node 24) and pnpm 12.8.0, the version
 `packageManager` pins in `package.json`.
 
 ```bash
