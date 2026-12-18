@@ -182,6 +182,56 @@ const PAGES = [
     pinned: true,
   },
   {
+    controls: [
+      ...SHELL_CONTROLS,
+      "换一张",
+      "移除",
+      "左上角手柄",
+      "上边手柄",
+      "右上角手柄",
+      "右边手柄",
+      "右下角手柄",
+      "下边手柄",
+      "左下角手柄",
+      "左边手柄",
+      "缩小",
+      "放大",
+      "自由",
+      "1:1 头像",
+      "3:4 小红书",
+      "4:3 横图",
+      "16:9 封面",
+      "9:16 竖屏",
+      "2:3 海报",
+      "5:7 证件",
+      "向左旋转 90°",
+      "向右旋转 90°",
+      "水平翻转",
+      "垂直翻转",
+      "PNG",
+      "JPEG",
+      "WebP",
+      "重置裁切",
+      "导出裁切图片",
+      "质量",
+    ],
+    afterFile: switchCropperToJpegFormat,
+    carriers: ["#cropper-export-width", "#cropper-thirds-grid", "#cropper-circle-avatar"],
+    cropperGeometry: true,
+    fileInput: "input[type=file]",
+    name: "image-cropper",
+    outgoing: ["body"],
+    path: "/tools/image-cropper",
+    resultRow: true,
+  },
+  {
+    controls: [...SHELL_CONTROLS, "选择图片"],
+    name: "image-cropper-empty",
+    outgoing: ["body"],
+    path: "/tools/image-cropper",
+    resultRow: true,
+  },
+  {
     controls: [...SHELL_CONTROLS, "内容", "样式", "导出"],
 
     fileInput: ".cover-background-input",
@@ -677,6 +727,77 @@ const RESULT_ROW = `(() => {
     reach,
     scrollable: reach > 40,
     top,
+  });
+})()`;
+
+const PINNED_RESULT_ROW = `(() => {
+  const row = document.querySelector('[data-slot="cropper-result"]');
+  if (row === null) return JSON.stringify({ missing: true });
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    return { bottom: Math.round(rect.bottom), top: Math.round(rect.top) };
+  };
+  const read = () => ({
+    row: box(row),
+    scrollY: Math.round(window.scrollY),
+    viewport: window.innerHeight,
+  });
+  window.scrollTo(0, 0);
+  const top = read();
+  const reach = document.documentElement.scrollHeight - window.innerHeight;
+  window.scrollTo(0, Math.round(reach / 2));
+  const middle = read();
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  const end = read();
+  return JSON.stringify({ end, middle, reach, scrollable: reach > 40, top });
+})()`;
+
+const CROPPER_GEOMETRY = `(() => {
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      bottom: rect.bottom,
+      height: rect.height,
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+      width: rect.width,
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    };
+  };
+  const frame = document.querySelector('[data-slot="cropper-frame"]');
+  const outline = document.querySelector('[data-slot="cropper-frame-outline"]');
+  const mask = document.querySelector('[data-slot="cropper-frame-mask"]');
+  const grid = document.querySelector('[data-slot="cropper-grid"]');
+  if (frame === null) return JSON.stringify({ missing: "cropper-frame" });
+  if (outline === null) return JSON.stringify({ missing: "cropper-frame-outline" });
+  if (mask === null) return JSON.stringify({ missing: "cropper-frame-mask" });
+  if (grid === null) return JSON.stringify({ missing: "cropper-grid" });
+  const radii = (el) => {
+    const style = getComputedStyle(el);
+    return [
+      style.borderTopLeftRadius,
+      style.borderTopRightRadius,
+      style.borderBottomRightRadius,
+      style.borderBottomLeftRadius,
+    ];
+  };
+  const ratios = [...document.querySelectorAll('[data-slot="cropper-ratios"] [role="radio"]')];
+  const formats = [...document.querySelectorAll('[data-slot="cropper-export-controls"] [role="radio"]')];
+  const handles = [...document.querySelectorAll('[data-slot="cropper-frame"] [data-handle]')].map((el) => ({
+    handle: el.getAttribute('data-handle'),
+    ...box(el),
+  }));
+  const lines = [...grid.querySelectorAll('span')].map(box);
+  return JSON.stringify({
+    frame: box(frame),
+    ratios: ratios.map(box),
+    formats: formats.map(box),
+    outlineRadii: radii(outline),
+    maskRadii: radii(mask),
+    handles,
+    lines,
   });
 })()`;
 
@@ -2736,6 +2857,66 @@ async function applyCase(client, shape, pointer, scheme) {
   });
 }
 
+async function switchCropperToJpegFormat(client) {
+  const ready = await pollUntil(
+    client,
+    `(() => {
+      const group = document.querySelector('[data-slot="cropper-export-controls"]');
+      if (group === null) return false;
+      return [...group.querySelectorAll('[role="radio"]')].some((el) => el.textContent.trim() === 'JPEG');
+    })()`,
+  );
+  if (!ready) throw new Error("the cropper's JPEG format control never arrived");
+  if (
+    (await clickByText(client, '[data-slot="cropper-export-controls"] [role="radio"]', "JPEG")) !==
+    true
+  ) {
+    throw new Error("the cropper's JPEG format control could not be pressed");
+  }
+  const selected = await pollUntil(
+    client,
+    `(() => {
+      const radio = [...document.querySelectorAll('[data-slot="cropper-export-controls"] [role="radio"]')].find(
+        (el) => el.textContent.trim() === 'JPEG',
+      );
+      return radio !== undefined && radio.getAttribute('aria-checked') === 'true' && document.querySelector('#cropper-quality') !== null;
+    })()`,
+  );
+  if (!selected)
+    throw new Error("the cropper's JPEG format control never showed the quality range");
+}
+
+async function measureCropperGeometry(client) {
+  const circleSelector = "#cropper-circle-avatar";
+  const wasOn = await client.evaluate(`(() => {
+    const circle = document.querySelector(${JSON.stringify(circleSelector)});
+    return circle !== null && circle.getAttribute('aria-checked') === 'true';
+  })()`);
+  if (wasOn !== true) {
+    if ((await clickOnce(client, circleSelector)) !== true) return { missing: "圆形头像" };
+    const on = await pollUntil(
+      client,
+      `(() => {
+        const circle = document.querySelector(${JSON.stringify(circleSelector)});
+        return circle !== null && circle.getAttribute('aria-checked') === 'true';
+      })()`,
+    );
+    if (!on) return { missing: "圆形头像" };
+  }
+  const reading = JSON.parse(await client.evaluate(CROPPER_GEOMETRY));
+  if (wasOn !== true) {
+    await clickOnce(client, circleSelector);
+    await pollUntil(
+      client,
+      `(() => {
+        const circle = document.querySelector(${JSON.stringify(circleSelector)});
+        return circle !== null && circle.getAttribute('aria-checked') === 'false';
+      })()`,
+    );
+  }
+  return reading;
+}
+
 async function openPage(client, baseUrl, page) {
   await client.navigate(`${baseUrl}${page.path}`);
   if (page.fileInput !== undefined) {
@@ -2745,6 +2926,7 @@ async function openPage(client, baseUrl, page) {
       Array.from({ length: count }, () => FIXTURE),
     );
   }
+  if (page.afterFile !== undefined) await page.afterFile(client);
   if (page.convert === true) await convertOnce(client);
 }
 
@@ -3032,6 +3214,7 @@ export {
   measureBlockMenus,
   measureCollapsedRail,
   measureConvertMenu,
+  measureCropperGeometry,
   measureDesktopShell,
   measureFileMenu,
   measureMobileSheet,
@@ -3041,6 +3224,7 @@ export {
   measureUploadBlock,
   openSection,
   PINNED_ROW,
+  PINNED_RESULT_ROW,
   placeCaretInBody,
   PREVIEW_MAX_SHARE,
   readCarriers,

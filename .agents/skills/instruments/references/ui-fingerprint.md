@@ -39,6 +39,12 @@ to notice a gap or wrong on every page that does not render the thing.
 Each name is a `data-slot` value in `apps/web/src`; `anchorSelector` is the one
 place a name becomes a selector.
 
+`emptyAnchors` (#383, the Image cropper) names regions that exist only before a
+declared `fileInput` is set. The page-level reading at 1280×900 light takes them
+before the file goes in and records them beside the file state's anchors; each
+view state's styles and anchor check still read `anchors` only, since those
+views are captured after the file is in.
+
 The entries, and what each declaration is for:
 
 - **category-dev / category-life / category-utility** — the empty Category
@@ -66,6 +72,13 @@ The entries, and what each declaration is for:
   file and `pdf-result`'s contents only after a conversion. `pdf-progress` is
   deliberately absent: it exists only during a run, and the run is over by the
   time a capture reads.
+- **image-cropper** — the fifth Tool's page. `fileInput` hands the shared
+  fixture to its hidden input, and `anchors` are the loaded workbench's: the
+  file row, message, workbench, stage column, stage view, picture, frame mask,
+  frame, outline and grid, the zoom and crop readouts, the settings rail and its
+  ratio / orientation / thirds / circle / export sections, the export controls
+  and the result row, plus `tool-page` and the shell. `emptyAnchors` is
+  `cropper-empty`, the one region the page carries only before the file is set.
 - **cover** — the editor and canvas columns, the preview pane, the tabs and the
   row (`cover-tabs`, `cover-tab-row`, `cover-tab`), and only the default panel
   (`cover-panel-content`). The three panels are mutually exclusive, and since

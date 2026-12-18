@@ -38,6 +38,7 @@ const ROUTES = [
   "/categories/utility",
   "/tools/image-converter",
   "/tools/cover-generator",
+  "/tools/image-cropper",
   "/tools/image-to-pdf",
   "/tools/rich-text-editor",
   "/no-such-page",

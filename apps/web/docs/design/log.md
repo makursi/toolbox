@@ -1588,3 +1588,62 @@ listener 仍在运行，测试停止它后端口空闲。**两轴复核修复**�
 1、原 listener 仍在；真实 Windows 伪控制台 Ctrl+C 在 pnpm 12.8.0 下 exit 1，打印
 `interrupted; exiting nonzero after cleanup` 与 cleanup
 complete。终态 3111/9333 空闲，没有 `toolbox-instruments-run-*` 留下。
+
+**#383 的验证（把 image-cropper 接入两个量具；2026-12-18；spec
+#370）**：**hit-area 量具**：`PAGES` 新增 image-cropper，`fileInput`
+先把共享 fixture 交给它再量载入态；按名声明换一张、移除、八枚手柄、缩小 / 放大、八条比例、四枚旋转 / 翻转、三个格式、重置裁切、导出裁切图片与外壳九个；`#cropper-export-width`、`#cropper-thirds-grid`、`#cropper-circle-avatar`
+三个只由 `<label for>` 命名的控件是 carrier；`outgoing` 为
+`["body"]`，`resultRow` 供新的 `pinned-result-row` Claim 读
+`PINNED_RESULT_ROW`。第一次全量跑 390×900 的这六条 Claim 时只有新 Claim 红（4 次；顶部 / 正中 801..900，底部 761..860 而视口 900，因为 Tool 页自己的
+`py-10`
+留了 40px）：谓词改成顶部与正中底沿贴视口底边（±2px）、三个位置都仍在视口内、底部不要求贴边；360×900
+/ 375×667 / 390×900 的三个窄例各重跑，全部 PASS（360 是 801..900 / 801..900 /
+761..860；375×667 是 568..667 / 568..667 / 528..627），exit
+0。**证伪**：`--falsify --claim pinned-result-row --case 390x900` 的 before
+PASS、注入 `[data-slot="cropper-result"] { position: static }` 后 RED（top
+1545..1644、halfway 1153..1252、end 761..860，视口 900，scroll
+0/392/784）、restored PASS，`ALL FALSIFIED`、cleanup complete、exit
+0（首次运行的 cleanup 曾读到尚未退出的 Chromium 并报 1；进程与 profile 随后都没留下，重跑为 0）。**全量**：`pnpm instruments`
+默认扫描 `ALL PASS`（14423 条 PASS、0 FAIL），10m11s、exit 0、cleanup
+complete；`pnpm instruments -- --falsify`
+81 条注入全部 RED 后恢复 PASS，`ALL FALSIFIED`、3m41s、exit 0、cleanup
+complete。**指纹**：`PAGES`
+新增 image-cropper（文件态锚点覆盖文件行 / 读数 / 画框与图片 / 设置栏各段 / 导出 / 结果行与外壳），`emptyAnchors: ["cropper-empty"]`
+在 `fileInput`
+之前读空态；重抓基线含 12 页、120 个视图状态，image-cropper 的 10 个视图零横向溢出、零缺样式，页面级 30 条锚点全部 matched（含空态一条），无
+`nothing matches`，exit 0；文件在
+`C:\Users\29634\AppData\Local\Temp\toolbox-383-fp\baseline.json`，SHA-256
+`27F430D64CBE54652A5D80B3A31BFE1996BE48AD7489CB94DDB6C71A1AC71765`。**门禁**：`pnpm gate`
+15 步全绿（Vitest 876 passed / 97 文件）；`PW_PORT=32383`、`CI=1`
+的 Playwright 一起跑
+`image-cropper`、`accessibility`、`site-shell`、`categories`、`no-outbound-requests`，138
+passed（2.0m）、exit 0；axe 在 image-cropper 的浅色与深色各通过，新的 cropper
+no-outbound 用例通过。**文档**：instruments.md 的 touch-targets / ui-fingerprint
+/ axe 页数与退出条件、三份 references 的页面 / 读数 / Claim 行已同步。
+
+**#383 的复审修复（2026-12-18；spec
+#370）**：**单测先红**：给缩放上限、等价宽度计划、BMP 头字段、方向键回绕与导入代次加测试后，`vitest`
+聚焦跑出 7 个失败（含缺失的 `import-generation` 模块），修复后那 7 个文件 61
+passed。**门禁先红**：临时撤掉 `remove`
+的代次与 reading 清理、退回按原始宽度字符串比较，`CI=1 PW_PORT=32400 ... playwright test e2e/image-cropper.spec.ts -g "移除 cancels|the result row is live"`
+两条都红（迟到文件仍被收下；等价宽度编辑清掉下载链接），恢复后同一命令 2
+passed（11.6s）并重新构建。**最终门禁**：`pnpm gate` **15 步全绿**，Vitest **884
+passed /
+98 文件**；`CI=1 PW_PORT=32400 pnpm --filter @toolbox/web exec playwright test e2e/image-cropper.spec.ts`
+**38 passed（48.6s）**，`cover-generator`、`no-outbound-requests` 与
+`accessibility` **41 passed（50.7s）**。**量具（自有运行，INSTRUMENT_PORT=32401
+CDP_PORT=9344，每次 cleanup
+complete）**：`pnpm instruments -- --claim hit-areas --claim named-controls --claim pinned-result-row --claim cropper-geometry --case 1440x900`
+exit 0、`ALL PASS`（58.4s；新 `image-cropper-empty`
+的选择图片与 JPEG 状态的 质量 都量到）；`--case 390x900`
+同四条 Claim 连同桌面 / 触屏两支全部 PASS，exit
+0。**证伪**：`--falsify --claim pinned-result-row --claim cropper-geometry --case 1440x900`
+**ALL FALSIFIED**（11.5s）：空态注入
+`[data-slot="cropper-result"] { margin-top: 0 }`
+后行在 417..516、离开 900 视口底边，比例网格注入 `grid-template-columns: 1fr`
+后只有比例行红、其余四条几何行仍绿，恢复后都绿；`--falsify --claim pinned-result-row --case 390x900`
+**ALL FALSIFIED**（10.0s）：载入页注入 `position: static`
+后顶部与正中读在 1627..1726 /
+1214..1313，恢复后绿。**其它**：`pnpm fmt:check`、comment/docs
+checks 与类型检查在全量 `pnpm gate` 中通过；`pnpm build` 用
+`NEXT_PUBLIC_BLOB_HOST` 与 `BLOB_FAKE=1` 构建成功。

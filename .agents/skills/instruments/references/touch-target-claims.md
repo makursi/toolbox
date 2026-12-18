@@ -80,16 +80,18 @@ because the old reading is no longer what the page says.
 | 13  | `preview-cap`                 | on 1:1 the preview is capped narrow and still fills its column wide                                                       | page    | injection |
 | 14  | `tab-row-pinned`              | the tab row keeps its place while the page scrolls and does not sit over the preview                                      | page    | injection |
 | 15  | `pinned-action-row`           | the Image to PDF result row keeps its place and does not cover the last row                                               | page    | injection |
-| 16  | `selection-toolbar-clearance` | the selection toolbar is outside the words, below the pinned row, inside the viewport                                     | page    | injection |
-| 17  | `convert-menu-box`            | the selection row's 转换为 menu is drawn, in-viewport, within its twelve rows, shorter when the window is                 | page    | injection |
-| 18  | `image-panel-clearance`       | the image panel is outside the picture, below the pinned row, inside the viewport                                         | page    | injection |
-| 19  | `block-handle-clearance`      | the rail sits beside its block, below the pinned row, inside the viewport                                                 | page    | injection |
-| 20  | `block-submenus`              | 块操作's two submenus share one column, every row at the floor                                                            | page    | injection |
-| 21  | `pinned-toolbar-row`          | the row above the canvas pins, keeps the measure, clears the caret, fits its wider states, and is centred over the canvas | page    | injection |
-| 22  | `slash-menu-box`              | the slash menu sits below the pinned row, in-viewport, within its cap                                                     | page    | injection |
-| 23  | `format-row`                  | the Image Converter's five format cards sit in one row, and 转换 stays inside the first 1024×900 screen                   | page    | injection |
-| 24  | `desktop-shell`               | the desktop shell's geometry at 768px and up                                                                              | page    | injection |
-| 25  | `mobile-sheet`                | the mobile Sheet opens from the header trigger with its localized controls inside a viewport-sized box                    | page    | injection |
+| 16  | `pinned-result-row`           | the Image cropper result row stays at the viewport's bottom whether or not the page scrolls                               | page    | injection |
+| 17  | `cropper-geometry`            | the Image cropper draws its ratio grid, format row, circular frame, handles and guide lines as declared                   | page    | injection |
+| 18  | `selection-toolbar-clearance` | the selection toolbar is outside the words, below the pinned row, inside the viewport                                     | page    | injection |
+| 19  | `convert-menu-box`            | the selection row's 转换为 menu is drawn, in-viewport, within its twelve rows, shorter when the window is                 | page    | injection |
+| 20  | `image-panel-clearance`       | the image panel is outside the picture, below the pinned row, inside the viewport                                         | page    | injection |
+| 21  | `block-handle-clearance`      | the rail sits beside its block, below the pinned row, inside the viewport                                                 | page    | injection |
+| 22  | `block-submenus`              | 块操作's two submenus share one column, every row at the floor                                                            | page    | injection |
+| 23  | `pinned-toolbar-row`          | the row above the canvas pins, keeps the measure, clears the caret, fits its wider states, and is centred over the canvas | page    | injection |
+| 24  | `slash-menu-box`              | the slash menu sits below the pinned row, in-viewport, within its cap                                                     | page    | injection |
+| 25  | `format-row`                  | the Image Converter's five format cards sit in one row, and 转换 stays inside the first 1024×900 screen                   | page    | injection |
+| 26  | `desktop-shell`               | the desktop shell's geometry at 768px and up                                                                              | page    | injection |
+| 27  | `mobile-sheet`                | the mobile Sheet opens from the header trigger with its localized controls inside a viewport-sized box                    | page    | injection |
 
 ## Each Claim's own prose
 
@@ -117,6 +119,8 @@ the line a run prints.
 | `preview-cap`                 | on 1:1 the preview is capped on a narrow screen and still fills its column on a wide one                                                                                                                                                                   | `LAYOUT`, per page; opens 导出 and picks 1:1                                                                                                                                                                                                                                                                  | injection |
 | `tab-row-pinned`              | the tab row keeps its place while the page scrolls, and does not sit over the preview                                                                                                                                                                      | `STICKY`, per page; opens 内容                                                                                                                                                                                                                                                                                | injection |
 | `pinned-action-row`           | the Image to PDF result row keeps its place while the page list scrolls, and does not sit over the last row                                                                                                                                                | `RESULT_ROW`, per page; narrow pass only                                                                                                                                                                                                                                                                      | injection |
+| `pinned-result-row`           | the Image cropper result row stays at the viewport's bottom whether or not the page scrolls                                                                                                                                                                | `PINNED_RESULT_ROW`, per page, both `image-cropper` and `image-cropper-empty` at every width                                                                                                                                                                                                                  | injection |
+| `cropper-geometry`            | the Image cropper draws its ratio grid, format row, circular frame, handles and guide lines as declared                                                                                                                                                    | `measureCropperGeometry` / `CROPPER_GEOMETRY`, per page; switches 圆形头像 on, reads, then switches it off                                                                                                                                                                                                    | injection |
 | `selection-toolbar-clearance` | the toolbar that follows a selection sits outside the selected words, below the pinned row, and inside the viewport                                                                                                                                        | `SELECTION_CLEARANCE`; `selectTextOnce` first                                                                                                                                                                                                                                                                 | injection |
 | `convert-menu-box`            | the 转换为 menu in the selection row is drawn with height, inside the viewport, never taller than its twelve rows, and shorter than them when the window has less room                                                                                     | `measureConvertMenu`                                                                                                                                                                                                                                                                                          | injection |
 | `image-panel-clearance`       | the panel an image gets sits outside the picture it edits, below the pinned row, and inside the viewport                                                                                                                                                   | `IMAGE_PANEL`; `selectImageOnce` first                                                                                                                                                                                                                                                                        | injection |
@@ -228,6 +232,28 @@ the footer note and the content scroll. Three `hit-areas` entries at 360×900,
 375×667 and 390×900 take the open Sheet's Category links, shell note and close
 control to `display: none`; the hook reads the `.touch-target` elements inside
 `[data-mobile="true"]`, so each reddens its own `(open sheet)` lines.
+
+#383 adds one `pinned-result-row` entry at 390×900:
+`[data-slot="cropper-result"] { position: static }` lets the always-rendered row
+scroll with the page, so the top and halfway readings find it below the viewport
+while the page itself still scrolls; the injection lands on the Image cropper's
+own row, and removing the rule restores the sticky bottom row.
+
+The #383 review fix adds a second `pinned-result-row` entry at 1440×900 on the
+`image-cropper-empty` page: `[data-slot="cropper-result"] { margin-top: 0 }`
+removes the auto top margin that pushes the non-scrolling empty page's row to
+the viewport's bottom, so the row lands in normal flow after the message line
+and all three readings find its bottom off the viewport's bottom edge. The Claim
+now runs on both Image cropper entries at every width: a scrolling page checks
+that the row stays inside the viewport with its bottom on the viewport bottom at
+the top and halfway readings, and a non-scrolling page checks that all three
+readings put the row's bottom on the viewport's bottom. It also adds one
+`cropper-geometry` entry at 1440×900 on the `image-cropper` page:
+`[data-slot="cropper-ratios"] [role="radiogroup"] { grid-template-columns: 1fr }`
+collapses the two-column ratio grid into one column, so the ratio line goes red
+while the format width, circle radii, handle bounds and grid hairline lines stay
+green. The claim's reading switches 圆形头像 on itself, reads that circle mode,
+and switches it off again before returning.
 
 Every entry either has been watched go red by hand or is one of the two
 mechanism-written entries; the runs are recorded in

@@ -107,6 +107,37 @@ const PAGES = [
     anchors: [
       ...SHELL_ANCHORS,
       "tool-page",
+      "cropper-file-row",
+      "cropper-message",
+      "cropper-workbench",
+      "cropper-stage-column",
+      "cropper-stage",
+      "cropper-stage-view",
+      "cropper-picture",
+      "cropper-frame-mask",
+      "cropper-frame",
+      "cropper-frame-outline",
+      "cropper-grid",
+      "cropper-zoom-readout",
+      "cropper-crop-readout",
+      "cropper-settings",
+      "cropper-ratios",
+      "cropper-orientation",
+      "cropper-thirds",
+      "cropper-circle",
+      "cropper-export",
+      "cropper-export-controls",
+      "cropper-result",
+    ],
+    emptyAnchors: ["cropper-empty"],
+    fileInput: "input[type=file]",
+    name: "image-cropper",
+    path: "/tools/image-cropper",
+  },
+  {
+    anchors: [
+      ...SHELL_ANCHORS,
+      "tool-page",
       "cover-editor-column",
       "cover-canvas-column",
       "cover-preview-pane",
@@ -355,6 +386,21 @@ async function capture(baseUrl, outFile) {
         },
       });
 
+      let openingAnchors = [];
+      if (
+        width === PAGE_VIEW.width &&
+        scheme === PAGE_VIEW.scheme &&
+        page.emptyAnchors !== undefined
+      ) {
+        openingAnchors = JSON.parse(
+          await client.evaluate(anchorReading(page.emptyAnchors.map(anchorSelector))),
+        );
+        for (const entry of openingAnchors.filter((one) => one.matched === 0)) {
+          unaddressed++;
+          report(unaddressedLine(entry.selector, name, " (empty state)"));
+        }
+      }
+
       if (page.fileInput !== undefined) {
         await client.setFile(page.fileInput, FIXTURE);
         await client.settle();
@@ -368,7 +414,10 @@ async function capture(baseUrl, outFile) {
           unaddressed++;
           report(unaddressedLine(entry.selector, name, ""));
         }
-        pageState = { anchors, outline: await client.evaluate(OUTLINE) };
+        pageState = {
+          anchors: [...openingAnchors, ...anchors],
+          outline: await client.evaluate(OUTLINE),
+        };
       }
 
       await new Promise((resolve) => setTimeout(resolve, 350));

@@ -122,7 +122,8 @@ prose and routes are in `touch-target-claims.md`.
 
 ## Page hooks
 
-`PAGES` is the eleven pages and what each must carry. Every page's `controls`
+`PAGES` is thirteen page entries over twelve routes (the Image cropper has one
+loaded and one empty entry) and what each must carry. Every page's `controls`
 also carries the shell's shared controls — `切换到`, the wordmark
 `马库斯的大书箱`, the `切换分类侧栏` header trigger and the six `CATEGORY_NAMES`
 (the shell's Category links on every route since #353, the trigger at every
@@ -130,16 +131,18 @@ width since #366). Below 768px the six links exist only while the Sheet is open,
 so the wait in `openSection` skips them at those widths and `named-controls`
 reads them through `measureMobileSheet`'s open-Sheet reading instead. A page
 whose controls exist only after a file is dropped names its input in
-`fileInput`; a Claim that needs the page list to scroll also names `fileCount`
-(#200). `layout` asks for the cover generator's two-column check; `pinned` marks
-the Image to PDF result row; `selection`, `image`, `table`, `slash`, `upload`,
-`files` and `convertMenu` declare the states a Claim has to be read in.
-`sections` says the page is an editor that shows one panel at a time, so each
-section names its own controls and is visited (#91). A section declares
-`carriers` (selectors whose matches must carry the hit-area class) and
-`presence` (`.show` — the panel that must be showing — and `.hidden` — the ones
-that must not). The page-level names still have to be there for every section:
-the shell and the tab row itself.
+`fileInput`; `afterFile` is an optional hook that reaches a state after that
+file has loaded, and a Claim that needs the page list to scroll also names
+`fileCount` (#200). `layout` asks for the cover generator's two-column check;
+`pinned` marks the Image to PDF result row; `selection`, `image`, `table`,
+`slash`, `upload`, `files` and `convertMenu` declare the states a Claim has to
+be read in; `cropperGeometry` marks the Image cropper page the
+`cropper-geometry` Claim reads. `sections` says the page is an editor that shows
+one panel at a time, so each section names its own controls and is visited
+(#91). A section declares `carriers` (selectors whose matches must carry the
+hit-area class) and `presence` (`.show` — the panel that must be showing — and
+`.hidden` — the ones that must not). The page-level names still have to be there
+for every section: the shell and the tab row itself.
 
 `carriers` is for a control no name identifies. The class is the only thing that
 makes a control visible to the instrument, so losing it is a failure rather than
@@ -203,6 +206,43 @@ measured from the page, and the list must scroll at 360×900 too.
 The download link's derived name is the date (`图片-YYYY-MM-DD.pdf`), which the
 instrument cannot write in advance, so it is a carrier; every match must carry
 the class.
+
+### image-cropper
+
+`fileInput` is the hidden `input[type=file]` that 选择图片 and 换一张 open; the
+sweep hands it the shared fixture once, so the controls it measures are the
+loaded workbench's. `afterFile` is `switchCropperToJpegFormat`, which presses
+the page's own 导出格式 JPEG radio and waits for `aria-checked="true"` and the
+quality range, so the loaded entry measures the state where 质量 exists.
+
+`controls` names every loaded-state control whose accessible name is its own
+text or its `aria-label`: 换一张 and 移除, the eight handle
+buttons, 缩小 and 放大, the eight ratio labels, the four orientation labels, the
+three format labels, 重置裁切, 导出裁切图片 and 质量. The shell's names travel
+in `SHELL_CONTROLS`. The native quality range carries `aria-label="质量"`
+alongside its `<label for>`, because `LABEL` reads only `aria-label` and visible
+text.
+
+Three controls are named only by a `<label for>`, which `LABEL` does not read,
+so they are declared as `carriers` instead: `#cropper-export-width`,
+`#cropper-thirds-grid` and `#cropper-circle-avatar`. Each has to carry
+`.touch-target` (`class-carriers`), and the measure still walks its hit area
+like every other control's.
+
+The second entry, `image-cropper-empty`, has no `fileInput` and names the empty
+state's 选择图片 control with the shell's controls. Its page is short and does
+not scroll.
+
+Both entries set `resultRow: true` to mark the always-rendered
+`[data-slot="cropper-result"]`, so the page-level `pinned-result-row` Claim
+reads it at every width, and both point `cropperGeometry` only on the loaded
+entry (`image-cropper`) for `cropper-geometry`. `outgoing: ["body"]` holds the
+whole document to the no-outgoing-layer reading, as every other Tool page does.
+
+The loaded page is taller than the viewport and gives `pinned-result-row` the
+scrolling case; the empty page gives it the non-scrolling case, where the row's
+`mt-auto` keeps its bottom on the viewport bottom. A page whose row leaves the
+viewport or misses the bottom in either case is red.
 
 ### cover
 
@@ -517,6 +557,36 @@ browser scrolled to. The flow position is taken from the end, where the row is
 not sticking, rather than derived from a sticky formula — a Claim that
 re-implemented stickiness could agree with a broken row. `last` is the last page
 row, the one the result row must not sit over.
+
+### `PINNED_RESULT_ROW`
+
+The Image cropper result row at the same three scroll positions (#383). The row
+is `[data-slot="cropper-result"]`, always rendered, and sticky to the viewport's
+bottom; the reading scrolls to the top, to half of the scroll reach and to the
+end, recording the row's top and bottom, the scroll position and the viewport at
+each. `reach` is the document's travel and `scrollable` says whether it exceeds
+40px. A scrolling page requires the row inside the viewport at all three
+positions and its bottom on the viewport's bottom (±2px) at the top and halfway
+readings; the end reading only has to be inside the viewport. A non-scrolling
+page requires all three readings—all at zero travel—to put the row's bottom on
+the viewport's bottom (±2px) and keep it inside. There is no "last row" half
+here: the row is the page's last element.
+
+### `CROPPER_GEOMETRY`
+
+The loaded Image cropper's drawn geometry, read after `measureCropperGeometry`
+presses the page's own 圆形头像 switch to reach circle mode and restores it
+after the reading (#383 review). It returns the frame, ratio and format radio
+boxes, the outline and mask computed corner radii, the eight handle boxes with
+their `data-handle` names, and the four grid line boxes. The Claim checks: eight
+ratio choices in two columns of four rows (pair tops ±1px, aligned columns ±1px,
+right-hand item to the right, rows below the previous row by more than 10px);
+three format choices with widths within 1px; a square frame (±2px) whose outline
+and mask radii are `50%` or half the frame width (±1px); eight handles at the
+square frame's corners and edge midpoints (±2px); and four guide lines in two
+vertical and two horizontal pairs at the thirds (±2px) spanning the frame
+(±2px). The reading fails with `missing` when the frame, outline, mask or grid
+is not on the page, or when the switch never reaches `aria-checked="true"`.
 
 ### `SELECTION_CLEARANCE`
 
@@ -1080,6 +1150,17 @@ any menu's: the page has three others, and a detector that accepted them would
 call the file menu closed while it was still drawn. `missing` is what did not
 arrive: a declaration that cannot reach its own state is a failure, not silence.
 
+### `switchCropperToJpegFormat(client)` and `measureCropperGeometry(client)`
+
+`switchCropperToJpegFormat` reaches the loaded Image cropper's JPEG state
+through the page's own 导出格式 radio: it waits for the JPEG radio, presses it
+through `clickByText`, then waits for `aria-checked="true"` and
+`#cropper-quality` to exist. `measureCropperGeometry` reads the
+`#cropper-circle-avatar` switch's state, presses it when it is off and waits for
+`aria-checked="true"`, evaluates `CROPPER_GEOMETRY`, then presses it again and
+waits for `aria-checked="false"` when it turned it on. Both throw or return a
+named `missing` state rather than reading an unreached page.
+
 ### `waitForFocus`, `pressPoint`, `pressEnter`, `centreOf`
 
 `waitForFocus` waits until an element a selector names has the focus.
@@ -1414,7 +1495,9 @@ Open one page: navigate through the shared connection layer (which owns the
 arrival check and the wait for React, ADR-0015), and put the file in when the
 page's controls only exist after something has been dropped. Shared by the sweep
 and the falsification mode, so "the page as measured" is one definition rather
-than two.
+than two. After the file is set, a page that declares `afterFile` runs that hook
+before the controls are measured; the Image cropper uses it to
+switch 导出格式 to JPEG.
 
 The file is the connection layer's `setFile` since #165; the fingerprint needed
 the same call once it read the second Tool's file list. The wait after it is not

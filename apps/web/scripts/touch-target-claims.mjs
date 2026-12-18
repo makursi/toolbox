@@ -23,6 +23,7 @@ import {
   measureBlockMenus,
   measureCollapsedRail,
   measureConvertMenu,
+  measureCropperGeometry,
   measureDesktopShell,
   measureFileMenu,
   measureMobileSheet,
@@ -32,6 +33,7 @@ import {
   measureUploadBlock,
   openSection,
   PINNED_ROW,
+  PINNED_RESULT_ROW,
   placeCaretInBody,
   PREVIEW_MAX_SHARE,
   readCarriers,
@@ -746,6 +748,219 @@ export const CLAIMS = [
           line: `  ${ok ? "PASS" : "FAIL"}  the result row stays inside the viewport while the page list scrolls, and does not sit over the last row — halfway: row ${read.middle.row.top}..${read.middle.row.bottom} of a ${read.middle.viewport}px viewport at scroll ${read.middle.scrollY}${shouldPin ? " (pinned is required here)" : " (too short to reach the pin)"}; at the end: row ${read.end.row.top}..${read.end.row.bottom}, last row ends ${read.end.last.bottom}`,
         },
       ];
+    },
+  },
+  {
+    name: "pinned-result-row",
+    about:
+      "the Image cropper result row stays at the viewport's bottom whether or not the page scrolls",
+    falsification: { injection: true },
+    per: "page",
+
+    only: (ctx) => ctx.page.resultRow === true,
+    read: (ctx) => ctx.read("pinnedResultRow", PINNED_RESULT_ROW),
+    judge: (read) => {
+      if (read.missing === true) {
+        return [{ ok: false, line: "  FAIL  the Image cropper result row is not on the page" }];
+      }
+      const states = [read.top, read.middle, read.end];
+      const inside = states.every(
+        (state) => state.row.top >= 0 && state.row.bottom <= state.viewport,
+      );
+      if (!read.scrollable) {
+        const atBottom = states.every((state) => Math.abs(state.row.bottom - state.viewport) <= 2);
+        const ok = inside && atBottom;
+        const problems = [
+          inside ? null : "one of the readings finds the row outside the viewport",
+          atBottom ? null : "the row is not on the viewport's bottom edge",
+        ].filter((problem) => problem !== null);
+        return [
+          {
+            ok,
+            line: `  ${ok ? "PASS" : "FAIL"}  the non-scrolling result row sits on the viewport's bottom — top ${read.top.row.top}..${read.top.row.bottom}, halfway ${read.middle.row.top}..${read.middle.row.bottom}, end ${read.end.row.top}..${read.end.row.bottom} of a ${read.middle.viewport}px viewport (${read.reach}px of travel)${
+              ok ? "" : ` — ${problems.join("; ")}`
+            }`,
+          },
+        ];
+      }
+
+      const pinned = [read.top, read.middle].every(
+        (state) => Math.abs(state.row.bottom - state.viewport) <= 2,
+      );
+      const ok = inside && pinned;
+      const problems = [
+        inside ? null : "one of the readings finds the row outside the viewport",
+        pinned ? null : "the top or halfway reading is not on the viewport's bottom edge",
+      ].filter((problem) => problem !== null);
+      return [
+        {
+          ok,
+          line: `  ${ok ? "PASS" : "FAIL"}  the result row stays at the viewport's bottom while the page scrolls — top ${read.top.row.top}..${read.top.row.bottom}, halfway ${read.middle.row.top}..${read.middle.row.bottom}, end ${read.end.row.top}..${read.end.row.bottom} of a ${read.middle.viewport}px viewport at scroll ${read.top.scrollY}/${read.middle.scrollY}/${read.end.scrollY}${
+            ok ? "" : ` — ${problems.join("; ")}`
+          }`,
+        },
+      ];
+    },
+  },
+  {
+    name: "cropper-geometry",
+    about:
+      "the Image cropper draws its ratio grid, format row, circular frame, handles and guide lines as declared",
+    falsification: { injection: true },
+    per: "page",
+    only: (ctx) => ctx.page.cropperGeometry === true,
+    read: (ctx) => measureCropperGeometry(ctx.client),
+    judge: (reading) => {
+      if (reading.missing !== undefined) {
+        return [
+          {
+            ok: false,
+            line: `  FAIL  the Image cropper's geometry has no ${reading.missing} to read — the page never drew the surface this claim is about`,
+          },
+        ];
+      }
+
+      const { formats, frame, handles, lines, maskRadii, outlineRadii, ratios } = reading;
+      const results = [];
+
+      const ratioProblems = [];
+      if (ratios.length !== 8) {
+        ratioProblems.push(`it drew ${ratios.length} ratio choices instead of 8`);
+      } else {
+        for (let row = 0; row < 4; row += 1) {
+          const left = ratios[row * 2];
+          const right = ratios[row * 2 + 1];
+          if (!near(left.top, right.top, 1)) {
+            ratioProblems.push(`row ${row + 1}'s pair is not side by side`);
+          }
+          if (right.left <= left.left) {
+            ratioProblems.push(`row ${row + 1}'s second item is not to the right of the first`);
+          }
+          if (!near(left.left, ratios[0].left, 1) || !near(right.left, ratios[1].left, 1)) {
+            ratioProblems.push(`row ${row + 1} does not align with the two columns`);
+          }
+          if (row > 0 && left.top <= ratios[(row - 1) * 2].top + 10) {
+            ratioProblems.push(`row ${row + 1} is not below row ${row}`);
+          }
+        }
+      }
+      results.push({
+        ok: ratioProblems.length === 0,
+        line: `  ${ratioProblems.length === 0 ? "PASS" : "FAIL"}  the eight ratio choices form two columns of four rows — ${ratios.map((box) => `${Math.round(box.left)},${Math.round(box.top)}`).join(" ")}${ratioProblems.length === 0 ? "" : ` — ${ratioProblems.join("; ")}`}`,
+      });
+
+      const formatProblems = [];
+      if (formats.length !== 3) {
+        formatProblems.push(`it drew ${formats.length} format choices instead of 3`);
+      } else {
+        const widths = formats.map((box) => box.width);
+        const spread = Math.max(...widths) - Math.min(...widths);
+        if (spread > 1) formatProblems.push(`their widths span ${spread.toFixed(2)}px`);
+      }
+      results.push({
+        ok: formatProblems.length === 0,
+        line: `  ${formatProblems.length === 0 ? "PASS" : "FAIL"}  the three format choices are equal in width — ${formats.map((box) => `${Math.round(box.width)}px`).join(", ")}${formatProblems.length === 0 ? "" : ` — ${formatProblems.join("; ")}`}`,
+      });
+
+      const circleProblems = [];
+      if (!near(frame.width, frame.height, 2)) {
+        circleProblems.push(
+          `the frame is ${frame.width.toFixed(1)}×${frame.height.toFixed(1)} instead of square`,
+        );
+      }
+      for (const [label, radii] of [
+        ["outline", outlineRadii],
+        ["mask", maskRadii],
+      ]) {
+        for (const radius of radii) {
+          const circular = radius === "50%" || near(parseFloat(radius), frame.width / 2, 1);
+          if (!circular) {
+            circleProblems.push(`${label} radius ${radius} is not the circle's half-width`);
+          }
+        }
+      }
+      results.push({
+        ok: circleProblems.length === 0,
+        line: `  ${circleProblems.length === 0 ? "PASS" : "FAIL"}  the circle frame is square with circular outline and mask radii — frame ${frame.width.toFixed(1)}×${frame.height.toFixed(1)}, outline ${outlineRadii.join("/")}, mask ${maskRadii.join("/")}${circleProblems.length === 0 ? "" : ` — ${circleProblems.join("; ")}`}`,
+      });
+
+      const expectedHandles = [
+        ["nw", 0, 0],
+        ["n", 0.5, 0],
+        ["ne", 1, 0],
+        ["e", 1, 0.5],
+        ["se", 1, 1],
+        ["s", 0.5, 1],
+        ["sw", 0, 1],
+        ["w", 0, 0.5],
+      ];
+      const handleProblems = [];
+      if (handles.length !== expectedHandles.length) {
+        handleProblems.push(
+          `it drew ${handles.length} handles instead of ${expectedHandles.length}`,
+        );
+      }
+      const handleOffsets = [];
+      for (const [name, fx, fy] of expectedHandles) {
+        const handle = handles.find((candidate) => candidate.handle === name);
+        if (handle === undefined) {
+          handleProblems.push(`${name} is missing`);
+          continue;
+        }
+        const dx = handle.x - (frame.left + fx * frame.width);
+        const dy = handle.y - (frame.top + fy * frame.height);
+        handleOffsets.push(`${name} ${dx.toFixed(1)},${dy.toFixed(1)}`);
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+          handleProblems.push(`${name} is ${dx.toFixed(1)},${dy.toFixed(1)} off its square bound`);
+        }
+      }
+      results.push({
+        ok: handleProblems.length === 0,
+        line: `  ${handleProblems.length === 0 ? "PASS" : "FAIL"}  the eight handles sit on the square frame's edges — ${handleOffsets.join(" ")}${handleProblems.length === 0 ? "" : ` — ${handleProblems.join("; ")}`}`,
+      });
+
+      const guideProblems = [];
+      const vertical = lines.filter((box) => box.width <= 2 && box.height > 2);
+      const horizontal = lines.filter((box) => box.height <= 2 && box.width > 2);
+      if (lines.length !== 4 || vertical.length !== 2 || horizontal.length !== 2) {
+        guideProblems.push(
+          `it drew ${lines.length} lines (${vertical.length} vertical, ${horizontal.length} horizontal) instead of 2 + 2`,
+        );
+      }
+      if (vertical.length === 2) {
+        const centres = vertical.map((box) => box.x);
+        if (!near(Math.min(...centres), frame.left + frame.width / 3, 2)) {
+          guideProblems.push("the first vertical hairline is not at one third");
+        }
+        if (!near(Math.max(...centres), frame.left + (frame.width * 2) / 3, 2)) {
+          guideProblems.push("the second vertical hairline is not at two thirds");
+        }
+        for (const box of vertical) {
+          if (!near(box.height, frame.height, 2)) {
+            guideProblems.push("a vertical hairline does not span the frame");
+          }
+        }
+      }
+      if (horizontal.length === 2) {
+        const centres = horizontal.map((box) => box.y);
+        if (!near(Math.min(...centres), frame.top + frame.height / 3, 2)) {
+          guideProblems.push("the first horizontal hairline is not at one third");
+        }
+        if (!near(Math.max(...centres), frame.top + (frame.height * 2) / 3, 2)) {
+          guideProblems.push("the second horizontal hairline is not at two thirds");
+        }
+        for (const box of horizontal) {
+          if (!near(box.width, frame.width, 2)) {
+            guideProblems.push("a horizontal hairline does not span the frame");
+          }
+        }
+      }
+      results.push({
+        ok: guideProblems.length === 0,
+        line: `  ${guideProblems.length === 0 ? "PASS" : "FAIL"}  the four guide hairlines sit at the thirds and span the frame — ${lines.length} line(s), vertical ${vertical.length}, horizontal ${horizontal.length}${guideProblems.length === 0 ? "" : ` — ${guideProblems.join("; ")}`}`,
+      });
+
+      return results;
     },
   },
   {
@@ -1937,6 +2152,33 @@ export const FALSIFY = [
   },
   {
     case: { height: 900, width: 390 },
+    claim: "pinned-result-row",
+    note: "the result row's stickiness: a static row scrolls with the page instead of staying at the bottom, so the top and halfway readings catch it below the viewport while the page itself is long enough to scroll",
+    page: "image-cropper",
+    property: "position",
+    selector: '[data-slot="cropper-result"]',
+    value: "static",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "pinned-result-row",
+    note: "the non-scrolling empty page's result row: its auto top margin is what places it at the viewport's bottom, so removing that margin leaves it in flow after the message line and off the viewport's bottom edge",
+    page: "image-cropper-empty",
+    property: "margin-top",
+    selector: '[data-slot="cropper-result"]',
+    value: "0",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "cropper-geometry",
+    note: "the ratio group's two-column grid: collapsing the grid to one column stacks the eight ratio choices one per row, so the ratio geometry line goes red while the other four lines stay green",
+    page: "image-cropper",
+    property: "grid-template-columns",
+    selector: '[data-slot="cropper-ratios"] [role="radiogroup"]',
+    value: "1fr",
+  },
+  {
+    case: { height: 900, width: 390 },
     claim: "hit-areas",
     note: "the menu rows behind the page's own surfaces, which exist only while a surface is open — and this reading opens them, so an unlayered rule lands on the rows while they are there. Each row is 44px tall and its overlay is 44px, and the rows sit against each other with no hairline between them: at 40px the row above a neighbour loses its lower reach to that neighbour's overlay and measures 35 instead of 43, while the rows with room stay at 43 — the walk is what moved, not the box. The file menu's four rows are the entry's subject since #238 row 3, and the 表格 control's seven rows are the same injection's second subject since #250 (the `table` hook reaches the in-table state and opens the menu itself). Both of those menus are the registry's since #261 and #262, whose content carries its own slot, so the selector names both slots — an injection that only knew the popover's would land on nothing and report the rows as guarded when nothing was touching them",
     page: "rich-text-editor",
@@ -2598,6 +2840,8 @@ export const FALSIFY = [
 ];
 
 export const FALSIFY_PAGE = "cover";
+
+const near = (actual, expected, tolerance) => Math.abs(actual - expected) <= tolerance;
 
 function boxText(box) {
   return `${Math.round(box.left)}..${Math.round(box.right)} (${Math.round(box.width)}px)`;
