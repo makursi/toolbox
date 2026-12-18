@@ -2091,18 +2091,18 @@ which stays closed as the record of the original gesture.
 
 ## The question
 
-The six instrument scripts carried roughly 2,400 lines of comments. ADR-0019 had
-moved their rules into the Design doc set but deliberately left the usage block,
-each Claim's prose, every per-function reason and the comment-shaped lines
-inside the page-side expressions beside the code. The scripts could no longer be
-read as code, and none of that prose was reachable by an agent trigger. The
-owner asked for zero comments in the scripts and for the knowledge to move into
-a skill. The tree settled over one round; the spec is #308, the slices
-#309–#312.
+The six instrument scripts then present carried roughly 2,400 lines of comments.
+ADR-0019 had moved their rules into the Design doc set but deliberately left the
+usage block, each Claim's prose, every per-function reason and the
+comment-shaped lines inside the page-side expressions beside the code. The
+scripts could no longer be read as code, and none of that prose was reachable by
+an agent trigger. The owner asked for zero comments in the scripts and for the
+knowledge to move into a skill. The tree settled over one round; the spec is
+#308, the slices #309–#312.
 
 ## Settled branches
 
-1. **The six scripts are code only.** No comment line, including the
+1. **The instrument scripts are code only.** No comment line, including the
    comment-only lines inside template literals, and no `oxlint-disable`
    directive: the App's lint config turns `no-console` off for the three scripts
    that print, because a script's output is its result.

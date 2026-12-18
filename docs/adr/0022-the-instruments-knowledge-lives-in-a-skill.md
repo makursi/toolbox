@@ -1,10 +1,10 @@
 # The instruments' knowledge lives in a skill
 
-> **Scope**: this decision binds the **Instrument tier** — the six scripts under
-> `apps/web/scripts/` (`touch-targets.mjs`, `touch-target-claims.mjs`,
-> `ui-fingerprint.mjs`, `cdp.mjs`, `cdp-response.mjs`, `instrument-browser.mjs`)
-> — and the two files that now hold their knowledge: the model-invoked project
-> skill `.agents/skills/instruments/` and the manifest
+> **Scope**: this decision binds the **Instrument tier** — the seven scripts
+> under `apps/web/scripts/` (`touch-targets.mjs`, `touch-target-claims.mjs`,
+> `ui-fingerprint.mjs`, `cdp.mjs`, `cdp-response.mjs`, `instrument-browser.mjs`,
+> `instruments.mjs`) — and the two files that now hold their knowledge: the
+> model-invoked project skill `.agents/skills/instruments/` and the manifest
 > `apps/web/scripts/instruments.manifest.json`. It does not reach the Gate
 > (`apps/web/e2e/`, `docs/adr/0012-playwright-for-the-browser-gate.md`), the
 > 44px rule (`apps/web/docs/design/components.md`), the layer order
@@ -13,12 +13,13 @@
 > `docs/adr/0019-the-instruments-rules-live-in-the-design-doc-set.md`'s "what
 > deliberately stayed in the scripts".
 
-The six instrument scripts carried roughly 2,400 lines of comments. ADR-0019
-moved the **rules** into `apps/web/docs/design/instruments.md` and deliberately
-left four things beside the code: each Claim's prose and its route to red, the
-reason beside every function and wait, the machine-read directive lines inside
-the page-side template literals, and the usage block. That split had three costs
-that grew with the scripts:
+The six instrument scripts then in the directory carried roughly 2,400 lines of
+comments. ADR-0019 moved the **rules** into
+`apps/web/docs/design/instruments.md` and deliberately left four things beside
+the code: each Claim's prose and its route to red, the reason beside every
+function and wait, the machine-read directive lines inside the page-side
+template literals, and the usage block. That split had three costs that grew
+with the scripts:
 
 - **The scripts could not be read as code.** A maintainer scrolling to a
   function waded through paragraphs, and the file whose first code line had once
@@ -38,7 +39,7 @@ replacement had to keep the guarantee rather than quietly weaken it.
 
 ## Decision
 
-1. **The six scripts are code only.** No comment line anywhere, including the
+1. **The seven scripts are code only.** No comment line anywhere, including the
    comment-shaped lines inside the page-side template literals. Those lines are
    string content to the file and comment trivia to the program the expression
    sends to the page; a backtick in one would end the outer template, which is

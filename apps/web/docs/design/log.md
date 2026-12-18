@@ -1548,3 +1548,43 @@ skill 的 reference 与 `instruments.md`
 的扫用 32 秒通过，`--falsify --claim desktop-shell --case 1440`
 用 84 秒通过；完整 sweep **ALL PASS**（13109 行），完整 `--falsify` **ALL
 FALSIFIED**（636 行、80 条注入）。
+
+**#385–#387 的验证（自有的 touch-target 运行；2026-12-18；spec
+#385）**：**默认扫描**：直接调 App 任务 `pnpm --filter @toolbox/web instruments`
+时 exit 0，打印
+`ALL PASS — every control answers at 43+ on both axes (44 within the probe's resolution)`，用时541.7s，cleanup
+complete；这是最后两项平台修正之前的完整默认扫描。**选择与根命令（最终 pnpm
+12.8.0）**：根 `pnpm instruments -- --claim desktop-shell --case 768` exit
+0，`ALL PASS`，39.2s，并打印
+`cleanup complete: browser profile removed; no owned child remains; ports 3111 and 9333 are free`；根
+`pnpm instruments -- --falsify --claim desktop-shell --case 1440` exit
+0，`ALL FALSIFIED`，88.9s，cleanup complete；根无效 Claim（失败检查）exit
+1，7.9s，cleanup complete。**Ctrl+C（真实 Windows 伪控制台）**：pnpm
+12.3.4 下命令非零退出、两个端口都空闲，但本次运行的 profile 留下；pin 到 12.8.0 后命令非零退出并打印
+`interrupted; exiting nonzero after cleanup` 与
+`cleanup complete: browser profile removed; no owned child remains; ports 3111 and 9333 are free`，没有 profile 或端口留下，因此 pnpm
+pin 移到 12.8.0。**单个角色死亡**：只杀 server，exit
+1，`server exited before check succeeded`，cleanup complete；只杀 browser，exit
+1，check 以 1 退出，cleanup
+complete。**端口占用**：在 3111（以及分别在 9333）放 dummy listener，5.5s /
+6.1s 构建后命令 exit 1 并打印
+`server/CDP port <p> is already in use; no role started`，dummy
+listener 仍在运行，测试停止它后端口空闲。**两轴复核修复**：清理在角色关闭后读平台进程表（Windows
+`Get-CimInstance Win32_Process` / POSIX
+`ps`），按本次 profile 目录、站点 URL、CDP 端口或 `next start -p <serverPort>`
+标记拒绝仍存活的进程；用一个携带站点 URL 的低完整性 dummy 进程复跑失败检查时，runner 以 1 退出并点名它的 PID（`cleanup failure: process … still carries the touch-targets URL …`）。修复后根
+`pnpm instruments -- --claim desktop-shell --case 768` exit
+0、`ALL PASS`、42.8s、cleanup complete。**检查**：修复后用 pnpm 12.8.0 和
+`.turbo/gate-temp` 作为 TEMP/TMP/TMPDIR 跑
+`node scripts/gate.mjs`，**15步全绿**（fmt:check、文档与 falsify、lint、typecheck、Vitest
+**744 passed / 78 文件**）。
+
+**修复后的最终复核（2026-12-18，commit 863d4bb）**：根 `pnpm instruments`
+的完整默认扫描 exit 0、`ALL PASS`、555.7s、cleanup complete；根
+`pnpm instruments -- --falsify --claim desktop-shell --case 1440` exit
+0、`ALL FALSIFIED`、89.6s；根无效 Claim exit
+1、8.1s；只杀 server 与只杀 browser 各 exit 1、cleanup complete；占用 3111 /
+9333 时分别 5.7s / 5.8s 后 exit
+1、原 listener 仍在；真实 Windows 伪控制台 Ctrl+C 在 pnpm 12.8.0 下 exit 1，打印
+`interrupted; exiting nonzero after cleanup` 与 cleanup
+complete。终态 3111/9333 空闲，没有 `toolbox-instruments-run-*` 留下。

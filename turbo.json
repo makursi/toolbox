@@ -22,6 +22,18 @@
     "test": {},
     "e2e": {
       "cache": false
+    },
+    "instruments": {
+      "cache": false,
+      "env": ["SITE_URL"],
+      "passThroughEnv": [
+        "BLOB_FAKE",
+        "BLOB_INVENTORY_TOKEN",
+        "BLOB_STORE_ID",
+        "CDP_PORT",
+        "INSTRUMENT_PORT",
+        "NEXT_PUBLIC_BLOB_HOST"
+      ]
     }
   }
 }

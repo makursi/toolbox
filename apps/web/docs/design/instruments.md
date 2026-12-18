@@ -1,12 +1,12 @@
 # 量具
 
-> **管什么**：两个量具各自读什么、一次读数怎么取出来、以及它们共用的那层连接和那一行启动命令。**和它一起读**：`apps/web/docs/design/components.md`（44px 那条规则与它的例外）、`apps/web/docs/design/checklist.md`（合并前要跑的那一遍）、`.agents/skills/instruments/SKILL.md`（用法、代码地图、每条 Claim 的散文与每条读数的理由）、`docs/adr/0012-playwright-for-the-browser-gate.md`（量具与门禁的分工）、`docs/adr/0015-the-shared-connection-layer-owns-the-navigation.md`（共享连接层的边界）、`docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md`（为什么知识在 skill 里）。
+> **管什么**：两个量具各自读什么、一次读数怎么取出来、它们共用的那层连接和那一行启动命令，以及自有的触控目标运行。**和它一起读**：`apps/web/docs/design/components.md`（44px 那条规则与它的例外）、`apps/web/docs/design/checklist.md`（合并前要跑的那一遍）、`.agents/skills/instruments/SKILL.md`（用法、代码地图、每条 Claim 的散文与每条读数的理由）、`docs/adr/0012-playwright-for-the-browser-gate.md`（量具与门禁的分工）、`docs/adr/0015-the-shared-connection-layer-owns-the-navigation.md`（共享连接层的边界）、`docs/adr/0022-the-instruments-knowledge-lives-in-a-skill.md`（为什么知识在 skill 里）。
 
 **量具（Instrument）是 `apps/web/scripts/` 里的 `node:`
-脚本**：连上一个已经在跑的 Chrome，把渲染出来的页面读成数字；代码是**两个量具、它们的共享连接层与共用启动脚本**，一共六个文件（`touch-targets.mjs`
+脚本**：连上一个已经在跑的 Chrome，把渲染出来的页面读成数字；代码是**两个量具、它们的共享连接层、共用启动脚本与自有运行器**，一共七个文件（`touch-targets.mjs`
 与它旁边放名册的
-`touch-target-claims.mjs`、`ui-fingerprint.mjs`、`cdp.mjs`、`cdp-response.mjs`，以及
-`instrument-browser.mjs`），规则在本文件；启动脚本只把浏览器起起来，什么也不量。`touch-targets`
+`touch-target-claims.mjs`、`ui-fingerprint.mjs`、`cdp.mjs`、`cdp-response.mjs`、`instrument-browser.mjs`，以及
+`instruments.mjs`），规则在本文件；启动脚本只把浏览器起起来，什么也不量。`touch-targets`
 与 `ui-fingerprint`
 两节各自写全了它读什么、一次读数怎么取、它刻意不读什么，以及退出码 1 的条件（后者不进 CI）；`cdp`
 一节写全两个量具共用的那层连接，以及两者共用的那一行启动命令（`instrument-browser.mjs`，#303）；每个具名
@@ -628,8 +628,9 @@ Chrome（`apps/web/scripts/cdp.mjs`，它的响应分类在
 那个脚本起的是 `@playwright/test`
 钉的那一个 Chromium——无头（`--headless=new`）、在
 `CDP_PORT`（默认 9333）上开远程调试、用 OS 临时目录里的一个一次性 profile，其余参数原样交给 Chromium，CI 就是这样带上 runner 自己的
-`--no-sandbox` 与
-`--disable-dev-shm-usage`。它**只起浏览器，不起站点**：server 与它的环境是调用方的事，因为那部分归构建。它把
+`--no-sandbox` 与 `--disable-dev-shm-usage`。`INSTRUMENT_PROFILE_DIR`
+非空时启动脚本把它当作
+`--user-data-dir`，并把它留给调用方在子进程全部退出后删除；未设置时才是自己创建并尽力清理的一次性目录。它**只起浏览器，不起站点**：server 与它的环境是调用方的事，因为那部分归构建。它把
 `SIGTERM` / `SIGINT` 转给浏览器，所以调用方 `kill` 启动脚本就停得掉浏览器。
 
 **它拥有标签页**（#305）：`connect(port)` 仍然附着到 `/json/list` 里第一个 page
@@ -683,6 +684,65 @@ announcer，而 `readyState`
 `apps/web/docs/design/log.md`
 第 3 条。**它不重启浏览器，这里和别处都不**：一次静默重启会把一个崩掉的浏览器变成一个量出来的通过。会断言的那一半不在这里，它跑在测试运行器上，在
 `apps/web/e2e/`（`docs/adr/0012-playwright-for-the-browser-gate.md`）。
+
+## `instruments`
+
+**它是什么**：`pnpm instruments`
+是一个 opt-in 的自有运行命令，不是第三个量具，也不进 Gate 或 CI。根脚本经
+`turbo run instruments` 到 App 的一次性、不缓存任务，执行
+`apps/web/scripts/instruments.mjs`；`pnpm dev`、`fingerprint`、`pnpm e2e` 与
+`next dev` 都不经过它。命令行是
+`pnpm instruments -- [--falsify] [--claim <name>]... [--case <width|x>]...`：不给参数就跑一次
+`touch-targets` 的默认扫描；给出的 `--falsify`、可重复的 `--claim <name>` 和
+`--case <width|x>` 原样交给现有 `touch-targets`
+CLI，取值和筛选语义仍由那一侧解析，runner 不另写一套。根调用把参数放在 `--`
+之后，因为 Turbo 消费这个分隔符；直接调 App 任务时接受一个可选的前导
+`--`。runner 在构建前拒绝位置参数（包括 URL）与未知参数；`--claim` / `--case`
+名册或视口取值是否有效仍由 Instrument 判定。调用方永远不能指定站点 URL：它由
+`INSTRUMENT_PORT` 构造，浏览器和量具都用 `CDP_PORT`。
+
+**两个阶段**：先以 `[build]`
+前缀跑一次新的生产构建（`next build`），没有额外超时；构建失败直接非零退出，不启动任何角色。构建成功后先检查
+`INSTRUMENT_PORT`（默认 3111）和 `CDP_PORT`（默认 9333）都空闲，才启动恰好三个
+`concurrently`
+角色：`server`（`next start`，服务刚才的构建）、`browser`（`instrument-browser.mjs --no-sandbox --disable-dev-shm-usage`；与 CI 的 Chromium 参数相同，Windows 下 Turbo 任务里的 Chromium
+sandbox 不加它们会立即以 `0x80000003` 退出，见 `apps/web/docs/design/log.md`
+的 2026-12-18 条）、`check`（同一个 `instruments.mjs`
+的等待再运行模式）。两个端口都可从 shell 覆盖，经 Turbo 严格环境的
+`passThroughEnv` 传到 runner；不动态选端口，不借用 Gate 的
+`PW_PORT`，预检发现占用就在任何角色启动前非零退出，不复用也不杀占用者。预检不是锁，这是已接受的残余风险。
+
+**构建和服务环境**：两者都收到 `BLOB_FAKE=1` 和显式空的
+`NEXT_PUBLIC_BLOB_HOST`，不管 shell 或 `.env.*`
+里有什么；其它环境值保持 Next 的规则。服务角色只服务这份构建，不重新构建。
+
+**前缀与成功**：输出用 `[build]`、`[server]`、`[browser]`、`[check]`
+四个固定名字和 concurrently 默认颜色，允许交错，不写单独日志文件，不用 grouped
+mode。`concurrently` 的 `successCondition` 只有 `command-check`，`killOthersOn`
+同时监听 success 与 failure，`restartTries` 为 0，`killTimeout`
+为 5000ms。任何角色的第一次退出（包括退出码 0）都终止其余角色；只有 `check`
+以 0 退出且它是第一个退出者时运行才可能成功。`check` 用原生 `fetch`
+轮询站点 URL 与 CDP 的
+`/json/version`，共用一个从构建之后、角色开始时起算的 60 秒预算；两个都回答后运行现有
+`touch-targets` CLI，传入自己从端口构造的站点 URL。它不重试 Instrument 自己的
+`connect` 失败；准备超时非零退出并触发其余角色终止。
+
+**信号、等待与清理**：第一个退出或 Ctrl+C 发送并发库的默认终止信号（POSIX 上是
+`SIGTERM`；Windows 的 `tree-kill` 以 `taskkill /T /F`
+终止进程树），`killTimeout`
+为 5 秒；Ctrl+C 永远是失败（即使 check 已通过）。runner 在角色启动前在 OS 临时目录创建
+`toolbox-instruments-run-*` 目录，通过 `INSTRUMENT_PROFILE_DIR` 交给 browser
+launcher；launcher 使用它作为 `--user-data-dir`
+且不删除，单独调用 launcher 时没有该变量仍保持自己创建并清理一次性 profile。等所有角色都退出后，runner 删除这个目录、核对没有所属子进程仍存活、确认两个端口都释放。只有 check 通过且清理全部完成才退出 0。强杀 supervisor 的残余 profile 无人清理是已接受的残余风险，没有陈旧目录清扫。
+
+清理对子进程的核对不只问记录下来的角色 PID 是否还在：它读一次平台进程表（Windows 用 PowerShell 的
+`Get-CimInstance Win32_Process`，POSIX 用
+`ps axww -o pid=,command=`，都不增加依赖），排除 runner 与查询进程本身，然后拒绝任何命令行仍带着本次运行唯一 profile 目录、站点 URL
+`http://127.0.0.1:<serverPort>`、`--remote-debugging-port=<cdpPort>` 或
+`next start -p <serverPort>`
+的进程；读不到或解析不了进程表本身也算清理失败。这些标记各自按完整路径、端口边界或命令行参数匹配，避免把无关进程里碰巧相同的数字当成所属子进程。随后确认两个端口都释放；任一项失败都是非零退出并点名留下的路径、PID 或端口。
+
+**运行环境的前提**：这条命令要求项目钉住的 pnpm 至少 12.8.0。更早的 pnpm 在 Windows 按 Ctrl+C 时不等待被中断的脚本退出，runner 来不及清理；2026-12-18 实测 12.3.4 留下 profile，12.8.0 完成清理。
 
 ## 无障碍：门禁里的 axe 检查（#306）
 

@@ -19,7 +19,7 @@ Sidebar 贴视口左缘、占满视口高；主区域的页头带着侧栏触发
 
 ## 开始
 
-需要 Node.js 22.12.0 或更新（CI 跑 Node 24），以及 pnpm 12.3.4——`package.json`
+需要 Node.js 22.12.0 或更新（CI 跑 Node 24），以及 pnpm 12.8.0——`package.json`
 里 `packageManager` 钉住的版本。
 
 ```bash
@@ -56,6 +56,7 @@ pnpm --filter @toolbox/web exec playwright install chromium
 | `pnpm typecheck`    | `tsc --noEmit`                    |
 | `pnpm test`         | Vitest 单元测试                   |
 | `pnpm e2e`          | 浏览器门禁：Playwright 对生产构建 |
+| `pnpm instruments`  | 自有命中区域运行，默认或筛选      |
 | `pnpm fmt`          | 用 Oxfmt 格式化整个仓库           |
 | `pnpm fmt:check`    | 校验格式                          |
 | `pnpm check:readme` | 校验两份 README 是否还对得上      |

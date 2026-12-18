@@ -12,14 +12,18 @@ to.
   sets exit code 1.
 - If `chromium.executablePath()` does not exist, it says so and prints
   `pnpm --filter @toolbox/web exec playwright install chromium`.
-- It creates a throwaway profile under the OS temp directory, spawns Chromium
-  with `--headless=new`, `--no-first-run`, `--remote-debugging-port`,
-  `--user-data-dir`, then `process.argv.slice(2)` (CI's runner flags), then
-  `about:blank`.
+- With no non-empty `INSTRUMENT_PROFILE_DIR`, it creates a throwaway profile
+  under the OS temp directory and owns its deletion. When the variable is
+  supplied, that path is used as `--user-data-dir` and `discardProfile` is a
+  no-op: the runner that created it waits for every child and removes it after
+  the roles close. The rest of the Chromium command is unchanged:
+  `--headless=new`, `--no-first-run`, `--remote-debugging-port`, then
+  `process.argv.slice(2)` (CI's runner flags), then `about:blank`.
 - `SIGTERM`/`SIGINT` are forwarded to Chromium, so killing the launcher stops
   the browser.
-- `discardProfile()` removes the profile best effort; the OS temp cleaner is the
-  backstop. A browser helper may still hold a file.
+- `discardProfile()` removes a launcher-owned profile best effort; the OS temp
+  cleaner is the backstop. A browser helper may still hold a file. A
+  runner-supplied profile is deliberately left alone.
 - A spawn failure reports through `error`; the later `exit` must not overwrite
   that code. Otherwise the exit code is Chromium's, or 1 when it died by signal.
 
