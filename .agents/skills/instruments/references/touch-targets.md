@@ -59,11 +59,19 @@ prose and routes are in `touch-target-claims.md`.
 - **`SHELL_HEADER_HEIGHT`** — 61, the site header's measured height (#365):
   `desktop-shell` holds the header box to it in both sidebar states, so a grown
   header row goes red.
-- **`TOOL_COLUMN_WIDTH`** — 960, the maximum width of a Tool page's and the
-  404's content column from 768px up (#361, moved to `md` by #365).
-  `desktop-shell` compares each rendered wrapper's width against
-  `min(960, main width)` so a centred, narrowed or stretched column goes red;
-  the value is written here rather than read off the `max-w-[960px]` class.
+- **`TOOL_COLUMN_WIDTH`** — 960, the maximum width of the 404's content column
+  and of a Tool page's content column below 1280px (#361, moved to `md` by
+  #365). `desktop-shell` compares the 404 against `min(960, main width)` at
+  every wide case and Tool pages against it below 1280, so a centred, narrowed
+  or stretched column goes red; the value is written here rather than read off
+  the `max-w-[960px]` class.
+- **`TOOL_WIDE_FROM`** — 1280, Tailwind's `xl` (#395). From this width every
+  Tool page drops the 960px cap and fills the main area to the right of the
+  sidebar; below it the shared shell keeps min(960, main width). The 404 never
+  uses this number and keeps its 960px column at every width.
+- **`CROPPER_STAGE_MIN_WIDTH`** — 604, the Image cropper stage's old 604px cap
+  and the floor the wide workbench must keep at 1280px (#395). At 1440px the
+  stage must be strictly wider than this number.
 - **`CATEGORY_CARD_MIN`** — 480, the readable minimum width of a Tool Card's
   220px-cover-and-text row; **`CATEGORY_CARD_MAX`** — 560, its maximum;
   **`CATEGORY_CARD_GAP`** — 16, the grid's `gap-4`. Together they give the
@@ -137,12 +145,14 @@ file has loaded, and a Claim that needs the page list to scroll also names
 `pinned` marks the Image to PDF result row; `selection`, `image`, `table`,
 `slash`, `upload`, `files` and `convertMenu` declare the states a Claim has to
 be read in; `cropperGeometry` marks the Image cropper page the
-`cropper-geometry` Claim reads. `sections` says the page is an editor that shows
-one panel at a time, so each section names its own controls and is visited
-(#91). A section declares `carriers` (selectors whose matches must carry the
-hit-area class) and `presence` (`.show` — the panel that must be showing — and
-`.hidden` — the ones that must not). The page-level names still have to be there
-for every section: the shell and the tab row itself.
+`cropper-geometry` Claim reads, and `cropperWorkbench` marks the loaded Image
+cropper page the `cropper-workbench` Claim reads at 1280 and 1440. `sections`
+says the page is an editor that shows one panel at a time, so each section names
+its own controls and is visited (#91). A section declares `carriers` (selectors
+whose matches must carry the hit-area class) and `presence` (`.show` — the panel
+that must be showing — and `.hidden` — the ones that must not). The page-level
+names still have to be there for every section: the shell and the tab row
+itself.
 
 `carriers` is for a control no name identifies. The class is the only thing that
 makes a control visible to the instrument, so losing it is a failure rather than
@@ -216,12 +226,12 @@ the page's own 导出格式 JPEG radio and waits for `aria-checked="true"` and t
 quality range, so the loaded entry measures the state where 质量 exists.
 
 `controls` names every loaded-state control whose accessible name is its own
-text or its `aria-label`: 换一张 and 移除, the eight handle
-buttons, 缩小 and 放大, the eight ratio labels, the four orientation labels, the
-three format labels, 重置裁切, 导出裁切图片 and 质量. The shell's names travel
-in `SHELL_CONTROLS`. The native quality range carries `aria-label="质量"`
-alongside its `<label for>`, because `LABEL` reads only `aria-label` and visible
-text.
+text or its `aria-label`: 换一张 and 移除, the eight handle buttons, the eight
+ratio labels, the four orientation labels, the three format
+labels, 重置裁切, 导出裁切图片 and 质量. The shell's names travel in
+`SHELL_CONTROLS`; 缩小 and 放大 were removed with the zoom row in #395. The
+native quality range carries `aria-label="质量"` alongside its `<label for>`,
+because `LABEL` reads only `aria-label` and visible text.
 
 Three controls are named only by a `<label for>`, which `LABEL` does not read,
 so they are declared as `carriers` instead: `#cropper-export-width`,
@@ -236,8 +246,13 @@ not scroll.
 Both entries set `resultRow: true` to mark the always-rendered
 `[data-slot="cropper-result"]`, so the page-level `pinned-result-row` Claim
 reads it at every width, and both point `cropperGeometry` only on the loaded
-entry (`image-cropper`) for `cropper-geometry`. `outgoing: ["body"]` holds the
-whole document to the no-outgoing-layer reading, as every other Tool page does.
+entry (`image-cropper`) for `cropper-geometry`. The loaded entry also sets
+`cropperWorkbench: true` so `cropper-workbench` reads the wide workbench only at
+1280×900 and 1440×900: the stage's 604px floor at 1280 and growth past it at
+1440, its missing height cap, the equal two-column settings grid with all five
+groups visible, the absence of zoom controls and readout, and no horizontal
+overflow. `outgoing: ["body"]` holds the whole document to the no-outgoing-layer
+reading, as every other Tool page does.
 
 The loaded page is taller than the viewport and gives `pinned-result-row` the
 scrolling case; the empty page gives it the non-scrolling case, where the row's
@@ -588,6 +603,28 @@ vertical and two horizontal pairs at the thirds (±2px) spanning the frame
 (±2px). The reading fails with `missing` when the frame, outline, mask or grid
 is not on the page, or when the switch never reaches `aria-checked="true"`.
 
+### `CROPPER_WORKBENCH`
+
+The loaded Image cropper's wide workbench at 1280×900 and 1440×900 (#395), read
+directly by `cropper-workbench` through `ctx.read`. One synchronous expression
+returns the stage view box with its computed `max-height`, the picture's natural
+size, the settings area's box and computed `display` / `grid-template-columns`
+tracks, the boxes and computed visibility of the five groups
+— 常用比例, 旋转与翻转, 三分线, 圆形头像 and 导出 — the page's horizontal
+overflow, and the counts of 缩小 / 放大 controls and
+`[data-slot="cropper-zoom-readout"]` readouts. The Claim requires: the stage is
+at least `CROPPER_STAGE_MIN_WIDTH` (604px) at 1280 and strictly wider than it at
+1440; its computed max-height is `none` and its height matches the picture's
+natural aspect within 2px; the settings area is a two-column grid with equal
+tracks within 1px, all five groups have non-zero boxes, are not hidden by
+display/visibility/opacity and sit inside the settings box, the first two groups
+span both columns, 三分线 and 圆形头像 share the left column and 导出 is in the
+right column; there are zero zoom controls and zero zoom readouts; and
+horizontal overflow is at most zero. The falsification entries at 1280 and 1440
+shrink the stage below the floor or cap it at 604px, cap its height at 400px,
+collapse the settings tracks to 1fr, hide 圆形头像 with `display: none`, and
+force the workbench 1200px wide.
+
 ### `SELECTION_CLEARANCE`
 
 The selection toolbar's box, the box of the words it follows, the pinned row's
@@ -748,9 +785,10 @@ rather than assuming them, so the printed line says where the difference between
 
 `contentWidth` is the box width minus padding and border in the same
 expression's arithmetic, so the column and the card are measured the same way.
-`layout` is `documentElement.clientWidth`, the width the column can be at most,
-which makes the column's own 960 a read number rather than an assumed one — a
-narrower viewport or a platform scrollbar is part of the reading.
+`layout` is `<main>`'s width, the width the column fills since #395 (the shared
+Tool page drops its 960px cap from 1280px up, and below that the main area is
+already narrower than 960px in the measured cases); the column's width must
+equal that reading, with a platform scrollbar part of what is read.
 
 ### `IMAGE_MEASURE`
 
@@ -817,12 +855,15 @@ every other page, so the page-side expression keeps one shape.
 On a Tool page or the 404 the same expression reads the single
 `[data-slot="tool-page"]` or `[data-slot="not-found"]` wrapper and its h1.
 `column` is `null` on every Category page, so the page-side expression keeps one
-shape. The wrapper keeps the 960px `TOOL_COLUMN_WIDTH` at most, starting at
-`<main>`'s left edge and its content box at the shared `SHELL_CONTENT_PADDING`
-(16px) left content edge, with the h1 on that same edge; its width is
-`min(960, main width)`, since the 768 and 1024 desktop cases have a main area
-narrower than 960px, and when the sidebar collapses the wrapper follows
-`<main>`'s moved left edge at the same capped width.
+shape. The wrapper starts at `<main>`'s left edge and its content box at the
+shared `SHELL_CONTENT_PADDING` (16px) left content edge, with the h1 on that
+same edge. The 404 keeps the 960px `TOOL_COLUMN_WIDTH` at most, its width is
+`min(960, main width)` in both sidebar states. A Tool page below
+`TOOL_WIDE_FROM` (1280) has the same min(960, main width) width — the 768 and
+1024 desktop cases have a main area narrower than 960px except the collapsed
+1024 state, which is 961px and stays capped at 960px — while at 1280 and 1440 it
+fills `<main>` (`max-w-none`) so its width equals the main area's width in both
+sidebar states.
 
 The arithmetic the #360 lines judge: the wrapper starts and ends with `<main>`;
 its content edges sit `SHELL_CONTENT_PADDING` (16px) inside `<main>`'s edges;
@@ -835,11 +876,13 @@ whole-card link (`md:max-w-[560px]` that #365 moved from `xl`), so the clicked
 box and the drawn card have one width. Every comparison keeps the 1px tolerance
 the other boxes use.
 
-The #361 lines judge the same way: for a Tool page or the 404, each state's
-wrapper left edge equals `<main>`'s left edge, its width equals
-`min(TOOL_COLUMN_WIDTH, main width)`, its `contentLeft` equals `<main>`'s left
-edge plus `SHELL_CONTENT_PADDING`, and the h1's left edge equals that content
-edge, in both the expanded and collapsed sidebar states.
+The #361/#395 lines judge the same way: for a Tool page or the 404, each state's
+wrapper left edge equals `<main>`'s left edge, the 404's width equals
+`min(TOOL_COLUMN_WIDTH, main width)`, a Tool page's width equals `main width`
+from `TOOL_WIDE_FROM` up and `min(TOOL_COLUMN_WIDTH, main width)` below it, its
+`contentLeft` equals `<main>`'s left edge plus `SHELL_CONTENT_PADDING`, and the
+h1's left edge equals that content edge, in both the expanded and collapsed
+sidebar states.
 
 ### `MOBILE_SHEET`
 
@@ -1020,7 +1063,7 @@ and/or collapsed readings, the `[data-sidebar="collapsed"]` width, main-area
 expanded reading green and change only the collapsed one, and the other header,
 shell, Category and Tool/404 injections hit both states because they are not
 scoped to the sidebar attribute. The full list is the `FALSIFY` export; the
-module's `desktop-shell` bullet summarises the 33 entries.
+module's `desktop-shell` bullet summarises the 34 entries.
 
 ### `measureMobileSheet(client)`
 
