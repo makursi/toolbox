@@ -1,4 +1,9 @@
 export const pickLabel = "选择图片";
+export const dropHint = "拖入图片，或粘贴剪贴板里的图片。";
+export const changePictureLabel = "换一张";
+export const removeLabel = "移除";
+export const readingLabel = "正在读取…";
+export const multipleFilesNotice = "一次只能裁一张，已取第一张。";
 export const exportLabel = "导出裁切图片";
 export const exportingLabel = "正在导出…";
 export const downloadLabel = "下载";
