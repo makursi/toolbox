@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
+import { exportPlan, exportSize } from "./core/export-size";
 import { initialFrame, type CropFrame } from "./core/frame";
 import {
   changePictureLabel,
@@ -19,6 +22,8 @@ import {
   pickLabel,
   readingLabel,
   removeLabel,
+  widthHint,
+  widthLabel,
 } from "./core/hints";
 import { mimeType } from "./core/sniff";
 import { useExport, type ExportResult } from "./hooks/use-export/use-export";
@@ -31,6 +36,7 @@ export function ImageCropper() {
   const input = useRef<HTMLInputElement | null>(null);
   const { picture, reading, message, importFiles, remove } = usePictureImport();
   const [dragging, setDragging] = useState(false);
+  const [widthInput, setWidthInput] = useState("");
   const { status, result, start, reset } = useExport();
   const frame = picture === null ? null : initialFrame(picture);
 
@@ -108,6 +114,11 @@ export function ImageCropper() {
   }, []);
 
   const exporting = status === "exporting";
+  const crop = frame ?? (picture === null ? null : initialFrame(picture));
+  const plan = crop === null ? null : exportPlan(crop, widthInput);
+  const widthProblem = plan?.reason ?? null;
+  const canExport =
+    picture !== null && crop !== null && plan !== null && plan.size !== null && !exporting;
 
   return (
     <div className="mt-10 flex flex-col gap-8 sm:mt-12">
@@ -177,7 +188,37 @@ export function ImageCropper() {
         )}
       </div>
 
-      {picture !== null && <Stage frame={frame ?? initialFrame(picture)} picture={picture} />}
+      {picture !== null && (
+        <>
+          <Stage frame={crop ?? initialFrame(picture)} picture={picture} />
+
+          <section className="flex w-full max-w-[300px] flex-col gap-2">
+            <Label htmlFor="cropper-export-width">{widthLabel}</Label>
+            <Input
+              aria-describedby={
+                widthProblem === null
+                  ? "cropper-export-width-hint"
+                  : "cropper-export-width-hint cropper-export-width-reason"
+              }
+              aria-invalid={widthProblem !== null}
+              autoComplete="off"
+              className="touch-target h-11"
+              id="cropper-export-width"
+              inputMode="numeric"
+              onChange={(event) => setWidthInput(event.currentTarget.value)}
+              placeholder={String(exportSize(crop ?? initialFrame(picture)).width)}
+              spellCheck={false}
+              value={widthInput}
+            />
+            <p
+              className="text-sm leading-[1.45] text-muted-foreground"
+              id="cropper-export-width-hint"
+            >
+              {widthHint}
+            </p>
+          </section>
+        </>
+      )}
 
       {/*
         One hidden input, with no `accept` attribute (format is decided by bytes
@@ -204,15 +245,24 @@ export function ImageCropper() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button
             className="action-full-width touch-target h-[42px] border border-transparent px-[22px] text-base leading-4 font-semibold"
-            disabled={picture === null || frame === null || exporting}
+            disabled={!canExport}
             onClick={() => {
-              if (picture !== null && frame !== null) void start(picture, frame);
+              if (picture !== null && crop !== null && plan !== null && plan.size !== null) {
+                void start(picture, crop, plan.width ?? undefined);
+              }
             }}
           >
             {exporting ? exportingLabel : exportLabel}
           </Button>
-          {picture === null && (
+          {picture === null ? (
             <p className="text-sm leading-[1.45] text-muted-foreground">{needPicture}</p>
+          ) : widthProblem === null ? null : (
+            <p
+              className="text-sm leading-[1.45] text-muted-foreground"
+              id="cropper-export-width-reason"
+            >
+              {widthProblem}
+            </p>
           )}
         </div>
 

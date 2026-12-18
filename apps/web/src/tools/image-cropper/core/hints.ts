@@ -9,6 +9,11 @@ export const exportingLabel = "正在导出…";
 export const downloadLabel = "下载";
 export const needPicture = "先选择图片。";
 export const exportFailed = "导出失败，请再试一次。";
+export const widthLabel = "导出宽度（像素）";
+export const widthHint = "留空用裁切框的原尺寸。";
+export const widthRange = "宽度要在 1 到 8192 之间。";
+export const exportSideLimit = "导出图的边长不能超过 8192 像素。";
+export const exportPixelLimit = "导出图不能超过 4000 万像素。";
 
 /** The file row's reading of the picture's original, upright pixel size. */
 export function originalSize(width: number, height: number): string {
