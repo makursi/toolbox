@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  downloadLabel,
+  exportFailed,
+  exportLabel,
+  exportingLabel,
+  generatedLine,
+  needPicture,
+  originalSize,
+  pickLabel,
+} from "../hints";
+
+describe("the Image cropper's visitor copy", () => {
+  it("uses the approved control labels and reasons", () => {
+    expect(pickLabel).toBe("选择图片");
+    expect(exportLabel).toBe("导出裁切图片");
+    expect(exportingLabel).toBe("正在导出…");
+    expect(downloadLabel).toBe("下载");
+    expect(needPicture).toBe("先选择图片。");
+    expect(exportFailed).toBe("导出失败，请再试一次。");
+  });
+
+  it("reads the original size with the multiplication sign and its spaces", () => {
+    expect(originalSize(2284, 1280)).toBe("原图 2284 × 1280");
+  });
+
+  it("states the generated name, dimensions and byte count in one sentence", () => {
+    expect(generatedLine("photo-裁切.png", 1628, 1053, 142 * 1024)).toBe(
+      "已生成 photo-裁切.png，1628 × 1053 像素，142 KB。",
+    );
+  });
+
+  it("rounds the byte count to the nearest KB and never says 0 KB", () => {
+    expect(generatedLine("a-裁切.png", 10, 10, 512)).toBe(
+      "已生成 a-裁切.png，10 × 10 像素，1 KB。",
+    );
+    expect(generatedLine("a-裁切.png", 10, 10, 145 * 1024)).toBe(
+      "已生成 a-裁切.png，10 × 10 像素，145 KB。",
+    );
+  });
+
+  it("uses no em dash, en dash or middle dot", () => {
+    const copy = [
+      pickLabel,
+      exportLabel,
+      exportingLabel,
+      downloadLabel,
+      needPicture,
+      exportFailed,
+      originalSize(2284, 1280),
+      generatedLine("photo-裁切.png", 1628, 1053, 142 * 1024),
+    ];
+
+    for (const sentence of copy) {
+      expect(sentence).not.toMatch(/[—–·]/);
+    }
+  });
+});
