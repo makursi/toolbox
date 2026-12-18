@@ -4,11 +4,16 @@ import {
   downloadLabel,
   exportFailed,
   exportLabel,
+  exportPixelLimit,
+  exportSideLimit,
   exportingLabel,
   generatedLine,
   needPicture,
   originalSize,
   pickLabel,
+  widthHint,
+  widthLabel,
+  widthRange,
 } from "../hints";
 
 describe("the Image cropper's visitor copy", () => {
@@ -19,6 +24,11 @@ describe("the Image cropper's visitor copy", () => {
     expect(downloadLabel).toBe("下载");
     expect(needPicture).toBe("先选择图片。");
     expect(exportFailed).toBe("导出失败，请再试一次。");
+    expect(widthLabel).toBe("导出宽度（像素）");
+    expect(widthHint).toBe("留空用裁切框的原尺寸。");
+    expect(widthRange).toBe("宽度要在 1 到 8192 之间。");
+    expect(exportSideLimit).toBe("导出图的边长不能超过 8192 像素。");
+    expect(exportPixelLimit).toBe("导出图不能超过 4000 万像素。");
   });
 
   it("reads the original size with the multiplication sign and its spaces", () => {
@@ -48,6 +58,11 @@ describe("the Image cropper's visitor copy", () => {
       downloadLabel,
       needPicture,
       exportFailed,
+      widthLabel,
+      widthHint,
+      widthRange,
+      exportSideLimit,
+      exportPixelLimit,
       originalSize(2284, 1280),
       generatedLine("photo-裁切.png", 1628, 1053, 142 * 1024),
     ];
