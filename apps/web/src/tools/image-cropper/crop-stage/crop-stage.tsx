@@ -195,18 +195,27 @@ export function CropStage({
   };
 
   return (
-    <section className="flex flex-col gap-6" data-slot="cropper-stage">
+    <section
+      className="flex flex-col gap-6 xl:gap-3 [@media(min-width:1280px)_and_(min-height:900px)]:min-h-0 [@media(min-width:1280px)_and_(min-height:900px)]:flex-1"
+      data-slot="cropper-stage"
+    >
       {/* The 6px side inset and the page's 16px padding keep the 44px handle overlays inside the viewport. */}
-      <div className="px-1.5">
+      <div
+        className="media-fit flex items-center justify-center px-1.5 xl:px-2 xl:py-2 [@media(min-width:1280px)_and_(min-height:900px)]:min-h-0 [@media(min-width:1280px)_and_(min-height:900px)]:flex-1"
+        data-slot="cropper-stage-fit"
+      >
         <div
-          className="relative mx-auto w-full max-w-[604px] touch-none select-none xl:max-w-none"
+          className="media-fitted relative mx-auto w-full max-w-[604px] touch-none select-none xl:max-w-none"
           data-slot="cropper-stage-view"
           onPointerCancel={handlePointerEnd}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           ref={stage}
-          style={{ aspectRatio: `${oriented.width} / ${oriented.height}` }}
+          style={{
+            aspectRatio: `${oriented.width} / ${oriented.height}`,
+            "--media-aspect": oriented.width / oriented.height,
+          }}
         >
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {

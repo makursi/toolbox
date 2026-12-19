@@ -15,11 +15,13 @@ import { arrowChoice } from "../core/keyboard";
 
 /** The export-format ToggleGroup and the native quality range (`apps/web/src/tools/image-cropper/rules.md`). */
 export function ExportControls({
+  disabled = false,
   format,
   quality,
   onFormatChange,
   onQualityChange,
 }: {
+  disabled?: boolean;
   format: ExportFormat;
   quality: number;
   onFormatChange: (format: ExportFormat) => void;
@@ -34,6 +36,7 @@ export function ExportControls({
         <ToggleGroup
           aria-labelledby="cropper-format-heading"
           className="w-full"
+          disabled={disabled}
           onKeyDown={(event) => {
             const next = arrowChoice(exportFormats, format, event.key);
             if (next === null) return;
@@ -66,6 +69,7 @@ export function ExportControls({
           <input
             aria-label={qualityLabel}
             className="touch-target h-11 w-full accent-[var(--site-text)]"
+            disabled={disabled}
             id="cropper-quality"
             max={QUALITY_MAX}
             min={QUALITY_MIN}
