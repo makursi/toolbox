@@ -23,15 +23,20 @@ A run re-encodes the picture through the browser's own canvas encoder. The
 preview and the export read the same crop view, so the crop rectangle and the
 orientation cannot disagree. PNG and WebP keep transparency; JPEG and every
 circle export without alpha flatten transparent pixels to pure white. The export
-file is named `原文件名-裁切.<ext>`, and after it is produced the pinned result
-row keeps the name, pixel size and byte count with a 下载 link. Any change that
-would change the output takes that result away.
+file is named `原文件名-裁切.<ext>`, and after it is produced the result
+feedback in the right toolbar keeps the name, pixel size and byte count with
+a 下载 link. Any change that would change the output takes that result away.
 
 The settled and rejected branches behind these decisions are the `Image cropper`
 tree in `docs/agents/design-notes.md` (2026-12-17; its output is spec #370) and
 its revision `Image cropper — fixed picture and a wider workbench` (2026-12-18;
 spec #390), which supersedes the earlier tree's fixed-frame and zoom branches.
-The Tool's own rules are in [`rules.md`](./rules.md); the manual checklist is in
+The layout revision `Media workbench — side toolbars around a fitted work area`
+(2026-12-19; spec #398) supersedes that revision's two-column stage-plus-
+settings workbench, its 604px stage floor with no height cap, and the pinned
+full-width result row; the fixed picture, no zoom, ratio/reset, orientation and
+the 1280px page fill stand. The Tool's own rules are in
+[`rules.md`](./rules.md); the manual checklist is in
 [`qa-checklist.md`](./qa-checklist.md).
 
 ## Layout
@@ -40,7 +45,7 @@ Everything under `apps/web/src/tools/image-cropper/`, and the files outside it
 this Tool owes:
 
 ```
-ImageCropper.tsx        the page: empty state, file row, message line, workbench, result row
+ImageCropper.tsx        the page: the workbench's left / centre / right content and the empty state
 meta.ts                 the Tool Registry entry
 README.md               this file: what it does, its files, a run, and where the checklist is
 rules.md                this Tool's own rules: framing model, input, export surface, copy
@@ -101,12 +106,25 @@ apps/web/public/tools/image-cropper/cover.jpg   1440x1080 JPEG (quality 88), 4:3
 ```
 
 Below 1280px the workbench is one column with the stage first and capped at
-604px. From 1280px (`xl`) the stage column takes the remaining width without a
-height cap — at least 604px at 1280px and wider from 1440px up — and the
-settings area is a 320px two-column grid: 常用比例 and 旋转与翻转 span both
-columns, 三分线 and 圆形头像 share the left lower column, and 导出 takes the
-right. All five groups stay visible; the crop readout stays under the stage and
-the always-rendered result row stays pinned to the viewport bottom.
+604px; the left toolbar follows (file row,
+message, 常用比例, 旋转与翻转, 三分线) and then the right (圆形头像, 导出,
+result feedback). With no picture the two side toolbars are hidden below 1280px,
+so the empty page is the drop zone alone. From 1280px (`xl`) the Tool uses the
+shared three-column workbench in
+`apps/web/src/components/media-workbench/media-workbench.tsx` — its `labels.ts`
+holds the region names 左侧工具栏 / 工作区 / 右侧工具栏 — with two equal fixed
+272px rails (`xl:w-[272px]`) around a flexible centre. The left rail carries the
+file row, message, 常用比例, 旋转与翻转 and 三分线; the centre carries the stage
+and its 裁切框 width × height readout; the right rail
+carries 圆形头像, 导出 (width, format, quality, 重置裁切 and the export button)
+and the result feedback. At 1280×900 and 1440×900 with the site sidebar expanded
+or collapsed the whole Tool page fits the viewport with no page or rail
+scrollbar: the stage fits the centre box by shrinking at the picture's aspect
+ratio, with no zoom. At 1280px wide but under 900px high the workbench stays and
+the page scrolls again. With no picture the desktop workbench keeps its
+three-column skeleton: the centre shows the upload empty state, both rails
+remain visible with their controls disabled, and accepting a picture causes no
+layout jump.
 
 A hook that knows nothing about this Tool goes to `src/hooks/` instead, and UI
 that no route owns goes to `src/components/`. The threshold is ownership, not
@@ -114,14 +132,16 @@ how many places use it — the place that counts consumers is `packages/*`.
 
 ## How a run works
 
-1. **Choose, drop or paste.** The empty page is one full-width dashed drop zone
-   with the button 选择图片 and the hint 拖入图片，或粘贴剪贴板里的图片。. The
-   button opens one hidden `input[type=file]` with no `accept` and no
-   `multiple`; drop and paste are window listeners, so they work anywhere on the
-   page in both states. Several files take the first only and
-   show 一次只能裁一张，已取第一张。; when that first file is refused, only its
-   refusal shows and the later files are not tried. Reading shows 正在读取…
-   until the last queued read settles.
+1. **Choose, drop or paste.** With no picture the 选择图片 button and the
+   hint 拖入图片，或粘贴剪贴板里的图片。 sit in a dashed drop zone. Below 1280px
+   the empty page is that one full-width zone; from 1280px the three-column
+   workbench skeleton remains, the zone fills the centre, and the side controls
+   stay visible but disabled. The button opens one hidden `input[type=file]`
+   with no `accept` and no `multiple`; drop and paste are window listeners, so
+   they work anywhere on the page in both states. Several files take the first
+   only and show 一次只能裁一张，已取第一张。; when that first file is refused,
+   only its refusal shows and the later files are not tried. Reading
+   shows 正在读取… until the last queued read settles.
 
 2. **Admit by bytes, then decode.** The first 96 bytes name the format
    (`core/sniff.ts`): JPEG, PNG and WebP are taken; AVIF, BMP, GIF and HEIC are
@@ -164,11 +184,15 @@ how many places use it — the place that counts consumers is `packages/*`.
    fixed non-square ratio. It holds no scale or offset. The stage draws the
    picture fitted to the stage width at the current orientation's aspect ratio:
    its box is `orientedPicture(view).width / height`, and a stage unit is one
-   oriented picture pixel at that display size. At a fresh view the picture
-   fills the stage and the frame is the whole picture. The picture itself cannot
-   be dragged or panned, and the stage has no wheel or pinch listener: a plain
-   wheel scrolls the page, and a second pointer cancels the gesture instead of
-   zooming.
+   oriented picture pixel at that display size. At 1280px wide and at least
+   900px high the stage is fitted into the centre box (`media-fit`): its width
+   is the smaller of the box's width and its height times the picture's aspect
+   ratio, so a tall or wide picture shows whole and smaller. Below that size, or
+   at 1280px wide under 900px high, the stage uses its column width and the page
+   scrolls. At a fresh view the picture fills the stage and the frame is the
+   whole picture. The picture itself cannot be dragged or panned, and the stage
+   has no wheel or pinch listener: a plain wheel scrolls the page, and a second
+   pointer cancels the gesture instead of zooming.
 
    Dragging inside the frame moves the whole frame by the pointer delta; a drag
    that starts outside the frame does nothing and does not draw a new frame.
@@ -220,10 +244,10 @@ how many places use it — the place that counts consumers is `packages/*`.
    3:4 is restored, and it never changes the export format. In a circle export
    the area outside the circle is transparent in PNG and WebP and pure white in
    JPEG; more generally every export format without alpha fills the canvas pure
-   white before the picture is drawn. 三分线 sits
-   between 旋转与翻转 and 圆形头像, starts on, draws two vertical and two
-   horizontal hairlines at the thirds inside the frame (clipped to the circle
-   when there is one) and is never part of an export.
+   white before the picture is drawn. 三分线 closes the left toolbar
+   after 旋转与翻转 (圆形头像 opens the right toolbar), starts on, draws two
+   vertical and two horizontal hairlines at the thirds inside the frame (clipped
+   to the circle when there is one) and is never part of an export.
 
 6. **Export.** 导出宽度（像素） takes an optional integer. Empty means the
    crop's own pixels, rounded to whole pixels with each side at least one, and
@@ -233,12 +257,12 @@ how many places use it — the place that counts consumers is `packages/*`.
    refused with 导出图的边长不能超过 8192 像素。 when its longest side passes
    8192, and with 导出图不能超过 4000 万像素。 when its total passes 40 M; both
    guards also apply to a crop's own pixels when the width is empty. An invalid
-   width shows 宽度要在 1 到 8192 之间。 beside the disabled button and marks
-   the input invalid. 导出格式 is a single-select group of three equal items,
-   PNG first and the default, then JPEG and WebP. 质量 is a labelled native
-   range from 0 to 100, step 1, starting at 90, shown only when the format is
-   JPEG or WebP; its value is passed to the encoder divided by 100 and survives
-   a format switch. PNG renders no quality row at all.
+   width shows 宽度要在 1 到 8192 之间。 in the right-toolbar result feedback
+   and marks the input invalid. 导出格式 is a single-select group of three equal
+   items, PNG first and the default, then JPEG and WebP. 质量 is a labelled
+   native range from 0 to 100, step 1, starting at 90, shown only when the
+   format is JPEG or WebP; its value is passed to the encoder divided by 100 and
+   survives a format switch. PNG renders no quality row at all.
 
    The export decodes the source file again with
    `imageOrientation: "from-image"`, makes a canvas the planned size, and draws
@@ -253,16 +277,16 @@ how many places use it — the place that counts consumers is `packages/*`.
 7. **Name it and show the result.** The name is the source name without its last
    extension, then `-裁切`, then the chosen format's extension (`png`, `jpeg` or
    `webp`); there is no file-name field. On success the browser starts the
-   download and the result row, which is always rendered and pinned to the
-   bottom of the viewport at every width, including the empty state, shows
+   download and the result feedback at the foot of the right toolbar shows
    `已生成 photo-裁切.png，1628 × 1053 像素，142 KB。` with 下载 as a real
-   `<a download>` over the same bytes. The result row's second line is a polite
-   live region; with no picture the row shows the disabled reason 先选择图片。.
-   The page fills the remaining height of `ToolPage` (`fill`) with a negative
-   bottom margin into the page padding and the result row takes the leftover
-   space (`mt-auto`), so the empty page does not scroll and the row bottom sits
-   on the viewport bottom; a loaded page still scrolls under the sticky row
-   without overlap.
+   `<a download>` over the same bytes. The feedback block holds the disabled
+   reason (先选择图片。 with no picture, the width sentence on an invalid width)
+   above a polite live region for the generated or failed sentence; the old
+   full-width sticky row is gone. The page fills the remaining height of
+   `ToolPage` (`fill`); at 1280×900 and above the workbench root is
+   `flex-1`/`min-h-0`, so the right-toolbar feedback is visible without
+   scrolling. Below 1280px the feedback sits at the end of the right column, and
+   in the empty state below 1280px the two toolbars are hidden.
 
 8. **The result cannot go stale.** `core/invalidation.ts` compares an output
    snapshot: the picture by identity, the view's orientation, ratio, picture
@@ -291,19 +315,23 @@ hit-area instrument on the build the gate has just driven.
 The browser gate (`apps/web/e2e/image-cropper.spec.ts`) drives the production
 build and asserts the items marked **▣** in
 [`qa-checklist.md`](./qa-checklist.md): the page's title, Category card and
-sitemap; the empty state and the single unfiltered file input; choose, drop,
-paste, 换一张 and 移除; every refusal sentence, the size and pixel limits and
-both animations; the upright EXIF fixture; the eight handles, frame drag on the
-fixed picture, clamping, outside drags doing nothing, the absence of the zoom
-row, zoom readout and shortcuts, plain-wheel scrolling and a no-op pinch; the
-ratio reshape and the release to 自由; circle locking and the transparent or
-white circle export; the thirds grid and its absence from the export; rotation
-and flips reflowing the stage and keeping the selected region (with the
-fixed-ratio 90°/270° refit and the half-turn restoration), reset; every width
-refusal; PNG, JPEG and WebP output read back from the downloaded bytes; quality;
-the keyboard path moving the frame and resizing through the handles; and the
-result row's content, invalidation, in-flight run and failure. Since #383
-`apps/web/e2e/cover-generator.spec.ts` shares the PNG header reader in
+sitemap; the empty state and the single unfiltered file input; the three-column
+workbench skeleton (disabled side controls in the empty state, then the picture,
+controls and result in their toolbars); choose, drop, paste, 换一张 and 移除;
+every refusal sentence, the size and pixel limits and both animations; the
+upright EXIF fixture; the eight handles, frame drag on the fixed picture,
+clamping, outside drags doing nothing, the absence of the zoom row, zoom readout
+and shortcuts, plain-wheel scrolling and a no-op pinch; the ratio reshape and
+the release to 自由; circle locking and the transparent or white circle export;
+the thirds grid and its absence from the export; rotation and flips reflowing
+the stage and keeping the selected region (with the fixed-ratio 90°/270° refit
+and the half-turn restoration), reset; every width refusal; PNG, JPEG and WebP
+output read back from the downloaded bytes; quality; the keyboard path moving
+the frame and resizing through the handles; and the result feedback's content,
+invalidation, in-flight run and failure. Most of that spec drives the default
+1280×900 viewport, so those paths run on the desktop workbench; the wheel test
+sets 900×600 (the narrow single-column layout) and the touch test 390×844. Since
+#383 `apps/web/e2e/cover-generator.spec.ts` shares the PNG header reader in
 `apps/web/e2e/png-header.ts`; the gate no longer asserts equal format-item
 widths, ratio columns, circle radii, handle bounds or grid hairline positions,
 because those drawn-geometry claims belong to the Instrument below. The gate
@@ -316,40 +344,56 @@ error appears; `apps/web/e2e/accessibility.spec.ts` runs axe on
 and `categories.spec.ts` read the shared `TOOLS` fixture that names the route,
 title, description and Category.
 
-The hit-area instrument declares two `PAGES` entries for the Tool. The loaded
+The hit-area instrument declares two `PAGES` entries for the Tool, both with
+`mediaWorkbench: { kind, railWidth: 272 }` so the workbench reads run at
+1280×900 and 1440×900 with the site sidebar expanded and collapsed. The loaded
 entry hands the shared fixture to `fileInput`, switches to JPEG
 through 导出格式 and declares by name 换一张, 移除, the eight handles, the eight
 ratios, the four orientation buttons, the three
 formats, 重置裁切, 导出裁切图片 and 质量 (whose native range carries a matching
-`aria-label`), plus the shell's controls; it also enables `cropperGeometry` and
-`cropperWorkbench`. The empty entry has no file input and declares 选择图片 with
-the shell controls. The width input and the 三分线 and 圆形头像 switches are
-named only by a `<label for>`, so they remain carriers (`#cropper-export-width`,
+`aria-label`), plus the shell's controls; it also enables `cropperGeometry`. The
+empty entry has no file input and declares 选择图片 with the shell controls. The
+width input and the 三分线 and 圆形头像 switches are named only by a
+`<label for>`, so they remain carriers (`#cropper-export-width`,
 `#cropper-thirds-grid`, `#cropper-circle-avatar`); both entries scan
-`outgoing: ["body"]` and set `resultRow`. The page-level `pinned-result-row`
-Claim runs on both entries at every width: the loaded scrolling page must keep
-the row inside the viewport with its bottom on the viewport's bottom at the top
-and halfway readings, and the non-scrolling empty page must have the row bottom
-on the viewport's bottom. Its two `--falsify` entries make it `position: static`
-at 390×900 on the loaded page and `margin-top: 0` at 1440×900 on the empty page.
-The page-level `cropper-geometry` Claim switches 圆形头像 on, reads the ratio
-columns, equal format widths, circle radii and square frame, handles on the
-square bounds and grid hairlines at the thirds, then switches the circle off;
-its `--falsify` injection collapses the ratio grid to one column at 1440×900.
-The page-level `cropper-workbench` Claim runs on the loaded entry at 1280×900
-and 1440×900: the stage is at least 604px at 1280px and wider than 604px at
-1440px, with no height cap and the picture's aspect; the settings area is an
-equal two-column grid with all five groups visible
-(常用比例 and 旋转与翻转 spanning both, 三分线 and 圆形头像 sharing the left
-lower column, 导出 on the right); the page has no 缩小/放大 controls or zoom
-readout and no horizontal overflow. Its six `--falsify` injections cover the
-604px floor, the old 604px cap, a height cap, a one-column settings grid, a
-hidden 圆形头像 and a 1200px workbench. The fingerprint is a local instrument,
-not a CI step: it declares the loaded workbench's anchors — the file row,
-message, workbench, stage column, stage, stage view, picture, mask, frame,
-outline, grid, crop readout, settings area and its sections, export controls and
-result row — plus the shell and `tool-page`, and reads the empty state's
-`cropper-empty` through `emptyAnchors` before its file input is set.
+`outgoing: ["body"]`. The old `resultRow` setting and the `pinned-result-row`
+Claim went with the sticky row.
+
+The `media-workbench` Claim runs on both entries at 1280×900 and 1440×900 in
+both sidebar states: the three named regions form a flex row in order; the rails
+are 272px, equal and fixed while the centre takes the remaining width and grows
+by 208px when the navigation collapses; page and rails have no horizontal or
+vertical scrollbar; the media sits in its fit box at the declared aspect, width
+= min(available width, available height × aspect). Its `--falsify` entries also
+cover a narrowed rail, a pinned centre, a scrolling rail, a taller page and
+collapsed-only injections. `cropper-workbench` runs on the loaded
+entry: 常用比例, 旋转与翻转 and 三分线 are in the left
+rail, 圆形头像 and 导出 in the right; the file row and message are in the left
+rail; the result feedback is in the right rail and inside the viewport; the
+stage, fit box, stage view and crop readout are in the centre and the readout
+says 裁切框 W × H 像素. Its `--falsify` entries move a group or the result out,
+hide the readout, hide 圆形头像 and hide the result only in the collapsed state.
+`cropper-empty-workbench` runs on the empty entry: the centre shows the upload
+empty state with its enabled 选择图片 button, the rails are visible, every side
+control is visible, inside its rail and disabled, and no stage or picture
+exists; its `--falsify` entries hide the left controls, the pick button and the
+right rail. The `cropper-geometry` Claim is unchanged: it switches 圆形头像 on,
+reads the ratio columns, equal format widths, circle radii and square frame,
+handles on the square bounds and grid hairlines at the thirds, then switches the
+circle off; its `--falsify` injection collapses the ratio grid to one column at
+1440×900.
+
+The fingerprint is a local instrument, not a CI step: its loaded anchors are
+`tool-page` and the shell plus `media-workbench`, `media-workbench-left`,
+`media-workbench-centre`, `media-workbench-right`, `cropper-file-row`,
+`cropper-message`, `cropper-workbench`, `cropper-stage-column`, `cropper-stage`,
+`cropper-stage-fit`, `cropper-stage-view`, `cropper-picture`,
+`cropper-frame-mask`, `cropper-frame`, `cropper-frame-outline`, `cropper-grid`,
+`cropper-crop-readout`, `cropper-ratios`, `cropper-orientation`,
+`cropper-thirds`, `cropper-circle`, `cropper-export`, `cropper-export-controls`
+and `cropper-result`; the old `cropper-settings` anchor is gone. It reads the
+empty state's `cropper-empty` through `emptyAnchors` before its file input is
+set.
 
 The unit tests in `core/__tests__/` hold the pure layer: sniffing, format
 recognition and MIME types; admission order, the two limits, the pixel re-check,
@@ -373,6 +417,11 @@ recorded run evidence live outside this Tool:
 
 The design trees behind this Tool, including the decisions this README records,
 are committed at `docs/agents/design-notes.md` under `Image cropper`
-(2026-12-17) and `Image cropper — fixed picture and a wider workbench`
-(2026-12-18). The fingerprint baseline the instruments were compared against is
-a local file, not a repository one.
+(2026-12-17; spec #370), `Image cropper — fixed picture and a wider workbench`
+(2026-12-18; spec #390) and
+`Media workbench — side toolbars around a fitted work area` (2026-12-19; spec
+#398). The last supersedes the 2026-12-18 tree's two-column stage-plus-settings
+workbench, 604px floor, no height cap and pinned result row; the earlier
+fixed-picture, no-zoom, ratio/reset, orientation and 1280px page-fill branches
+stand. The fingerprint baseline the instruments were compared against is a local
+file, not a repository one.

@@ -15,30 +15,31 @@ The interface areas by their own terms, and the tree that settled each. Grep the
 area here, then read the tree it names from its heading below. Every tree is
 named once; a row that names two trees is an area both settled.
 
-| 界面区域                                                   | 定下它的树                                            |
-| ---------------------------------------------------------- | ----------------------------------------------------- |
-| 选中工具栏 / 浮动工具栏（「转换为」、节点选区与量具读数）  | `V7`, `a node selection's only surface`               |
-| 编辑器工具栏 / 吸顶行 / 浮动层（斜杠菜单的两组）           | `V5`                                                  |
-| 命令表 / 草稿与保存                                        | `Rich Text Editor`                                    |
-| 块手柄与块菜单 / 高亮 / 对齐（含选中工具栏的横向滚动）     | `V3`                                                  |
-| 块操作与转换为（六个动作、标题级别、代码语言）             | `V4`                                                  |
-| 斜杠菜单（cap、滚动与量具的 `slash-menu-box`）/ 块手柄横排 | `V6`, `V8`                                            |
-| 菜单面与 registry 组件                                     | `The editor's menus against the shadcn registry`      |
-| UI 组件选择（shadcn 优先、手绘例外）                       | `shadcn components first for UI/UX`                   |
-| 图片、表格与图片面板                                       | `V2`                                                  |
-| 图片格式转换 / 格式卡行（1024px 起一行五张）               | `Image converter formats`                             |
-| 图片裁切（要做的 Tool、裁切模型与输入）                    | `Image cropper`                                       |
-| 图片裁切交互 / 工具页宽度（固定图片、移动框、两列设置区）  | `Image cropper — fixed picture and a wider workbench` |
-| 图像上传 / 上传块（读取路由）                              | `Image upload`                                        |
-| 封面与图片资源                                             | `Image assets`, `Asset processing`                    |
-| 封面生成器的三处文件上传（形状、文案、反馈）               | `Cover uploads`                                       |
-| 封面生成器的字体（系统字体与上传字体）                     | `Cover fonts`                                         |
-| 图片转 PDF / 页面尺寸行（原始尺寸与结果行）                | `Image to PDF`                                        |
-| 量具的知识（注释、skill 与清单）                           | `The instruments' knowledge`                          |
-| 注释的规则（一句机制、知识的归处、指针可解析）             | `One mechanism per comment`                           |
-| 首页 / 页脚 / 工具页文案（描述、承诺、小字）               | `Quiet site copy`                                     |
-| 首页 / 侧边栏 / 分类页（全站侧栏、桌面外壳）               | `Global sidebar`, `Desktop shell`                     |
-| 分类侧栏组件 / 外壳（shadcn Sidebar）                      | `shadcn Sidebar replaces the hand-drawn sidebar`      |
+| 界面区域                                                   | 定下它的树                                                  |
+| ---------------------------------------------------------- | ----------------------------------------------------------- |
+| 选中工具栏 / 浮动工具栏（「转换为」、节点选区与量具读数）  | `V7`, `a node selection's only surface`                     |
+| 编辑器工具栏 / 吸顶行 / 浮动层（斜杠菜单的两组）           | `V5`                                                        |
+| 命令表 / 草稿与保存                                        | `Rich Text Editor`                                          |
+| 块手柄与块菜单 / 高亮 / 对齐（含选中工具栏的横向滚动）     | `V3`                                                        |
+| 块操作与转换为（六个动作、标题级别、代码语言）             | `V4`                                                        |
+| 斜杠菜单（cap、滚动与量具的 `slash-menu-box`）/ 块手柄横排 | `V6`, `V8`                                                  |
+| 菜单面与 registry 组件                                     | `The editor's menus against the shadcn registry`            |
+| UI 组件选择（shadcn 优先、手绘例外）                       | `shadcn components first for UI/UX`                         |
+| 图片、表格与图片面板                                       | `V2`                                                        |
+| 图片格式转换 / 格式卡行（1024px 起一行五张）               | `Image converter formats`                                   |
+| 图片裁切（要做的 Tool、裁切模型与输入）                    | `Image cropper`                                             |
+| 图片裁切交互 / 工具页宽度（固定图片、移动框、两列设置区）  | `Image cropper — fixed picture and a wider workbench`       |
+| 媒体工作台 / 封面生成器与图片裁切的桌面布局（左中右三栏）  | `Media workbench — side toolbars around a fitted work area` |
+| 图像上传 / 上传块（读取路由）                              | `Image upload`                                              |
+| 封面与图片资源                                             | `Image assets`, `Asset processing`                          |
+| 封面生成器的三处文件上传（形状、文案、反馈）               | `Cover uploads`                                             |
+| 封面生成器的字体（系统字体与上传字体）                     | `Cover fonts`                                               |
+| 图片转 PDF / 页面尺寸行（原始尺寸与结果行）                | `Image to PDF`                                              |
+| 量具的知识（注释、skill 与清单）                           | `The instruments' knowledge`                                |
+| 注释的规则（一句机制、知识的归处、指针可解析）             | `One mechanism per comment`                                 |
+| 首页 / 页脚 / 工具页文案（描述、承诺、小字）               | `Quiet site copy`                                           |
+| 首页 / 侧边栏 / 分类页（全站侧栏、桌面外壳）               | `Global sidebar`, `Desktop shell`                           |
+| 分类侧栏组件 / 外壳（shadcn Sidebar）                      | `shadcn Sidebar replaces the hand-drawn sidebar`            |
 
 ---
 
@@ -3408,6 +3409,12 @@ None.
 
 # Image cropper — fixed picture and a wider workbench (2026-12-18)
 
+> _Superseded in part (2026-12-19):_ branch 6, the cover-generator part of
+> branch 7, and the no-collapsible restriction for the cover generator in branch
+> 8 were replaced by `Media workbench — side toolbars around a fitted work area`
+> below. The fixed picture, removed zoom, ratio/reset, orientation and
+> shared-width branches stand; the 1280px page fill stays.
+
 ## The question
 
 The owner asked to revise the finished Image cropper Tool and desktop Tool
@@ -3533,3 +3540,106 @@ None.
 - **Copying the reference site's 320px rail, four handles, selection wording or
   format dropdown.** The reference supplies direction only; the site's design
   language, vocabulary and controls stay.
+
+---
+
+# Media workbench — side toolbars around a fitted work area (2026-12-19)
+
+## The question
+
+The owner found the Cover generator's and Image cropper's desktop layouts wrong:
+the media work area took too much room, the visitor still had to scroll down to
+reach the toolbars, and a visible scrollbar was unacceptable. The owner proposes
+a three-column stage — media resource work area in the centre, a toolbar on each
+side — with the two media Tools fitting inside the current view. The tree
+settled in two rounds on 2026-12-19; its spec is **#398** and its tickets are
+**#399–#402**; this note is their decision record.
+
+## Settled branches
+
+1. **Desktop only; 1280×900 and 1440×900 fit one screen.** Below 1280px
+   (including 768–1279 and mobile) both Tools keep their current reflow,
+   scrolling and controls. At 1280×900 and 1440×900 the whole Tool page
+   (including the workbench) fits the viewport with no page scrollbar; both
+   expanded and collapsed site-sidebar states are acceptance cases.
+2. **No visible scrollbar at the target; the work area fits the space.** The
+   page and both side toolbars never present a visible scrollbar at 1280×900 or
+   1440×900. The centre work area takes the remaining width and height; the
+   Cover generator's preview and the Image cropper's stage scale down to fit the
+   remaining height. The Image cropper gains no zoom: the picture remains fixed
+   and the stage simply displays smaller. Below 1280px or below 900px viewport
+   height, the existing responsive layout and page scrolling are the fallback.
+3. **One shared workbench structure, one shared acceptance rule.** Both Tools
+   use left toolbar / centre work area / right toolbar. Each Tool decides which
+   controls occupy its two sides; other Tools keep their current layouts. The
+   shared structure is named 工作台, its centre 工作区; 舞台 stays the Image
+   cropper's stage and 预览画布 the Cover generator's live preview.
+4. **Centre holds the media and its direct operation only.** The Cover
+   generator's centre is its live preview. The Image cropper's centre is the
+   stage with the crop frame and the 裁切框 width × height readout. Uploads,
+   file rows, messages, export controls and result feedback live in the side
+   toolbars. When the Image cropper has no picture, the three-column skeleton
+   stays: the centre shows the upload empty state / dropzone, the side controls
+   are visible but disabled, and accepting a picture causes no layout jump. The
+   Cover generator always has a default preview and no empty state.
+5. **Cover generator: desktop shows all three groups without tabs.**
+   The 内容 / 样式 / 导出 tab pages and the cross-page sticky tab row retire on
+   desktop. All controls are present on the two sidebars; the layout uses
+   compact two-column grids and inline labels to fit, and low-frequency advanced
+   controls may live in collapsible subsections as a fallback. Neither fallback
+   may introduce a scrollbar or return to one-group-at-a-time tabs. Below 1280px
+   the current tabbed layout stays.
+6. **Cover generator control allocation.** Left = 内容 (the two texts, weight,
+   icon controls, background image, font controls). Right = 样式 + 导出 (the
+   appearance sliders, colours, shadow, filename, transparency, ratio, export
+   scale and download).
+7. **Image cropper control allocation.** Left = file row,
+   message, 常用比例, 旋转与翻转 and 三分线. Right = 圆形头像, 导出 (width,
+   format, quality and 重置裁切) and the result feedback. The centre keeps the
+   stage and its crop readout. The full-width sticky result row is removed;
+   result feedback sits in the right toolbar and is visible without scrolling.
+8. **The two rails are equal-width, fixed and share a rule; the centre is
+   flexible.** The numeric rail width is chosen per Tool from measured control
+   fit; the two Tools are not forced to use the same pixel value. Each Tool's
+   rail width leaves a usable centre work area at 1280×900 and 1440×900; exact
+   geometry is measurement work under this branch, not an open product choice.
+9. **The icon result list is the one internal scroller exception.** The Cover
+   generator keeps its icon results internally scrollable (wheel/keyboard), but
+   the visible scrollbar is hidden. Page and sidebars still never scroll at the
+   target.
+10. **Everything not named here stands.** Image cropper admission, fixed
+    picture, moving frame, no zoom, ratio/reset, selection-preserving
+    orientation, export formats/quality/width/circle, hit areas and the 1280px
+    full-width Tool page rule keep their existing decisions. Other Tools and all
+    narrow layouts stay unchanged.
+
+## Open branches
+
+None. Exact rail widths and compact control geometry are measurement work
+constrained by the acceptance above, not open product choices.
+
+## Rejected branches, and why
+
+- **Changing mobile/tablet layouts, or using three columns below 1280px.** The
+  owner chose the desktop-only workbench; narrow layouts would lose too much
+  width.
+- **Allowing page or toolbar scrollbars at 1280×900 / 1440×900.** The owner
+  rejected visible scrolling; the work area fits by shrinking instead.
+- **Keeping the Cover generator's one-group-at-a-time tabs on desktop.** Desktop
+  must show the toolbars together; tabs remain only below 1280px.
+- **Keeping all Cover generator controls in one tall column, or relying on
+  sidebar scroll.** The owner chose compact grids/inline labels with collapsible
+  low-frequency subsections as the fallback instead.
+- **Keeping the 320px tabbed Cover editor column and large canvas, the 320px
+  Image cropper settings grid, the 604px stage-width floor, the stage with no
+  height cap, or the pinned full-width result row.** The three-column workbench
+  supersedes those parts of the 2026-12-18 layout.
+- **Showing every icon result with a visible scrollbar, or removing the icon
+  result list entirely.** The owner accepted an internal list with its scrollbar
+  hidden as the single exception.
+- **A centre-only empty state without the toolbars.** The owner chose the
+  always-present three-column skeleton with disabled controls.
+- **Using one identical rail width for both Tools without measuring.** The rule
+  is shared; each Tool's width is fitted to its controls and its centre.
+- **Reintroducing zoom or page scrolling for tall pictures in the Image
+  cropper.** The fixed picture stays; the stage fits the available height.

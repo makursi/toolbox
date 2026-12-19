@@ -5,7 +5,8 @@
 > `apps/web/docs/design/`，两者不互相重复。站点文档只装站点级规则，一个工具的私有规则住在这里，见
 > `docs/adr/0014-tool-scoped-rules-live-with-the-tool.md`。**和它一起读**：`README.md`（怎么工作）、`qa-checklist.md`（门禁与手工清单）、`docs/agents/design-notes.md`
 > 的 `Image cropper`（2026-12-17；规格 #370）与
-> `Image cropper — fixed picture and a wider workbench`（2026-12-18；规格 #390）两棵树——后者取代前者的固定框与缩放分支；已定与已否分支的来由在那里，约束仍以本文件与站点文档为准。
+> `Image cropper — fixed picture and a wider workbench`（2026-12-18；规格 #390）两棵树——后者取代前者的固定框与缩放分支；还有
+> `Media workbench — side toolbars around a fitted work area`（2026-12-19；规格 #398）——它取代 2026-12-18 树的两栏工作台、604px 舞台下限 / 无高度上限与钉住的结果行，固定图片、无缩放、比例 / 重置、方向与 1280px 满宽规则保留；已定与已否分支的来由在那里，约束仍以本文件与站点文档为准。
 
 ## 词汇
 
@@ -14,6 +15,7 @@
 - **图片 / 原图**：一次导入的、已按浏览器 `from-image`
   解码摆正的位图。`picture.width × picture.height`
   就是界面上的「原图」，不是文件里存储的宽高；EXIF 的 5–8 会换边。
+- **工作台 / 工作区**：1280px 起本工具与封面生成器共用的三栏结构叫**工作台**（`[data-slot="media-workbench"]`）；中间那一栏叫**工作区**（`[data-slot="media-workbench-centre"]`，可访问名 工作区），两边是左、右工具栏（可访问名 左侧工具栏 / 右侧工具栏）。
 - **舞台（stage）**：`[data-slot="cropper-stage-view"]`，按当前方向下图片的宽高比（`orientedPicture(view)`）画出的盒子；一个舞台单位是正像原图在显示尺寸下的一个像素。视图里的裁切框以正像原图像素存，渲染时按百分比落进舞台。
 - **视图（CropView）**：一次取景的全部状态：图片尺寸、方向、裁切框、比例，以及固定非正方形比例连续四分之一转期间携带的未重定框
   `turnFrame`。`turnFrame`
@@ -28,46 +30,56 @@
 - **圆形头像**：把裁切框锁成 1:1，并把框、框外蒙版与三分线画成内切圆的开关；不改导出格式。
 - **三分线**：裁切框内 1/3、2/3 处的两根竖线与两根横线。它只是参考，不进导出，也不属于
   `OutputState`。
-- **导出 / 结果**：一次成功生成的一个 Blob，连同文件名、像素尺寸、字节数与生成时的输出快照。自动下载与结果行的 下载 链接是同一份字节。
+- **导出 / 结果**：一次成功生成的一个 Blob，连同文件名、像素尺寸、字节数与生成时的输出快照。自动下载与结果反馈的 下载 链接是同一份字节。
 
 ## 页面结构
 
-- **空态** `cropper-empty`：整宽虚线框，里面是 选择图片 按钮与 `dropHint`
+- **空态** `cropper-empty`：虚线拖放区，里面是 选择图片 按钮与 `dropHint`
   那句提示。按钮打开页面里唯一一个隐藏的 `input[type=file]`；输入框**没有
   `accept`，也没有 `multiple`**，其无障碍名是 选择图片文件，每次改完清空
   `value`，所以同一文件可以再选一次。拖放与粘贴监听挂在 `window`
-  上，空态和载入态都全页可用。
+  上，空态和载入态都全页可用。**1280px 起**空态仍是三栏骨架：中栏是这块上传空态，左右工具栏可见、栏内全部控件禁用（常用比例、旋转与翻转、三分线、圆形头像、导出宽度 / 格式、重置裁切、导出裁切图片），`cropper-result`
+  显示 先选择图片。；载入图片后布局不跳。**低于 1280px**
+  空态只显示拖放区，两条侧栏带 `max-xl:hidden`，不画出来。
 - **文件行**
-  `cropper-file-row`：文件名（`picture.name`，超长截断）、`原图 {width} × {height}`、换一张 与 移除。换一张 打开的是同一个隐藏输入框。
+  `cropper-file-row`：文件名（`picture.name`，超长截断）、`原图 {width} × {height}`、换一张 与 移除。换一张 打开的是同一个隐藏输入框。1280px 起它在左工具栏顶部；低于 1280px 按工作台堆叠的顺序在舞台之后。
 - **消息行** `cropper-message`：常驻的 `aria-live="polite"`
-  区域，显示 正在读取… 或最近一次拒绝 / 多文件提示。它不属于输出状态。
-- **工作台**
-  `cropper-workbench`：低于 1280px 是单栏，舞台在前，设置区在后。**从 1280px（`xl`）起两栏**：舞台列（`cropper-stage-column`）占满剩余宽度（`xl:flex-1`），设置区（`cropper-settings`）固定
-  **320px**，两栏间距 24px（`gap-6`）。这个安排让舞台在 1280px 时至少保留
-  **604px**，1440px 起随页面变宽继续变宽。设置区从 1280px 起是**两列等宽控制网格**（`grid-cols-2`；列距 16px、行距 32px）：常用比例与旋转与翻转各跨两列（占整行），三分线与圆形头像共享左下的左列（一个纵向
-  `flex-col gap-8`），导出在右列。五组都渲染并可见，没有下拉、折叠面板或浮层。站点宽度规则（1280px 起工具页满宽、以下 960px 列）在
-  `apps/web/docs/design/layout.md`，量具按页声明锚点，不在本文另立断点。
-- **舞台** `cropper-stage`：先是 `cropper-stage-view`，按当前方向的
-  `aspectRatio: oriented.width / oriented.height`
-  画出；低于 1280px 宽上限 604px（`max-w-[604px]`），1280px 起 `xl:max-w-none`
-  占满舞台列，**没有高度上限**（高图按比例撑高、页面滚动）。左右 6px 内边距让 44px 的手柄留在视口内。里面有：绝对定位的裁切遮罩层（`cropper-picture`
+  区域，显示 正在读取… 或最近一次拒绝 / 多文件提示。它不属于输出状态。1280px 起它在左工具栏文件行下方；低于 1280px 在舞台之后。
+- **工作台** `cropper-workbench`：**低于 1280px**
+  是竖列（`flex-col`），中栏（舞台或空态）用 `order-first`
+  排在最前，其后是左工具栏（文件行、消息行、常用比例、旋转与翻转、三分线）与右工具栏（圆形头像、导出、结果反馈）；`xl:`
+  的宽度规则在下面不生效。**从 1280px（`xl`）起三栏**：左工具栏固定
+  **272px**（`xl:w-[272px]`）、中栏弹性占满剩余宽度（`flex-1`）、右工具栏同为
+  **272px**；两栏同宽、栏距 20px（`xl:gap-5`）。左栏自上而下是文件行、消息行、常用比例、旋转与翻转、三分线；中栏是舞台与裁切读数；右栏是圆形头像、导出（宽度、格式、质量、重置裁切、导出按钮）与结果反馈。**1280×900 与 1440×900**，站点侧栏展开或收起，整页与两栏都没有滚动条，导航收起时中栏恰增 208px、两栏宽度不变。**1280px 宽而不足 900px 高**时仍是三栏，但不套一屏适配（`min-h-0`
+  / `flex-1` 只在 `(min-width:1280px) and (min-height:900px)`
+  下生效），页面纵向滚动。五组都渲染并可见，没有下拉、折叠面板或浮层。站点宽度与共享三栏规则在
+  `apps/web/docs/design/layout.md`，量具按页声明锚点（`mediaWorkbench`，`railWidth`
+  272），不在本文另立断点。
+- **舞台** `cropper-stage`：先是适配盒 `cropper-stage-fit`（`media-fit`），再是
+  `cropper-stage-view`，按当前方向的
+  `aspectRatio: oriented.width / oriented.height` 画出。**低于 1280px**
+  宽上限 604px（`max-w-[604px]`）。**1280px 起** `xl:max-w-none`，高度 ≥900px 时
+  `.media-fit` 容器把视图宽度设成
+  `min(100cqw, 100cqh × var(--media-aspect))`：可用宽与「可用高 × 宽高比」取小，保持宽高比、不裁切、不放大小图；高度不足 900px 时适配不生效，视图按中栏宽撑开、页面滚动。左右 6px 内边距（`xl:px-2 xl:py-2`）让 44px 的手柄留在视口内。里面有：绝对定位的裁切遮罩层（`cropper-picture`
   图片、`cropper-frame-mask` 框外暗化）、可聚焦的裁切框
   `cropper-frame`（`role="application"`、`tabIndex=0`、无障碍名 裁切框），框内是
   `cropper-frame-outline`、可选的三分线 `cropper-grid`、八枚手柄按钮。舞台下只有
-  `cropper-crop-readout`（裁切框宽 × 高像素）；没有缩放行、缩放读数、缩小或放大控件。
-- **设置区的顺序**就是作业顺序：常用比例 → 旋转与翻转 → 三分线 → 圆形头像 → 导出（导出宽度、导出格式、质量），导出段最后是 重置裁切；1280px 起只改变这五组在网格里的摆法，DOM 顺序不变。常用比例与导出格式都是 vendored
+  `cropper-crop-readout`（裁切框宽 × 高像素）；没有缩放行、缩放读数、缩小或放大控件，也不恢复 zoom。
+- **控件的形状与顺序**：1280px 起左栏是常用比例 → 旋转与翻转 → 三分线，右栏是圆形头像 → 导出（宽度、格式、质量、重置裁切、导出按钮、结果反馈）；低于 1280px 是舞台 → 左栏 → 右栏。常用比例与导出格式都是 vendored
   `ToggleGroup` 的单选模式（`radiogroup` /
-  `radio`），比例两列、格式三项等宽（1280px 起格式项收窄横向内边距以放进右列）；旋转与翻转是四枚只有图标、用
-  `aria-label` 与 `title` 命名的按钮；三分线与圆形头像各是一个带 `<label for>`
-  的 Switch；质量是原生 `input[type=range]`，由 `<label for>` 与同名的
-  `aria-label` 命名为 质量。重置裁切 是文字按钮，放在导出段内。
-- **结果行**
-  `cropper-result`：`sticky bottom-0`，每时每刻都渲染，钉在视口底边，空态也一样。页面根容器用
-  `flex-1` 撑满 `ToolPage` 剩下的高度（`ToolPage` 的
-  `fill`）并以负下边距吃进页内下边距，结果行再用 `mt-auto`
-  压到底；空态页面因此不滚动，结果行底沿就在视口底边，载入页比视口高时仍按 sticky 行为钉底且不压住上方内容。第一行是 导出裁切图片 按钮以及当时的禁用理由（无图时是 先选择图片。，宽度不合法时是那句宽度 / 边长 / 像素原因）；第二行是一个
+  `radio`），比例两列、格式三项等宽（1280px 起格式项用 `xl:px-1`
+  收窄横向内边距以放进右栏）；旋转与翻转是四枚只有图标、用 `aria-label` 与
+  `title` 命名的按钮；三分线与圆形头像各是一个带 `<label for>`
+  的 Switch（空态时随各自栏禁用）；质量是原生 `input[type=range]`，由
+  `<label for>` 与同名的 `aria-label`
+  命名为 质量。重置裁切 是文字按钮，放在导出段内，导出按钮紧随其后。
+- **结果反馈**
+  `cropper-result`：1280px 起在右工具栏导出段的最下方，不吸顶、也不铺整宽；每时每刻都渲染（空态也一样），在栏内且目标视口下不滚动就可见。它先放禁用理由（无图时是 先选择图片。，宽度不合法时是那句宽度 / 边长 / 像素原因），随后是一个
   `aria-live="polite"`
-  区域，放失败句或结果句加 下载 链接。结果行是唯一的导出入口，也是空态的「还缺什么」提示。
+  区域，放失败句或结果句加 下载 链接。导出按钮是唯一的导出入口；旧的整宽 sticky 结果行、`mt-auto`
+  与 `resultRow` 声明随 #398 一起删掉。页面根容器仍用 `flex-1` 撑满 `ToolPage`
+  剩下的高度（`ToolPage` 的 `fill`），1280×900 及以上工作台根再带
+  `min-h-0`/`flex-1`。
 - 标题、`metadata` 与分类页上的 Tool Card 是站点级 `ToolPage`
   外壳与分类页的，不在本文件职权内。
 - **手绘例外（裁切框与八枚手柄）**：裁切框是舞台上的可聚焦 `role="application"`
@@ -208,10 +220,12 @@
     `导出图的边长不能超过 8192 像素。`；再看总像素是否超过 40,000,000，是则
     `导出图不能超过 4000 万像素。`；两者都过才给出
     `size`。边长守卫先说话；空宽度的原始裁切同样受这两道守卫。
-  - 界面：`widthProblem = plan?.reason ?? null`。有图时把它显示在按钮旁；输入框同时
+  - 界面：`widthProblem = plan?.reason ?? null`。有图时把它显示在右栏的
+    `cropper-result` 里（`#cropper-export-width-reason`）；输入框同时
     `aria-invalid`，`aria-describedby`
-    指向提示与带 id 的原因（有原因时）。无图时显示 先选择图片。；导出按钮在
-    `picture === null`、`plan.size === null` 或导出进行中时禁用。
+    指向提示与带 id 的原因（有原因时）。无图时 `cropper-result`
+    显示 先选择图片。；导出按钮在 `picture === null`、`plan.size === null`
+    或导出进行中时禁用。
 - **格式与质量**：导出格式是单选
   `ToggleGroup`，三项等宽（`flex-1`），默认 PNG；左右 / 上下方向键移动焦点并改选择、首尾回绕，选择状态与
   `aria-checked` 跟着走。质量是带 `<label for>` 的原生
@@ -227,8 +241,8 @@
   `canvas.toBlob(resolve, spec.mime, spec.quality ? quality ÷ 100 : undefined)`。整个写出只用浏览器自己的 canvas 编码器，**没有 Worker、WASM 或新依赖**。`toBlob`
   返回 `null` 时抛错并走失败路径。
 - **失败**：`toBlob` 抛错 / 返回 `null`、解码抛错，都进 `catch`：原始错误只
-  `console.error`，界面显示 导出失败，请再试一次。，没有下载、没有「已生成」，按钮回到 导出裁切图片 并可重试。失败状态与结果状态都在结果行的
-  `aria-live="polite"` 区里。
+  `console.error`，界面显示 导出失败，请再试一次。，没有下载、没有「已生成」，按钮回到 导出裁切图片 并可重试。失败状态与结果状态都在
+  `cropper-result` 的 `aria-live="polite"` 区里。
 - **进行中**：状态 `exporting` 时按钮文案换成 正在导出… 且 `disabled`，`running`
   再挡一次程序化点击。输出改变时 `generation`
   自增：这次运行最后拿到的位图若已过期，就不设结果、不自动下载；`finally` 里清
@@ -240,7 +254,7 @@
 - **开关**：`changeCircle(true)` 先把当前 `view.ratio` 记进
   `ratioBeforeCircle`，再用 `applyRatio(view, "1:1")`
   走同一套保中心、保面积的重塑，最后把 `circle` 置真。`RatioRow` 得到
-  `disabled={circle}`，八项全部禁用且 1:1 被选中。`changeCircle(false)`
+  `disabled={empty || circle}`，空态或开圆时八项全部禁用，开圆时 1:1 被选中。`changeCircle(false)`
   用记下的比例再 `applyRatio` 一次，然后 `circle`
   置假；它恢复的是**比例选项**，不是开圆之前的那个框的形状或位置（比如原来是 自由，关掉后仍是当前的方框，只是宽高不再联动）。开关从不改格式，JPEG 可以开圆，PNG 也可以不开。
 - **画**：圆开着时，裁切框的无障碍名与位置仍是方框，八个手柄仍在方框的边上；`cropper-frame-outline`、`cropper-frame-mask`
@@ -256,7 +270,7 @@
   to PDF 的 `rules.md` 同一条）。
 - **三分线**：`grid` 是 `ImageCropper` 自己的 React 状态，初值
   `true`；`ThirdsGrid` 是带 `<label for>`
-  的 Switch，名为 三分线，位于 旋转与翻转 与 圆形头像 之间。它在框里画四个
+  的 Switch，名为 三分线，位于左栏 旋转与翻转 之后（圆形头像在右栏开头）。它在框里画四个
   `span`：两条竖线在宽 1/3、2/3，两条横线在高 1/3、2/3，颜色是
   `bg-white mix-blend-difference` 的 1px 发丝线。开圆时被圆角裁切。它**不进
   `OutputState`、不进编码、不触发结果失效**，换图、移除、重置也只沿用原值，不归默认。
@@ -270,10 +284,10 @@
 - **结果**：成功后 `useExport` 存
   `{ name, blob, width, height, bytes: blob.size, output }`，状态
   `done`；`download(blob, name)` 用临时 `<a download>`
-  自动开始一次下载并在一秒后撤销临时 URL。结果行显示
+  自动开始一次下载并在一秒后撤销临时 URL。结果反馈显示
   `generatedLine(...)`：`已生成 {name}，{width} × {height} 像素，{KB} KB。`，其中 KB 是
   `max(1, round(bytes ÷ 1024))`；旁边是 下载，一个真的
-  `<a download>`，链接用同一 Blob 的 object URL。结果行的 live
+  `<a download>`，链接用同一 Blob 的 object URL。`cropper-result` 的 live
   region 会把结果句读出来。没有图片时是 先选择图片。，不显示结果。
 - **失效的唯一规则**：`core/invalidation.ts` 的 `OutputState` 是
   `{ picture, view, format, quality, width, circle }`。`sameOutput`
@@ -314,8 +328,8 @@
   `moveFrame` / `resizeFrame`；`pointerup` / `pointercancel`
   收起相应手势。手柄的 `touch-action`
   是 none，舞台也是 none：手指在图上不会滚页面。
-- **Tab 顺序**（门禁逐项走过）：移除 → 裁切框 → 八枚手柄 → 常用比例里选中项（组内一个停点，方向键换）→ 四枚旋转 / 翻转 → 三分线 → 圆形头像 → 导出宽度 → 导出格式里选中项（同样一个停点）→
-  JPEG/WebP 时显示的 质量 → 重置裁切 → 隐藏输入框（无障碍名 选择图片文件）→ 导出裁切图片。没有缩放读数或缩放控件在 Tab 顺序里。
+- **Tab 顺序**（门禁逐项走过）：左栏里在 移除 之后是 常用比例 的选中项（组内一个停点，方向键换）→ 四枚旋转 / 翻转 → 三分线 → 中栏的 裁切框 → 八枚手柄 → 右栏的 圆形头像 → 导出宽度 → 导出格式里选中项（同样一个停点）→
+  JPEG/WebP 时显示的 质量 → 重置裁切 → 导出裁切图片 → 隐藏输入框（无障碍名 选择图片文件）。顺序由 DOM 的 左栏 → 中栏 → 右栏 决定，隐藏输入框在工作台之后；没有缩放读数或缩放控件在 Tab 顺序里。
 
 ## 文案
 
@@ -323,10 +337,10 @@
 的由各自单测盯住；手柄名在 `crop-stage/crop-stage.tsx`，隐藏输入框的
 `aria-label` 在 `ImageCropper.tsx`。数字是数据（比如示例里的 320 × 200 或 142
 KB），句子结构固定；访客可见文案不用长破折号、短破折号或中点（`hints.test.ts`
-明确检查这一点）。自 #391 起只删掉缩放相关的 缩小 / 放大 / 缩放比例 与百分比读数，其余访客原文不变，也没有新增访客文案。
+明确检查这一点）。自 #391 起只删掉缩放相关的 缩小 / 放大 / 缩放比例 与百分比读数。#398 也没有新增可见访客文案，只去掉旧的整宽结果行；新增的只有工作台三个区域的无障碍名 左侧工具栏 / 右侧工具栏 / 工作区（`apps/web/src/components/media-workbench/labels.ts`）。
 
 - 入口与文件：选择图片；拖入图片，或粘贴剪贴板里的图片。；选择图片文件；换一张；移除；正在读取…；一次只能裁一张，已取第一张。
-- 区域与控件名：常用比例；旋转与翻转；三分线；圆形头像；导出；导出格式；质量；裁切框；重置裁切；导出裁切图片；正在导出…；下载。
+- 区域与控件名：左侧工具栏；右侧工具栏；工作区；常用比例；旋转与翻转；三分线；圆形头像；导出；导出格式；质量；裁切框；重置裁切；导出裁切图片；正在导出…；下载。
 - 比例：自由；1:1 头像；3:4 小红书；4:3 横图；16:9 封面；9:16 竖屏；2:3 海报；5:7 证件。
 - 方向：向左旋转 90°；向右旋转 90°；水平翻转；垂直翻转。
 - 手柄：左上角手柄；上边手柄；右上角手柄；右边手柄；右下角手柄；下边手柄；左下角手柄；左边手柄。
@@ -342,8 +356,9 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
 ## 量具与门禁
 
 - **命中区量具**（`apps/web/scripts/touch-targets.mjs` 的
-  `PAGES`）：两个页面条目覆盖 image-cropper 的两种状态。`image-cropper` 的
-  `fileInput` 是隐藏的
+  `PAGES`）：两个页面条目覆盖 image-cropper 的两种状态，两条都声明
+  `mediaWorkbench: { kind, railWidth: 272 }`，在 1280×900 与 1440×900 各读展开 / 收起两态。`image-cropper`
+  的 `fileInput` 是隐藏的
   `input[type=file]`，先把共享 fixture 交给它，再用页面自己的 导出格式 单选切到 JPEG，好让载入态的
   `controls` 按名包含：换一张、移除、八枚手柄、八条比例、四枚方向、PNG / JPEG /
   WebP、重置裁切、导出裁切图片、**质量**（原生 range 带同名
@@ -351,19 +366,17 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
   读得到），加上外壳控件。导出宽度输入、三分线、圆形头像只由 `<label for>`
   命名，`LABEL` 读不到，所以仍放在
   `carriers`：`#cropper-export-width`、`#cropper-thirds-grid`、`#cropper-circle-avatar`（每个都必须带
-  `.touch-target`）；`outgoing: ["body"]` 和 `resultRow: true`
-  在两个条目上都保留；载入态条目还打开 `cropperGeometry: true` 与
-  `cropperWorkbench: true`。`image-cropper-empty` 没有 `fileInput`，在空态按名量
-  **选择图片** 与外壳控件，同样扫整页无出站层并让 `resultRow` 读结果行。
+  `.touch-target`）；两个条目都 `outgoing: ["body"]`，载入态条目还打开
+  `cropperGeometry: true`。`image-cropper-empty` 没有 `fileInput`，在空态按名量
+  **选择图片** 与外壳控件。`resultRow` 随结果行一起删掉，旧的
+  `pinned-result-row` Claim 不再存在。
 - **Claim
-  `pinned-result-row`**（#383）：在 image-cropper 的两个条目、所有宽度与两套配色上跑。`PINNED_RESULT_ROW`
-  把 `[data-slot="cropper-result"]`
-  在文档顶部、滚动一半、底部三个位置的上下沿、`scrollY`
-  与视口高度读出来。页面可滚动（滚动余量 >
-  40px）时，三个位置都须在视口内，顶部与正中的底沿贴住视口底边（±2px），底部仍在视口内（载入页底部流内位置会因页面自己的下边距高于底边，但结果行的 sticky 位置在滚动末端留在视口底边）；不可滚动（空态短页）时，三个位置的底沿都须贴住视口底边（±2px）。证伪有两条：390×900 载入页把
-  `position` 注入成
-  `static`，行随页滚走，顶部 / 正中读在视口下方；1440×900 空态页把 `margin-top`
-  注入成 `0`，结果行回到正常流上方，不再贴视口底边。
+  `media-workbench`**（#401，两个工具共读）：两个条目在 1280×900 与 1440×900、展开态读完切到收起态再读、最后切回。读三栏与工作台的盒子、可访问名（左侧工具栏 / 工作区 / 右侧工具栏）、页面根与两栏的客户 / 滚动尺寸、适配盒与媒体盒与
+  `--media-aspect`，以及裁切五组的归属。阈值（比较容 ±1px，媒体适配 ±2px）：`flex`
+  的
+  `row`、三栏有序不相交；左右栏各 272px 且两栏相等，收起时中栏恰增 208px、栏宽不变；页面与两栏横竖都不滚；媒体在适配盒内、宽度是「可用宽」与「可用高 × 宽高比」的较小值，高度随比例。证伪覆盖：左栏 200px、中栏固定 400px、左栏 200px 高造成栏内滚动、工作台 1200px 高造成页面滚动、封面预览宽 150%
+  / 比例改成 1:1、裁切舞台宽上限 200px
+  / 比例改成 1:1、只在收起态生效的中栏与右栏注入。缺工作台、栏位或媒体时报红而不是沉默。
 - **Claim `cropper-geometry`**（#383 复审）：只在带图载入的 `image-cropper`
   条目跑。`CROPPER_GEOMETRY`
   先由页面自己的 圆形头像 开关切到圆模式，读五组几何，再把开关关回去：八条比例成两列四行（同行顶边 ±1px、左缘对齐、第二列在右、每行都在上一行下方）；三个导出格式项等宽（最大最小宽差 ≤1px）；圆模式下裁切框为正方形（±2px）且
@@ -372,32 +385,29 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
   的四条发丝线两条竖向、两条横向，中心落在 1/3 与 2/3（±2px）且长度铺满框（±2px）。证伪：1440×900 给
   `[data-slot="cropper-ratios"] [role="radiogroup"]` 注入
   `grid-template-columns: 1fr`，比例网格变一列，只有比例那一行变红，其余四行保持绿。
-- **Claim `cropper-workbench`**（#395）：只在带图载入的 `image-cropper`
-  条目、1280×900 与 1440×900 两个宽档跑。`CROPPER_WORKBENCH`
-  读舞台视图、图片原始宽高、设置区与五个分组（常用比例、旋转与翻转、三分线、圆形头像、导出）的盒子与计算样式、页面横向溢出，以及页面上的缩小 / 放大控件与缩放读数计数。阈值：舞台宽在 1280 至少
-  **604px**（容 ±1px）、在 1440 严格大于 604px；舞台计算 `max-height` 为 `none`
-  且高度按图片原始宽高比（±2px）；设置区是
-  `grid`、两列等宽（列宽差 ≤1px）、五组都有非零盒子且不是 `display: none` /
-  `visibility: hidden`
-  / 透明度 0、都在设置区盒内，常用比例与旋转与翻转各占满两列，三分线与圆形头像共享左列，导出在右列；页面没有 缩小 / 放大 控件与
-  `[data-slot="cropper-zoom-readout"]`；`documentElement`
-  横向溢出 ≤0。证伪是六条注入：1280 把舞台压到
-  `max-width: 500px`、1440 把舞台锁回 `max-width: 604px`、1440 把舞台
-  `max-height: 400px`、1440 把设置区
-  `grid-template-columns: 1fr`、1440 把圆形头像 `display: none`、1280 把工作台
-  `width: 1200px`；缺舞台、图片、设置区或任一分组时它报红而不是沉默（细节见
-  `apps/web/docs/design/instruments.md`）。
+- **Claim `cropper-workbench`**（#401）：只在带图载入的 `image-cropper`
+  条目、1280×900 与 1440×900、两种侧栏状态跑。五个分组（常用比例、旋转与翻转、三分线 → 左栏；圆形头像、导出 → 右栏）各一个、可见、在各自栏内；`cropper-file-row`
+  与 `cropper-message` 在左栏；`cropper-result`
+  在右栏且在视口内；`cropper-stage`、`cropper-stage-fit`、`cropper-stage-view`、`cropper-crop-readout`
+  在中栏且可见，读数匹配
+  `裁切框 W × H 像素`。证伪：把常用比例移出左栏、隐藏裁切读数、把结果移出右栏、隐藏圆形头像、只在收起态隐藏结果。
+- **Claim
+  `cropper-empty-workbench`**（#401）：空态条目在 1280×900 与 1440×900、两种侧栏状态跑。中栏有可见的上传空态与可见、未禁用的 选择图片 按钮，没有舞台或图片；左右栏有可见盒子，栏内每个
+  `.touch-target` 都可见、在栏内且禁用。证伪：隐藏左栏全部
+  `.touch-target`、隐藏 选择图片 按钮、隐藏右栏。
 - **指纹**（`apps/web/scripts/ui-fingerprint.mjs`）：`fileInput`
   给共享 fixture 后，`anchors` 声明载入态：`tool-page` 与外壳锚点，再加上
-  `cropper-file-row`、`cropper-message`、`cropper-workbench`、`cropper-stage-column`、`cropper-stage`、`cropper-stage-view`、`cropper-picture`、`cropper-frame-mask`、`cropper-frame`、`cropper-frame-outline`、`cropper-grid`、`cropper-crop-readout`、`cropper-settings`、`cropper-ratios`、`cropper-orientation`、`cropper-thirds`、`cropper-circle`、`cropper-export`、`cropper-export-controls`、`cropper-result`（#395 去掉已不存在的
-  `cropper-zoom-readout`）。空态只有 `cropper-empty`，由 `emptyAnchors`
+  `media-workbench`、`media-workbench-left`、`media-workbench-centre`、`media-workbench-right`、`cropper-file-row`、`cropper-message`、`cropper-workbench`、`cropper-stage-column`、`cropper-stage`、`cropper-stage-fit`、`cropper-stage-view`、`cropper-picture`、`cropper-frame-mask`、`cropper-frame`、`cropper-frame-outline`、`cropper-grid`、`cropper-crop-readout`、`cropper-ratios`、`cropper-orientation`、`cropper-thirds`、`cropper-circle`、`cropper-export`、`cropper-export-controls`、`cropper-result`（#395 去掉
+  `cropper-zoom-readout`；#401 去掉旧 `cropper-settings`、加上共享工作台三栏与
+  `cropper-stage-fit`）。空态只有 `cropper-empty`，由 `emptyAnchors`
   在放文件之前单独读（页面级读一次）；它不放进
   `anchors`，否则每个文件后的视图都会把它读成缺锚点。`cropper-grid`
   在默认三分线开着时存在，指纹拍的正是这个默认状态。
 - **其它门禁**：`apps/web/e2e/image-cropper.spec.ts` 断言 `qa-checklist.md`
-  里的 ▣ 项（路由、目录卡、sitemap、导入、拒绝、固定图片上的移动框与手柄、无缩放行为、方向与比例、重置、导出、结果与键盘），包括等价宽度拼写不失效与移除取消进行中的读取；等宽格式项、比例两列、圆框半径、手柄在方框边、三分线位置的**绘制几何**只在
-  `cropper-geometry` 量具里断言，宽屏工作台的几何只在 `cropper-workbench`
-  量具里断言，门禁不再直接读这些计算样式或盒子。`apps/web/e2e/no-outbound-requests.spec.ts`
+  里的 ▣ 项（路由、目录卡、sitemap、导入、拒绝、固定图片上的移动框与手柄、无缩放行为、方向与比例、重置、导出、结果与键盘），包括空态三栏骨架与侧栏禁用、载入后控件与结果回到各自栏、等价宽度拼写不失效与移除取消进行中的读取；等宽格式项、比例两列、圆框半径、手柄在方框边、三分线位置的**绘制几何**只在
+  `cropper-geometry` 量具里断言，1280×900 与 1440×900 的工作台几何只在
+  `media-workbench` / `cropper-workbench` / `cropper-empty-workbench`
+  量具里断言，门禁不再直接读这些计算样式或盒子。门禁的默认视口是 1280×900（因此走桌面工作台），滚轮那条把视口设成 900×600，触摸那条是 390×844。`apps/web/e2e/no-outbound-requests.spec.ts`
   另跑一次本页的导入与导出，断言零跨源请求、零 console 噪音与零未捕获错误；`apps/web/e2e/accessibility.spec.ts`
   在 `/tools/image-cropper`
   的浅色与深色各跑一遍 axe（1280×900）；`site-shell.spec.ts` 与
@@ -439,8 +449,10 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
 
 - 设计树：`docs/agents/design-notes.md` 的
   `Image cropper`（2026-12-17；规格 #370，票 #371–#384）与
-  `Image cropper — fixed picture and a wider workbench`（2026-12-18；规格 #390，票 #391–#396）两节；后者取代前者的固定框与缩放分支。设计树记已定与已否的分支和原因，它是记录，不是绑定规则；约束以本文件与站点文档为准。
-- 规格与票：issue #370（#371–#384）与 revision #390（#391–#396）。
+  `Image cropper — fixed picture and a wider workbench`（2026-12-18；规格 #390，票 #391–#396）两节；后者取代前者的固定框与缩放分支。还有
+  `Media workbench — side toolbars around a fitted work area`（2026-12-19；规格 #398，票 #399–#402）——它取代 2026-12-18 树的两栏工作台、604px 舞台下限 / 无高度上限与钉住的结果行，固定图片、无缩放、比例 / 重置、方向与 1280px 满宽规则保留。设计树记已定与已否的分支和原因，它是记录，不是绑定规则；约束以本文件与站点文档为准。
+- 规格与票：issue #370（#371–#384）、revision
+  #390（#391–#396）与 #398（#399–#402）。
 - 浏览器门禁：`apps/web/e2e/image-cropper.spec.ts` 与同目录的
   `image-cropper-page.ts`；无出站用例在
   `apps/web/e2e/no-outbound-requests.spec.ts`；axe 路由在
