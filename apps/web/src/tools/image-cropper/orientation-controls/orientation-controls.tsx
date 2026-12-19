@@ -31,8 +31,10 @@ const CONTROLS: readonly {
 ];
 
 export function OrientationControls({
+  disabled = false,
   onAction,
 }: {
+  disabled?: boolean;
   onAction: (action: OrientationAction) => void;
 }) {
   return (
@@ -43,6 +45,7 @@ export function OrientationControls({
           <Button
             aria-label={control.label}
             className="touch-target size-11 p-0"
+            disabled={disabled}
             key={control.action}
             onClick={() => onAction(control.action)}
             title={control.label}

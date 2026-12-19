@@ -6,9 +6,11 @@ import { Switch } from "@/components/ui/switch";
 import { circleAvatarLabel } from "../core/hints";
 
 export function CircleAvatar({
+  disabled = false,
   circle,
   onCircleChange,
 }: {
+  disabled?: boolean;
   circle: boolean;
   onCircleChange: (circle: boolean) => void;
 }) {
@@ -18,6 +20,7 @@ export function CircleAvatar({
       <Switch
         checked={circle}
         className="touch-target"
+        disabled={disabled}
         id="cropper-circle-avatar"
         onCheckedChange={onCircleChange}
       />
