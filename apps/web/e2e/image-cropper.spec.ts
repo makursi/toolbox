@@ -248,6 +248,175 @@ test("one JPEG goes in through 选择图片, and 导出裁切图片 downloads a 
   expect(crashes, "uncaught errors and unhandled rejections").toEqual([]);
 });
 
+test("the workbench skeleton disables its side controls, then keeps the picture, controls and result in their toolbars", async ({
+  page,
+}) => {
+  await open(page);
+  const left = page.getByRole("complementary", { name: "左侧工具栏", exact: true });
+  const centre = page.getByRole("region", { name: "工作区", exact: true });
+  const right = page.getByRole("complementary", { name: "右侧工具栏", exact: true });
+
+  await expect(left).toBeVisible();
+  await expect(centre).toBeVisible();
+  await expect(right).toBeVisible();
+
+  const pick = centre.getByRole("button", { name: "选择图片", exact: true });
+  await expect(pick).toBeVisible();
+  await expect(left.getByRole("button", { name: "换一张", exact: true })).toHaveCount(0);
+
+  const ratios = left.getByRole("radiogroup", { name: "常用比例", exact: true });
+  await expect(ratios).toBeVisible();
+  for (const name of [
+    "自由",
+    "1:1 头像",
+    "3:4 小红书",
+    "4:3 横图",
+    "16:9 封面",
+    "9:16 竖屏",
+    "2:3 海报",
+    "5:7 证件",
+  ] as const) {
+    await expect(ratios.getByRole("radio", { name, exact: true })).toBeDisabled();
+  }
+  for (const name of ["向左旋转 90°", "向右旋转 90°", "水平翻转", "垂直翻转"] as const) {
+    await expect(left.getByRole("button", { name, exact: true })).toBeDisabled();
+  }
+  await expect(left.getByRole("switch", { name: "三分线", exact: true })).toBeDisabled();
+
+  await expect(right.getByRole("switch", { name: "圆形头像", exact: true })).toBeDisabled();
+  const width = right.getByLabel("导出宽度（像素）", { exact: true });
+  await expect(width).toBeVisible();
+  await expect(width).toBeDisabled();
+  const formats = right.getByRole("radiogroup", { name: "导出格式", exact: true });
+  for (const name of ["PNG", "JPEG", "WebP"] as const) {
+    await expect(formats.getByRole("radio", { name, exact: true })).toBeDisabled();
+  }
+  await expect(right.getByRole("button", { name: "重置裁切", exact: true })).toBeDisabled();
+  const exportButton = right.getByRole("button", { name: "导出裁切图片", exact: true });
+  await expect(exportButton).toBeDisabled();
+  const result = right.locator('[data-slot="cropper-result"]');
+  await expect(result).toContainText("先选择图片。");
+
+  const photo = await jpeg(page.context());
+  await chooseWithButton(page, photo);
+
+  await expect(centre.getByRole("application", { name: "裁切框", exact: true })).toBeVisible();
+  await expect(centre.locator('[data-slot="cropper-crop-readout"]')).toBeVisible();
+  await expect(left.getByText(photo.name, { exact: true })).toBeVisible();
+  await expect(left.getByRole("button", { name: "换一张", exact: true })).toBeEnabled();
+  await expect(left.getByRole("button", { name: "移除", exact: true })).toBeEnabled();
+  await expect(ratios.getByRole("radio", { name: "自由", exact: true })).toBeEnabled();
+  await expect(left.getByRole("button", { name: "向右旋转 90°", exact: true })).toBeEnabled();
+  await expect(left.getByRole("switch", { name: "三分线", exact: true })).toBeEnabled();
+  await expect(right.getByRole("heading", { name: "导出", exact: true })).toBeVisible();
+  await expect(right.getByRole("switch", { name: "圆形头像", exact: true })).toBeEnabled();
+  await expect(width).toBeEnabled();
+  await expect(formats.getByRole("radio", { name: "PNG", exact: true })).toBeEnabled();
+  await expect(right.getByRole("button", { name: "重置裁切", exact: true })).toBeEnabled();
+  await expect(exportButton).toBeEnabled();
+
+  const downloading = page.waitForEvent("download");
+  await exportButton.click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("photo-裁切.png");
+  await expect(result).toContainText("已生成 photo-裁切.png");
+  await expect(result.getByRole("link", { name: "下载", exact: true })).toBeVisible();
+  await expect(result.getByRole("link", { name: "下载", exact: true })).toBeInViewport();
+});
+
+async function readNarrowDomOrder(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const names = [
+      "cropper-file-row",
+      "cropper-message",
+      "cropper-stage",
+      "cropper-settings",
+      "cropper-result",
+    ];
+    const nodes = names.map((name) => document.querySelector(`[data-slot="${name}"]`));
+    return nodes.every((current, index) => {
+      if (index === 0) return current !== null;
+      const previous = nodes[index - 1];
+      return (
+        previous !== null &&
+        previous !== undefined &&
+        current !== null &&
+        (previous.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+      );
+    });
+  });
+}
+
+test.describe("below 1280px the Image cropper keeps its stage-first column and pinned result row", () => {
+  test.use({ viewport: { width: 1024, height: 900 } });
+
+  test("the empty state has no workbench, loading orders file row, message, stage then settings, and the sticky result row stays in the viewport", async ({
+    page,
+  }) => {
+    await open(page);
+    await expect(page.locator('[data-slot="media-workbench"]')).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: "左侧工具栏", exact: true })).toHaveCount(
+      0,
+    );
+    await expect(page.locator('[data-slot="cropper-empty"]')).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "常用比例", exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-slot="cropper-file-row"]')).toHaveCount(0);
+
+    const photo = await jpeg(page.context());
+    await chooseWithButton(page, photo);
+    await expect(page.locator('[data-slot="cropper-stage"]')).toBeVisible();
+    await expect(page.locator('[data-slot="cropper-settings"]')).toBeVisible();
+
+    expect(
+      await readNarrowDomOrder(page),
+      "the narrow DOM order is file row, message, stage, settings, result",
+    ).toBe(true);
+
+    const result = page.locator('[data-slot="cropper-result"]');
+    await expect(result).toHaveCSS("position", "sticky");
+    await expect(result).toBeInViewport();
+    const exportButton = result.getByRole("button", { name: "导出裁切图片", exact: true });
+    await expect(exportButton).toBeInViewport();
+
+    await page.evaluate(() => window.scrollTo(0, 100000));
+    expect(await page.evaluate(() => window.scrollY), "the narrow page scrolls").toBeGreaterThan(0);
+    await expect(result).toBeInViewport();
+    await expect(exportButton).toBeInViewport();
+
+    const downloading = page.waitForEvent("download");
+    await exportButton.click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe("photo-裁切.png");
+    await expect(result).toContainText("已生成 photo-裁切.png");
+    await expect(result.getByRole("link", { name: "下载", exact: true })).toBeInViewport();
+  });
+
+  test("at 900×600 the stage still precedes the settings and the sticky result row stays pinned", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 600 });
+    await open(page);
+    await expect(page.locator('[data-slot="media-workbench"]')).toHaveCount(0);
+
+    const photo = await jpeg(page.context());
+    await chooseWithButton(page, photo);
+    await expect(page.locator('[data-slot="cropper-stage"]')).toBeVisible();
+    await expect(page.locator('[data-slot="cropper-settings"]')).toBeVisible();
+
+    expect(
+      await readNarrowDomOrder(page),
+      "the stage still precedes the settings column and the sticky row follows it",
+    ).toBe(true);
+
+    const result = page.locator('[data-slot="cropper-result"]');
+    await expect(result).toHaveCSS("position", "sticky");
+    await expect(result).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 100000));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect(result).toBeInViewport();
+  });
+});
+
 test("导出格式 is one single-select choice of three, PNG first, and 质量 belongs to JPEG and WebP", async ({
   page,
 }) => {
@@ -271,7 +440,6 @@ test("导出格式 is one single-select choice of three, PNG first, and 质量 b
 
   // Tab reaches the checked item; the arrow keys move the focus and the choice.
   await page.getByRole("button", { name: "导出裁切图片", exact: true }).focus();
-  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await expect(pngChoice).toBeFocused();
@@ -1933,7 +2101,7 @@ test("a free-ratio frame turns with the picture, the stage reflows, and the same
   const photo = await jpeg(page.context());
   await chooseWithButton(page, photo);
 
-  await dragBy(page, page.getByRole("button", { name: "右下角手柄", exact: true }), -160, -100);
+  await dragBy(page, page.getByRole("button", { name: "右下角手柄", exact: true }), -100, -60);
   const before = await readCropSize(page);
   expect(before.width).toBeLessThan(PHOTO_WIDTH);
   expect(before.height).toBeLessThan(PHOTO_HEIGHT);
@@ -2412,7 +2580,7 @@ test("Tab reaches 裁切框 and its arrow keys move the frame one screen pixel, 
   await dragBy(page, page.getByRole("button", { name: "左上角手柄", exact: true }), 50, 30);
 
   await page.getByRole("button", { name: "移除", exact: true }).focus();
-  await page.keyboard.press("Tab");
+  for (let step = 0; step < 7; step += 1) await page.keyboard.press("Tab");
   const frame = page.getByRole("application", { name: "裁切框", exact: true });
   await expect(frame).toBeFocused();
 
@@ -2540,6 +2708,23 @@ test("the keyboard alone walks the named controls, moves the resized frame and e
   const frame = page.getByRole("application", { name: "裁切框", exact: true });
   const remove = page.getByRole("button", { name: "移除", exact: true });
   await remove.focus();
+  for (const name of [
+    "自由",
+    "向左旋转 90°",
+    "向右旋转 90°",
+    "水平翻转",
+    "垂直翻转",
+    "三分线",
+  ] as const) {
+    await page.keyboard.press("Tab");
+    if (name === "自由") {
+      await expect(page.getByRole("radio", { name, exact: true })).toBeFocused();
+    } else if (name === "三分线") {
+      await expect(page.getByRole("switch", { name, exact: true })).toBeFocused();
+    } else {
+      await expect(page.getByRole("button", { name, exact: true })).toBeFocused();
+    }
+  }
   await page.keyboard.press("Tab");
   await expect(frame).toBeFocused();
 
@@ -2588,18 +2773,6 @@ test("the keyboard alone walks the named controls, moves the resized frame and e
     await expect(page.getByRole("button", { name, exact: true }), name).toBeFocused();
   }
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("radio", { name: "自由", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "向左旋转 90°", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "向右旋转 90°", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "水平翻转", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "垂直翻转", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("switch", { name: "三分线", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
   await expect(page.getByRole("switch", { name: "圆形头像", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("导出宽度（像素）", { exact: true })).toBeFocused();
@@ -2608,11 +2781,13 @@ test("the keyboard alone walks the named controls, moves the resized frame and e
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "重置裁切", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("选择图片文件", { exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
   const exportButton = page.getByRole("button", { name: "导出裁切图片", exact: true });
   await expect(exportButton).toBeFocused();
   await expect(exportButton).toBeEnabled();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("选择图片文件", { exact: true })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(exportButton).toBeFocused();
 
   const crop = await readCropSize(page);
   expect(crop).not.toEqual({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });

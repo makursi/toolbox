@@ -18,10 +18,21 @@ besides this spec.
       description 裁切图片，调整比例与方向，导出 PNG、JPEG 或 WebP。; the media
       Category lists 封面生成器 first and 图片裁切 second with its description,
       and the sitemap lists the route.
-- [ ] **▣** The empty page shows the 选择图片 button and the
-      hint 拖入图片，或粘贴剪贴板里的图片。; 导出裁切图片 is disabled with
-      `先选择图片。`; there is exactly one `input[type=file]`, with no `accept`
-      and no `multiple`.
+- [ ] **▣** At 1280 × 900 the empty page shows the 选择图片 button and the
+      hint 拖入图片，或粘贴剪贴板里的图片。 in the centre work area, the three
+      named regions 左侧工具栏 / 工作区 / 右侧工具栏, and the side controls
+      disabled in both toolbars; 导出裁切图片 is disabled with `先选择图片。`;
+      there is exactly one `input[type=file]`, with no `accept` and no
+      `multiple`. After one JPEG is chosen the file row and controls are
+      enabled, the frame and readout are in the centre, and an export shows its
+      generated sentence and 下载 link in the right toolbar inside the viewport.
+- [ ] **▣** At 1024 × 900 and 900 × 600 the narrow page renders no
+      `media-workbench` and no named side toolbars; the empty page is the drop
+      zone alone, and after a JPEG is chosen the DOM order is file row → message
+      → stage → settings → result row. The full-width `cropper-result` row is
+      sticky at the viewport's bottom before and after the page scrolls, carries
+      the export button, and shows the generated sentence and 下载 link in the
+      same row.
 - [ ] **▣** One JPEG through 选择图片 shows its file name and `原图 320 × 200`,
       the frame and the picture, the readout `裁切框 320 × 200 像素`; the frame
       has the picture's shape and the picture fills it. There is no zoom
@@ -88,11 +99,12 @@ besides this spec.
       without a jump; a drag that starts on the picture outside the frame
       changes neither the frame nor the picture, and the readout agrees with the
       moved frame's size.
-- [ ] **▣** A plain wheel over the stage scrolls the page and leaves the crop
-      and picture untouched; Ctrl + wheel and Meta + wheel over the stage are
-      not canceled; `=`, `-`, Shift + `=` / `-` and the numpad add / subtract
-      keys leave the picture and frame alone. There are no 缩小 / 放大 buttons,
-      no `[data-slot="cropper-zoom-readout"]`, no visible 缩放比例, and the crop
+- [ ] **▣** At 900 × 600 (the narrow single-column layout), a plain wheel over
+      the stage scrolls the page and leaves the crop and picture untouched;
+      Ctrl + wheel and Meta + wheel over the stage are not canceled; `=`, `-`,
+      Shift + `=` / `-` and the numpad add / subtract keys leave the picture and
+      frame alone. There are no 缩小 / 放大 buttons, no
+      `[data-slot="cropper-zoom-readout"]`, no visible 缩放比例, and the crop
       readout stays under the stage.
 - [ ] **▣** On a touch-enabled 390 × 844 context a pinch dispatched inside the
       stage does not zoom, move or resize the frame, or scale or pan the
@@ -129,20 +141,20 @@ besides this spec.
       centred 3:4 frame of the whole picture, keeps 3:4, the width `640`,
       JPEG, 质量 `50` and the grid switch's off value, and the next export is a
       640 × 853 JPEG with the upright quadrants.
-- [ ] **▣** Tab from 移除 reaches the `role="application"` named 裁切框; its
-      arrow keys move the frame one screen pixel, or ten with Shift, keep the
-      frame's size, leave the picture fixed, keep the frame inside the picture
-      and keep the focus on the frame.
+- [ ] **▣** Tab from 移除 walks 常用比例's focused radio, the four orientation
+      buttons and 三分线, then reaches the `role="application"` named 裁切框;
+      its arrow keys move the frame one screen pixel, or ten with Shift, keep
+      the frame's size, leave the picture fixed, keep the frame inside the
+      picture and keep the focus on the frame.
 - [ ] **▣** Each of the eight named handle buttons takes arrow keys on its own
       side or corner for one screen pixel, or ten with Shift, and keeps the
       focus; 重置裁切 returns every handle's frame to the whole picture.
-- [ ] **▣** The keyboard alone walks the named controls in their DOM order — the
-      frame, all eight handles, 常用比例, the four orientation
-      buttons, 三分线, 圆形头像, 导出宽度, 导出格式, 重置裁切, the file input
-      and 导出裁切图片 — with no zoom controls or zoom readout in the order; a
-      handle's Shift + arrow resizes the frame, Shift + ArrowRight moves the
-      frame ten screen pixels, and Enter on the export produces the PNG the
-      readout names.
+- [ ] **▣** The keyboard alone walks the named controls in their DOM order
+      — 常用比例, the four orientation buttons, 三分线, the frame, all eight
+      handles, 圆形头像, 导出宽度, 导出格式, 重置裁切, 导出裁切图片 and the file
+      input — with no zoom controls or zoom readout in the order; a handle's
+      Shift + arrow resizes the frame, Shift + ArrowRight moves the frame ten
+      screen pixels, and Enter on the export produces the PNG the readout names.
 - [ ] **▣** With a fixed 16:9 frame, handle arrow keys keep 16:9, a side handle
       keeps the perpendicular centre, a corner anchors its opposite corner, and
       growing stops at the picture's bounds.
@@ -185,15 +197,17 @@ besides this spec.
       “留空用裁切框的原尺寸。”; `640` on a 320 × 200 crop downloads 640 × 400,
       `123` downloads 123 × 77, and the result line names the new size.
 - [ ] **▣** `12.5`, `0`, `-4`, `8193` and `wide` each disable the export, mark
-      the width invalid and show `宽度要在 1 到 8192 之间。`; `8192` on a 320 ×
-      200 crop shows `导出图不能超过 4000 万像素。` and not the range sentence;
-      clearing the field re-enables the export and removes the sentence.
+      the width invalid and show `宽度要在 1 到 8192 之间。` in the right
+      toolbar's result feedback; `8192` on a 320 × 200 crop shows
+      `导出图不能超过 4000 万像素。` and not the range sentence; clearing the
+      field re-enables the export and removes the sentence.
 - [ ] **▣** On a 200 × 320 picture, width `8192`
       gives 导出图的边长不能超过 8192 像素。 (not the pixel sentence); `300`
       enables the export and clears it.
-- [ ] **▣** The empty result row carries `先选择图片。` and exactly one polite
-      live region; with a picture produced it names the file, its dimensions and
-      the same byte count the download has.
+- [ ] **▣** The empty result feedback (at the foot of the right toolbar) carries
+      `先选择图片。` and exactly one polite live region; with a picture produced
+      it names the file, its dimensions and the same byte count the download
+      has.
 
 ### Result, run and failure
 
@@ -231,38 +245,59 @@ items above:
   Category and Tool Card.
 - The hit-area instrument (`apps/web/scripts/touch-targets.mjs`) measures the
   loaded page and the empty page at seven viewport sizes in both schemes, and at
-  the three narrow sizes on a second, touch pass. Its `image-cropper` entry
+  the three narrow sizes on a second, touch pass. Both entries declare
+  `mediaWorkbench` with a 272px rail and `resultRow: true`, so
+  `media-workbench`, `cropper-workbench` and `cropper-empty-workbench` read at
+  1280 × 900 and 1440 × 900, expanded and collapsed. Its `image-cropper` entry
   names 换一张, 移除, the eight handles, the eight ratios, the four orientation
   buttons, PNG, JPEG, WebP, 重置裁切, 导出裁切图片, 质量 and the shell's
-  controls after switching to JPEG through 导出格式 (缩小 / 放大 are gone with
-  #395); 导出宽度, 三分线 and 圆形头像 are declared carriers
+  controls after switching to JPEG
+  through 导出格式; 导出宽度, 三分线 and 圆形头像 are declared carriers
   (`#cropper-export-width`, `#cropper-thirds-grid`, `#cropper-circle-avatar`),
   every one with `.touch-target`. Its `image-cropper-empty` entry has no file
   input and names 选择图片 (empty state only) with the shell's controls. The
-  loaded and empty entries both scan `outgoing: ["body"]` and declare
-  `resultRow`. Its `pinned-result-row` Claim reads the result row at the top,
-  halfway and end: on a scrolling loaded page the row stays inside the viewport
-  and its bottom sits on the viewport's bottom at the first two readings (±2
-  px), while on the non-scrolling empty page its bottom sits on the viewport's
-  bottom at all three readings; `--falsify` injects `position: static` at 390 ×
-  900 on the loaded page and `margin-top: 0` at 1440 × 900 on the empty page and
-  requires the Claim to go red. Its page-level `cropper-geometry` Claim
-  toggles 圆形头像 on the loaded page and measures the ratio grid's two columns
-  of four rows, the three equal format-item widths, the square circle frame with
-  circular outline and mask radii, the eight handles on the square bounds, and
-  the four grid hairlines at the thirds spanning the frame, restoring the
-  switch; `--falsify` injects `grid-template-columns: 1fr` on the ratio group at
-  1440 × 900. Its `cropper-workbench` Claim runs on the loaded page at 1280 ×
-  900 and 1440 × 900: the stage is at least 604 px at 1280 and wider than 604 px
-  at 1440, has no `max-height` cap and follows the picture's aspect ratio; the
-  settings area is an equal two-column grid with all five groups visible inside
-  it (常用比例 and 旋转与翻转 span both columns, 三分线 and 圆形头像 share the
-  left lower column, 导出 is on the right); there are no zoom controls or zoom
-  readout and no horizontal overflow. Its six `--falsify` injections set the
-  stage's `max-width` to 500 px at 1280 and to 604 px at 1440,
-  `max-height: 400px` at 1440, the settings grid to `grid-template-columns: 1fr`
-  at 1440, 圆形头像 to `display: none` at 1440, and the workbench to
-  `width: 1200px` at 1280.
+  loaded and empty entries both scan `outgoing: ["body"]`; `resultRow` and its
+  `pinned-result-row` Claim cover only the below-1280px sticky row: a scrolling
+  loaded page keeps the row's bottom on the viewport's bottom at the top and
+  halfway readings, and the non-scrolling empty page keeps it on the bottom at
+  all three readings; `--falsify` injects `position: static` at 390 × 900 on the
+  loaded page and `margin-top: 0` at 1024 × 900 on the empty page.
+
+  The `media-workbench` Claim reads the three-column row, the two equal 272px
+  rails holding while the centre grows 208px when the navigation collapses, the
+  accessible names 左侧工具栏 / 工作区 / 右侧工具栏, no page or rail scrollbar
+  in either direction, and the fitted media at its aspect ratio (width =
+  min(available width, available height × aspect); ±2px). Its `--falsify`
+  entries narrow the left rail to 200px, pin the centre, give the left rail a
+  200px height, make the workbench 1200px tall, push the Cover preview to 150%
+  or 1:1, cap the cropper stage at 200px or force 1:1, and inject only under
+  `data-sidebar="collapsed"`. `cropper-workbench` checks the loaded
+  allocation: 常用比例, 旋转与翻转 and 三分线 in the left
+  rail; 圆形头像 and 导出 in the right; file row and message left; the result
+  feedback in the right rail and inside the viewport; stage, fit box, stage view
+  and crop readout in the centre with the readout text matching. Its `--falsify`
+  entries move 常用比例 out of the left rail, hide the readout, move the result
+  out, hide 圆形头像 and hide the result only when collapsed.
+  `cropper-empty-workbench` checks the empty entry: the centre's upload empty
+  state with an enabled 选择图片 button, no stage or picture, and visible
+  disabled controls inside both rails; its `--falsify` entries hide the left
+  controls, the pick button and the right rail. The `cropper-geometry` Claim
+  still toggles 圆形头像 on the loaded page and measures the ratio grid's two
+  columns of four rows, the three equal format-item widths, the square circle
+  frame with circular outline and mask radii, the eight handles on the square
+  bounds, and the four grid hairlines at the thirds spanning the frame,
+  restoring the switch; `--falsify` injects `grid-template-columns: 1fr` on the
+  ratio group at 1440 × 900. `cropper-load-stable` runs on the empty entry at
+  1280 × 900 and 1440 × 900: it reads the three rails, file row, message, five
+  groups and result feedback, loads the shared fixture through the page's own
+  file input, reads them again, then presses 移除 to restore the empty state;
+  every box keeps its left, top and width within 1px, the fixed skeleton slots
+  keep their height, and the export section / result feedback may shrink in
+  height as the disabled reason gives way to the live region; `cropper-empty` is
+  present before and the stage after. Its `--falsify` entry sets the file row's
+  `min-height` to 0 at 1280 × 900, collapsing the empty slot while the loaded
+  row keeps its content height.
+
 - `pnpm test` runs the `core/__tests__/` suite (sniffing, admission and both
   limits, animation, all eight orientation states and the EXIF reader, frame
   moving and clamping, handle resizing with and without a ratio lock, frame
@@ -275,26 +310,30 @@ items above:
   and `__tests__/meta.test.ts`.
 
 The fingerprint (`apps/web/scripts/ui-fingerprint.mjs`) is a local instrument,
-not a CI step. It declares the loaded workbench's anchors — file row, message,
-workbench, stage column, stage, stage view, picture, frame mask, frame, frame
-outline, grid, crop readout, settings, ratios, orientation, thirds, circle,
-export, export controls, result — plus `tool-page` and the shell; the old zoom
-readout anchor is gone (#395). `emptyAnchors` reads `cropper-empty` once at 1280
-× 900 light before the file is set.
+not a CI step. Below 1280px its loaded `anchors` are the pre-#399 set — file
+row, message, workbench, stage column, stage, stage view, picture, frame mask,
+frame, frame outline, grid, crop readout, `cropper-settings`, ratios,
+orientation, thirds, circle, export, export controls and result — plus
+`tool-page` and the shell; the old zoom readout anchor is gone (#395). At 1280px
+`desktopAnchors` replaces `cropper-settings` with the shared `media-workbench`
+and its left / centre / right regions and `cropper-stage-fit`. `emptyAnchors`
+reads `cropper-empty` once at 1280 × 900 light before the file is set.
 
 ## A person must still check
 
 - [ ] **A real screen reader.** The gate reads accessible names and roles with
-      locators, not announcements. Listen to the page: the crop frame is a named
-      application (裁切框) whose arrow keys move the frame; each of the eight
-      handle buttons, the ratios, the orientation buttons, both switches, the
-      width field, the format radios, 重置裁切 and 导出裁切图片 are announced
-      with their names and states; the removed zoom controls and zoom readout
-      are absent from the accessibility tree; the message line politely
-      reads 正在读取…, every refusal and the many-files notice; the result row
-      politely reads `已生成 …` and `导出失败，请再试一次。` when either
-      appears; and the disabled reason and invalid width are read with the
-      export button and the field. A person judges whether the frame's
+      locators, not announcements. Listen to the page: the three workbench
+      regions are announced as 左侧工具栏, 工作区 and 右侧工具栏; with no
+      picture the side controls are announced as disabled; the crop frame is a
+      named application (裁切框) whose arrow keys move the frame; each of the
+      eight handle buttons, the ratios, the orientation buttons, both switches,
+      the width field, the format radios, 重置裁切 and 导出裁切图片 are
+      announced with their names and states; the removed zoom controls and zoom
+      readout are absent from the accessibility tree; the message line politely
+      reads 正在读取…, every refusal and the many-files notice; the result
+      feedback politely reads `已生成 …` and `导出失败，请再试一次。` when
+      either appears; and the disabled reason and invalid width appear in the
+      result feedback and beside the field. A person judges whether the frame's
       application role and its two-mode arrow keys work in their screen reader's
       browse mode, and whether the live regions repeat or interrupt.
 - [ ] **A real touch device.** The gate's pinch is CDP-dispatched touch input on
@@ -303,8 +342,7 @@ readout anchor is gone (#395). `emptyAnchors` reads `cropper-empty` once at 1280
       finger dragged inside the crop frame moves it, one on a handle resizes the
       frame, one outside the frame does nothing, the 44 px targets land under a
       real finger, and scrolling outside the stage still scrolls the page. Try
-      it on iOS Safari and Android Chrome, with the page at rest and while the
-      sticky result row is in view.
+      it on iOS Safari and Android Chrome.
 - [ ] **The visual quality of resampling.** The gate asserts dimensions,
       quadrants and transparency, not that a photograph looks right. Inspect a
       real photo cropped and exported at its own pixels, at a small width, and
@@ -342,22 +380,27 @@ readout anchor is gone (#395). `emptyAnchors` reads `cropper-empty` once at 1280
       alpha survives in PNG and WebP and becomes pure white in JPEG, the
       downloaded file opens in an image viewer, and the canvas stays within each
       browser's own limits. CI runs Chromium only.
-- [ ] **Both colour schemes and the breakpoints.** At 1280px and up the shared
-      Tool page fills the main area and the Image cropper workbench has the
-      stage on the left using the remaining width (at least 604px at 1280px,
-      growing at 1440px with no height cap) and a 320px two-column settings grid
-      on the right: 常用比例 and 旋转与翻转 span both
-      columns, 三分线 and 圆形头像 share the lower left, 导出 is lower right,
-      and all five groups are visible; below 1280px it is one column with the
-      stage first, and below 768px the mobile layout is unchanged apart from the
-      removed zoom row and the interaction model. Check a tall picture grows the
-      page without a stage height cap and the pinned result row stays on screen;
-      check the mask's dimming, the hairline frame, the thirds lines on busy and
-      plain photos, the round avatar's outline and handles, the focus ring, the
-      file row's truncation, the message line, and that the pinned result row
-      keeps its two rows and its download on screen at every width, including
-      the empty state, in both schemes. The instruments print the measurements;
-      whether it reads well is a person's.
+- [ ] **Both colour schemes and the breakpoints.** At 1280px and up — 1280×900
+      and 1440×900, with the site sidebar expanded and collapsed — the shared
+      three-column workbench shows 左侧工具栏 (272px), the 工作区 with the stage
+      and its readout, and 右侧工具栏 (272px) with 圆形头像, 导出 and the result
+      feedback. The whole page fits the viewport with no page or rail scrollbar;
+      the stage is fitted by shrinking to its available width or height at the
+      picture's aspect ratio and is never clipped, with no zoom control. Check
+      that the frame, the eight handles and the focus ring stay fully visible
+      and are comfortable to hit at the fitted size; the readout stays under the
+      stage. With no picture the skeleton stays and the side controls are
+      visibly disabled. Below 1280px the single column returns with the file row
+      and message above the stage, the settings after it, and the full-width
+      sticky result row at the end (and below 768px the mobile layout, unchanged
+      apart from the removed zoom row and the interaction model); at 1280×800
+      the three columns stay and the page scrolls. Look at the mask's dimming,
+      the hairline frame, the thirds lines on busy and plain photos, the round
+      avatar's outline and handles, the file row's truncation, the message line,
+      the result feedback in the right rail at 1280px and above and in the
+      sticky row below it, with its text and 下载 link, in both colour schemes.
+      The instruments print the measurements; whether it reads well is a
+      person's.
 - [ ] **A long run and failure by hand.** Use a large photo so 正在导出… is
       visible long enough to read; change the ratio or width during the run and
       confirm no download lands and the button returns enabled; use a real

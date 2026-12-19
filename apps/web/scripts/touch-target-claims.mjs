@@ -11,14 +11,14 @@ import {
   CONVERT_MENU_NATURAL,
   CONVERT_MENU_ROWS,
   CROPPER_SETTINGS_GROUPS,
-  CROPPER_STAGE_MIN_WIDTH,
-  CROPPER_WORKBENCH,
   DROPZONE,
   FORMAT_CARD_COUNT,
   FORMAT_ROW,
   hitAreaLine,
   IMAGE_MEASURE,
   IMAGE_PANEL,
+  isCoverDesktop,
+  isCoverDesktopGroup,
   judgeRowBox,
   judgeRowFit,
   LAYOUT,
@@ -27,16 +27,19 @@ import {
   measureCollapsedRail,
   measureConvertMenu,
   measureCropperGeometry,
+  measureCropperSkeletonLoad,
   measureDesktopShell,
   measureFileMenu,
+  measureIconResults,
+  measureMediaWorkbench,
   measureMobileSheet,
   measureRowFit,
   measureSlashMenu,
   measureTableControl,
   measureUploadBlock,
   openSection,
-  PINNED_ROW,
   PINNED_RESULT_ROW,
+  PINNED_ROW,
   placeCaretInBody,
   PREVIEW_MAX_SHARE,
   readCarriers,
@@ -78,6 +81,90 @@ async function mobileSheetReading(ctx) {
   return ctx.cache.get("mobile-sheet");
 }
 
+async function workbenchReading(ctx) {
+  if (!ctx.cache.has("workbench")) {
+    ctx.cache.set("workbench", await measureMediaWorkbench(ctx.client, ctx.page.mediaWorkbench));
+  }
+  return ctx.cache.get("workbench");
+}
+
+const boxWithin = (inner, outer, tolerance = 1) =>
+  inner.left >= outer.left - tolerance &&
+  inner.top >= outer.top - tolerance &&
+  inner.right <= outer.right + tolerance &&
+  inner.bottom <= outer.bottom + tolerance;
+
+const workbenchStates = (reading) => [
+  ["expanded", reading.expanded],
+  ["collapsed", reading.collapsed],
+];
+
+function judgeWorkbenchStates(reading, subject, judgeState) {
+  if (reading.missing !== undefined) {
+    return [
+      {
+        ok: false,
+        line: `  FAIL  the ${subject} has no ${reading.missing} to read — the page never drew the surface this claim is about`,
+      },
+    ];
+  }
+  const results = [];
+  for (const [label, state] of workbenchStates(reading)) {
+    if (state === undefined || state.missing !== undefined) {
+      results.push({
+        ok: false,
+        line: `  FAIL  the ${label} ${subject} could not be read${state?.missing === undefined ? "" : ` — ${state.missing}`}`,
+      });
+      continue;
+    }
+    results.push(...judgeState(label, state));
+  }
+  return results;
+}
+
+const COVER_ROUTINE_CONTROLS = [
+  { id: "cover-left-text", name: "左侧文字", side: "left" },
+  { id: "cover-right-text", name: "右侧文字", side: "left" },
+  { id: "cover-weight", name: "字重", side: "left" },
+  { id: "cover-icon-visible", name: "显示图标", side: "left" },
+  { id: "cover-icon-background", name: "图标背景", side: "left" },
+  { label: "选择图标", name: "选择图标", side: "left" },
+  { id: "cover-icon-search", name: "搜索图标", side: "left" },
+  { label: "选择图片", name: "背景图", side: "left" },
+  { label: "清除", name: "清除背景", side: "left" },
+  { label: "选择字体", name: "选择字体", side: "left" },
+  { label: "获取系统字体", name: "获取系统字体", side: "left" },
+  { id: "cover-font", name: "系统字体", side: "left" },
+  { id: "cover-font-size", name: "字体大小", side: "right" },
+  { id: "cover-icon-size", name: "图标大小", side: "right" },
+  { id: "cover-icon-radius", name: "图标圆角", side: "right" },
+  { id: "cover-spacing", name: "间距", side: "right" },
+  { id: "cover-proportional", name: "等比缩放", side: "right" },
+  { id: "cover-background-opacity", name: "背景不透明度", side: "right" },
+  { id: "cover-background-blur", name: "背景模糊", side: "right" },
+  { id: "cover-background-grayscale", name: "背景灰度", side: "right" },
+  { id: "cover-color-sync", name: "颜色同步", side: "right" },
+  { id: "cover-text-color", name: "文字颜色", side: "right" },
+  { id: "cover-icon-color", name: "图标颜色", side: "right" },
+  { id: "cover-background-color", name: "背景颜色", side: "right" },
+  { label: "全部", name: "阴影范围 全部", side: "right" },
+  { label: "文字", name: "阴影范围 文字", side: "right" },
+  { label: "图标", name: "阴影范围 图标", side: "right" },
+  { label: "无", name: "阴影范围 无", side: "right" },
+  { id: "cover-shadow-color", name: "阴影颜色", side: "right" },
+  { id: "cover-filename", name: "文件名", side: "right" },
+  { id: "cover-transparent", name: "背景透明", side: "right" },
+  { label: "1:1", name: "比例 1:1", side: "right" },
+  { label: "4:3", name: "比例 4:3", side: "right" },
+  { label: "16:9", name: "比例 16:9", side: "right" },
+  { label: "21:9", name: "比例 21:9", side: "right" },
+  { label: "1x", name: "导出缩放 1x", side: "right" },
+  { label: "2x", name: "导出缩放 2x", side: "right" },
+  { label: "3x", name: "导出缩放 3x", side: "right" },
+  { label: "4x", name: "导出缩放 4x", side: "right" },
+  { label: "下载 16:9", name: "下载", side: "right" },
+];
+
 export const CLAIMS = [
   {
     name: "named-controls",
@@ -93,8 +180,9 @@ export const CLAIMS = [
       if (sheet.missing !== undefined) return measured;
       return { ...measured, controls: [...measured.controls, ...sheet.controls] };
     },
-    judge: (measured, ctx) =>
-      ctx.names.map((name) => {
+    judge: (measured, ctx) => {
+      const names = ctx.names.filter((name) => !isCoverDesktopGroup(ctx.page, ctx.shape, name));
+      return names.map((name) => {
         const shellName = measured.controls.some(
           (control) => control.nav === true && control.label === name,
         );
@@ -104,7 +192,8 @@ export const CLAIMS = [
             : control.nav !== true && control.label.includes(name),
         );
         return { ok: found, line: `  ${found ? "PASS" : "FAIL"}  ${name}` };
-      }),
+      });
+    },
   },
   {
     name: "class-carriers",
@@ -172,7 +261,7 @@ export const CLAIMS = [
       source: "render one section's named control inside another section's panel",
     },
     per: "section",
-    only: (ctx) => ctx.page.sections !== undefined,
+    only: (ctx) => ctx.page.sections !== undefined && !isCoverDesktop(ctx.page, ctx.shape),
     read: (ctx) => ctx.read("measure", MEASURE),
     judge: (measured, ctx) => {
       const leaked = ctx.page.sections
@@ -197,7 +286,7 @@ export const CLAIMS = [
         "render a second panel's contents — `forceMount` on the incoming layer's `TabsContent` since #117, which is what `keepMounted` was to the outgoing one, and the shape #94 proved red on the gate's panel claim. A style cannot do it, and since the tab row moved it is for a simpler reason than before: the panel that is not picked is not in the DOM at all, so there is no element for a rule to land on (measured 2026-10-01 on the outgoing layer, both 360 and 1024, where a forced display left the count at 0)",
     },
     per: "section",
-    only: (ctx) => ctx.presence !== undefined,
+    only: (ctx) => ctx.presence !== undefined && !isCoverDesktop(ctx.page, ctx.shape),
     read: (ctx) => ctx.read("presence", readPresence(ctx.presence)),
     judge: (read) => {
       const problems = [
@@ -390,7 +479,10 @@ export const CLAIMS = [
         extra.upload = await measureUploadBlock(ctx.client, ctx.page);
       }
       if (ctx.wide) {
-        extra.collapsed = await measureCollapsedRail(ctx.client);
+        extra.collapsed = await measureCollapsedRail(
+          ctx.client,
+          ctx.page.mediaWorkbench !== undefined,
+        );
       }
       if (ctx.narrow) {
         const sheet = await mobileSheetReading(ctx);
@@ -570,7 +662,7 @@ export const CLAIMS = [
     about: "the cover generator's two columns are on the side of the breakpoint its rule names",
     falsification: { injection: true },
     per: "page",
-    only: (ctx) => ctx.page.layout === true,
+    only: (ctx) => ctx.page.layout === true && ctx.shape.width < TOOL_WIDE_FROM,
     read: (ctx) => ctx.read("layout", LAYOUT),
     judge: (layout, ctx) => {
       if (layout.missing === true) {
@@ -601,7 +693,7 @@ export const CLAIMS = [
       "at the default ratio the preview is capped on a narrow screen and exactly its column on a wide one",
     falsification: { injection: true },
     per: "page",
-    only: (ctx) => ctx.page.layout === true,
+    only: (ctx) => ctx.page.layout === true && ctx.shape.width < TOOL_WIDE_FROM,
 
     prepare: async (ctx) => {
       ctx.reset();
@@ -635,7 +727,7 @@ export const CLAIMS = [
       "on 1:1 the preview is capped on a narrow screen and still fills its column on a wide one",
     falsification: { injection: true },
     per: "page",
-    only: (ctx) => ctx.page.layout === true,
+    only: (ctx) => ctx.page.layout === true && ctx.shape.width < TOOL_WIDE_FROM,
 
     prepare: async (ctx) => {
       ctx.reset();
@@ -671,7 +763,7 @@ export const CLAIMS = [
     about: "the tab row keeps its place while the page scrolls, and does not sit over the preview",
     falsification: { injection: true },
     per: "page",
-    only: (ctx) => ctx.page.layout === true,
+    only: (ctx) => ctx.page.layout === true && ctx.shape.width < TOOL_WIDE_FROM,
 
     prepare: async (ctx) => {
       ctx.reset();
@@ -758,11 +850,11 @@ export const CLAIMS = [
   {
     name: "pinned-result-row",
     about:
-      "the Image cropper result row stays at the viewport's bottom whether or not the page scrolls",
+      "below 1280px the Image cropper result row stays at the viewport's bottom whether or not the page scrolls",
     falsification: { injection: true },
     per: "page",
 
-    only: (ctx) => ctx.page.resultRow === true,
+    only: (ctx) => ctx.page.resultRow === true && ctx.shape.width < TOOL_WIDE_FROM,
     read: (ctx) => ctx.read("pinnedResultRow", PINNED_RESULT_ROW),
     judge: (read) => {
       if (read.missing === true) {
@@ -969,119 +1061,500 @@ export const CLAIMS = [
     },
   },
   {
-    name: "cropper-workbench",
+    name: "media-workbench",
     about:
-      "the Image cropper's wide workbench keeps the stage at least 604px at 1280px, grows it at 1440px without a height cap, and lays all five settings groups in a two-column grid with no zoom row, zoom readout or horizontal overflow",
+      "both media Tools draw the shared three-column workbench in both sidebar states, with equal fixed rails, a flexible centre holding its fitted media in proportion, and no page or rail scrollbar",
     falsification: { injection: true },
     per: "page",
-
-    only: (ctx) => ctx.page.cropperWorkbench === true && ctx.shape.width >= TOOL_WIDE_FROM,
-    read: (ctx) => ctx.read("cropperWorkbench", CROPPER_WORKBENCH),
+    only: (ctx) => ctx.page.mediaWorkbench !== undefined && ctx.shape.width >= TOOL_WIDE_FROM,
+    read: (ctx) => workbenchReading(ctx),
     judge: (reading, ctx) => {
+      const descriptor = ctx.page.mediaWorkbench;
+      const results = judgeWorkbenchStates(reading, "workbench", (label, state) => {
+        const lines = [];
+        const problems = [];
+        for (const [name, box] of [
+          ["workbench", state.workbench],
+          ["left", state.left],
+          ["centre", state.centre],
+          ["right", state.right],
+        ]) {
+          if (box.width <= 0 || box.height <= 0) problems.push(`${name} has no box`);
+          if (
+            box.left < -1 ||
+            box.top < -1 ||
+            box.right > state.viewport.width + 1 ||
+            box.bottom > state.viewport.height + 1
+          ) {
+            problems.push(`${name} leaves the viewport`);
+          }
+        }
+        if (state.sidebar !== label) problems.push(`the sidebar reads ${state.sidebar}`);
+        if (
+          state.labels.left !== "左侧工具栏" ||
+          state.labels.centre !== "工作区" ||
+          state.labels.right !== "右侧工具栏"
+        ) {
+          problems.push(`the three regions are named ${JSON.stringify(state.labels)}`);
+        }
+        if (state.workbench.display !== "flex" || state.workbench.flexDirection !== "row") {
+          problems.push(
+            `the workbench is ${state.workbench.display}/${state.workbench.flexDirection}`,
+          );
+        }
+        if (state.left.right > state.centre.left + 1 || state.centre.right > state.right.left + 1) {
+          problems.push("the three columns overlap or are out of order");
+        }
+        if (!near(state.left.width, descriptor.railWidth, 1)) {
+          problems.push(`the left rail is ${state.left.width}px, not ${descriptor.railWidth}px`);
+        }
+        if (!near(state.right.width, descriptor.railWidth, 1)) {
+          problems.push(`the right rail is ${state.right.width}px, not ${descriptor.railWidth}px`);
+        }
+        if (!near(state.left.width, state.right.width, 1)) {
+          problems.push(`the rails are ${state.left.width}px and ${state.right.width}px`);
+        }
+        const gap = Number.parseFloat(state.workbench.columnGap);
+        const expectedCentre =
+          state.workbench.width - state.left.width - state.right.width - 2 * gap;
+        if (!Number.isFinite(gap) || gap < 0 || !near(state.centre.width, expectedCentre, 1)) {
+          problems.push(
+            `the centre is ${state.centre.width}px instead of the remaining ${expectedCentre}px`,
+          );
+        }
+        lines.push({
+          ok: problems.length === 0,
+          line: `  ${problems.length === 0 ? "PASS" : "FAIL"}  ${label}: workbench ${state.workbench.width}px, left ${state.left.width}px, centre ${state.centre.width}px, right ${state.right.width}px, gap ${state.workbench.columnGap}; labels ${JSON.stringify(state.labels)}${problems.length === 0 ? "" : ` — ${problems.join("; ")}`}`,
+        });
+
+        const scrollProblems = [];
+        if (state.page.overflowX > 0) {
+          scrollProblems.push(`the page overflows sideways by ${state.page.overflowX}px`);
+        }
+        if (state.page.overflowY > 0) {
+          scrollProblems.push(
+            `the page is ${state.page.scrollHeight}px tall in a ${state.page.clientHeight}px viewport`,
+          );
+        }
+        for (const [name, box] of [
+          ["left", state.left],
+          ["right", state.right],
+        ]) {
+          if (box.scrollWidth > box.clientWidth + 1) {
+            scrollProblems.push(
+              `the ${name} rail scrolls sideways by ${box.scrollWidth - box.clientWidth}px`,
+            );
+          }
+          if (box.scrollHeight > box.clientHeight + 1) {
+            scrollProblems.push(
+              `the ${name} rail scrolls vertically by ${box.scrollHeight - box.clientHeight}px`,
+            );
+          }
+        }
+        lines.push({
+          ok: scrollProblems.length === 0,
+          line: `  ${scrollProblems.length === 0 ? "PASS" : "FAIL"}  ${label}: page ${state.page.clientWidth}×${state.page.clientHeight} holds ${state.page.scrollWidth}×${state.page.scrollHeight}; left ${state.left.clientWidth}×${state.left.clientHeight} holds ${state.left.scrollWidth}×${state.left.scrollHeight}; right ${state.right.clientWidth}×${state.right.clientHeight} holds ${state.right.scrollWidth}×${state.right.scrollHeight}${scrollProblems.length === 0 ? "" : ` — ${scrollProblems.join("; ")}`}`,
+        });
+
+        if (descriptor.kind !== "cropper-empty") {
+          const fitProblems = [];
+          const { fit, media, mediaAspect: aspect } = state;
+          if (fit === null) fitProblems.push("there is no fit box");
+          if (media === null) fitProblems.push("there is no media box");
+          if (fit !== null && media !== null) {
+            const contentWidth = fit.width - fit.padLeft - fit.padRight;
+            const contentHeight = fit.height - fit.padTop - fit.padBottom;
+            if (
+              media.left < fit.left + fit.padLeft - 1 ||
+              media.top < fit.top + fit.padTop - 1 ||
+              media.right > fit.right - fit.padRight + 1 ||
+              media.bottom > fit.bottom - fit.padBottom + 1
+            ) {
+              fitProblems.push("the media is outside the fit box");
+            }
+            if (
+              media.left < state.centre.left - 1 ||
+              media.top < state.centre.top - 1 ||
+              media.right > state.centre.right + 1 ||
+              media.bottom > state.centre.bottom + 1
+            ) {
+              fitProblems.push("the media is outside the centre");
+            }
+            if (!(Number.isFinite(aspect) && aspect > 0)) {
+              fitProblems.push(`the media has no aspect (${state.mediaComputedAspect})`);
+            } else {
+              const expectedWidth = Math.min(contentWidth, contentHeight * aspect);
+              const expectedHeight = expectedWidth / aspect;
+              if (!near(media.width, expectedWidth, 2)) {
+                fitProblems.push(
+                  `the media is ${media.width}px wide instead of the fitted ${expectedWidth.toFixed(2)}px`,
+                );
+              }
+              if (!near(media.height, expectedHeight, 2)) {
+                fitProblems.push(
+                  `the media is ${media.height}px high instead of ${expectedHeight.toFixed(2)}px`,
+                );
+              }
+            }
+          }
+          lines.push({
+            ok: fitProblems.length === 0,
+            line: `  ${fitProblems.length === 0 ? "PASS" : "FAIL"}  ${label}: ${descriptor.kind} fit ${fit === null ? "none" : `${fit.width}×${fit.height}`}, media ${media === null ? "none" : `${media.width}×${media.height}`}, aspect ${state.mediaAspect}${fitProblems.length === 0 ? "" : ` — ${fitProblems.join("; ")}`}`,
+          });
+        }
+        return lines;
+      });
+      if (
+        reading.expanded !== undefined &&
+        reading.collapsed !== undefined &&
+        reading.expanded.missing === undefined &&
+        reading.collapsed.missing === undefined
+      ) {
+        const raised = reading.collapsed.centre.width - reading.expanded.centre.width;
+        const expectedRaise = SHELL_SIDEBAR_WIDTH - SHELL_RAIL_WIDTH;
+        const railsFixed =
+          near(reading.collapsed.left.width, reading.expanded.left.width, 1) &&
+          near(reading.collapsed.right.width, reading.expanded.right.width, 1);
+        const ok = near(raised, expectedRaise, 1) && railsFixed;
+        results.push({
+          ok,
+          line: `  ${ok ? "PASS" : "FAIL"}  collapsing the navigation raises the centre by ${raised}px (expected ${expectedRaise}px) while the rails hold at ${reading.expanded.left.width}/${reading.expanded.right.width}px → ${reading.collapsed.left.width}/${reading.collapsed.right.width}px`,
+        });
+      }
+      return results;
+    },
+  },
+  {
+    name: "cover-workbench",
+    about:
+      "from 1280px the Cover generator shows 内容 in the left toolbar and 样式 and 导出 in the right, with every declared routine control present once, visible and inside its rail, and no tabs",
+    falsification: { injection: true },
+    per: "page",
+    only: (ctx) => isCoverDesktop(ctx.page, ctx.shape),
+    read: (ctx) => workbenchReading(ctx),
+    judge: (reading) =>
+      judgeWorkbenchStates(reading, "Cover generator workbench", (label, state) => {
+        const problems = [];
+        if (state.tabs.count !== 0 || state.tabs.tabs || state.tabs.row) {
+          problems.push(
+            `tabs are still present (${state.tabs.count} tab(s), tabs ${state.tabs.tabs}, row ${state.tabs.row})`,
+          );
+        }
+        for (const [slotName, side, heading] of [
+          ["cover-panel-content", "left", "内容"],
+          ["cover-panel-style", "right", "样式"],
+          ["cover-panel-export", "right", "导出"],
+        ]) {
+          const panel = state.slots[slotName];
+          if (panel === undefined) {
+            problems.push(`${slotName} is missing`);
+            continue;
+          }
+          if (state.slotCounts[slotName] !== 1) {
+            problems.push(`${slotName} is drawn ${state.slotCounts[slotName]} times`);
+          }
+          if (!panel.visible) problems.push(`${slotName} is not visible`);
+          if (panel.in !== side)
+            problems.push(`${slotName} is in ${panel.in}, not the ${side} rail`);
+          if (!boxWithin(panel, state[side])) {
+            problems.push(`${slotName} leaves the ${side} rail`);
+          }
+          if (!state.headings[side].includes(heading)) {
+            problems.push(`${heading} is not heading the ${side} rail`);
+          }
+        }
+        const routine = state.controls.filter(
+          (control) => control.in === "left" || control.in === "right",
+        );
+        if (routine.length === 0) problems.push("the toolbars show no routine control");
+        const invisible = routine
+          .filter((control) => !control.visible)
+          .map((control) => control.label || control.id || "(unnamed)");
+        if (invisible.length > 0) {
+          problems.push(
+            `${invisible.length} routine control(s) are not visible: ${invisible.slice(0, 8).join(", ")}`,
+          );
+        }
+        const outside = routine
+          .filter((control) => !boxWithin(control, state[control.in]))
+          .map((control) => control.label || control.id || "(unnamed)");
+        if (outside.length > 0) {
+          problems.push(
+            `${outside.length} routine control(s) leave their rail: ${outside.slice(0, 8).join(", ")}`,
+          );
+        }
+        for (const entry of COVER_ROUTINE_CONTROLS) {
+          const matches = state.controls.filter((control) =>
+            entry.id === undefined ? control.label === entry.label : control.id === entry.id,
+          );
+          if (matches.length !== 1) {
+            problems.push(`${entry.name} is drawn ${matches.length} times, not once`);
+            continue;
+          }
+          const control = matches[0];
+          if (!control.visible) problems.push(`${entry.name} is not visible`);
+          if (control.in !== entry.side) {
+            problems.push(`${entry.name} is in ${control.in}, not the ${entry.side} rail`);
+          }
+          if (!boxWithin(control, state[entry.side])) {
+            problems.push(`${entry.name} leaves the ${entry.side} rail`);
+          }
+        }
+        const inCentre = state.controls.filter((control) => control.in === "centre");
+        if (inCentre.length > 0) {
+          problems.push(`${inCentre.length} control(s) sit in the centre`);
+        }
+        return [
+          {
+            ok: problems.length === 0,
+            line: `  ${problems.length === 0 ? "PASS" : "FAIL"}  ${label}: tabs ${state.tabs.count}, panels content/style/export ${state.slotCounts["cover-panel-content"]}/${state.slotCounts["cover-panel-style"]}/${state.slotCounts["cover-panel-export"]}, routine controls ${routine.length} (${state.iconOptions} icon option(s) excluded), inventory ${COVER_ROUTINE_CONTROLS.length}, headings ${JSON.stringify(state.headings)}${problems.length === 0 ? "" : ` — ${problems.join("; ")}`}`,
+          },
+        ];
+      }),
+  },
+  {
+    name: "cropper-workbench",
+    about:
+      "the Image cropper's desktop workbench puts the file row, message, 常用比例, 旋转与翻转 and 三分线 on the left, 圆形头像, 导出 and result feedback on the right, and the stage with its 裁切框 readout in the centre",
+    falsification: { injection: true },
+    per: "page",
+    only: (ctx) => ctx.page.mediaWorkbench?.kind === "cropper" && ctx.shape.width >= TOOL_WIDE_FROM,
+    read: (ctx) => workbenchReading(ctx),
+    judge: (reading) =>
+      judgeWorkbenchStates(reading, "Image cropper workbench", (label, state) => {
+        const problems = [];
+        for (const [index, group] of CROPPER_SETTINGS_GROUPS.entries()) {
+          const side = index < 3 ? "left" : "right";
+          const groupBox = state.cropperGroups[group.key];
+          if (groupBox === null || groupBox === undefined) {
+            problems.push(`${group.label} is missing`);
+            continue;
+          }
+          if (groupBox.count !== 1) {
+            problems.push(`${group.label} is drawn ${groupBox.count} times`);
+          }
+          if (!groupBox.visible) problems.push(`${group.label} is not visible`);
+          if (groupBox.in !== side) {
+            problems.push(`${group.label} is in ${groupBox.in}, not the ${side} rail`);
+          }
+          if (!boxWithin(groupBox, state[side])) {
+            problems.push(`${group.label} leaves the ${side} rail`);
+          }
+        }
+        for (const [slotName, side] of [
+          ["cropper-file-row", "left"],
+          ["cropper-message", "left"],
+          ["cropper-result", "right"],
+          ["cropper-stage", "centre"],
+          ["cropper-stage-fit", "centre"],
+          ["cropper-stage-view", "centre"],
+          ["cropper-crop-readout", "centre"],
+        ]) {
+          const slot = state.slots[slotName];
+          if (slot === undefined) {
+            problems.push(`${slotName} is missing`);
+            continue;
+          }
+          if (state.slotCounts[slotName] !== 1) {
+            problems.push(`${slotName} is drawn ${state.slotCounts[slotName]} times`);
+          }
+          if (!slot.visible) problems.push(`${slotName} is not visible`);
+          if (slot.in !== side) problems.push(`${slotName} is in ${slot.in}, not the ${side}`);
+          if (!boxWithin(slot, state[side])) {
+            problems.push(`${slotName} leaves the ${side}`);
+          }
+        }
+        const result = state.slots["cropper-result"];
+        if (
+          result !== undefined &&
+          (result.top < -1 ||
+            result.left < -1 ||
+            result.right > state.viewport.width + 1 ||
+            result.bottom > state.viewport.height + 1)
+        ) {
+          problems.push("the result feedback is outside the viewport");
+        }
+        const readout = state.cropReadout;
+        if (readout === null || !/^裁切框 \d+ × \d+ 像素$/.test(readout.text)) {
+          problems.push(`the centre readout says ${JSON.stringify(readout?.text ?? null)}`);
+        }
+        const groups = CROPPER_SETTINGS_GROUPS.map(({ key, label: name }) => {
+          const box = state.cropperGroups[key];
+          return box === undefined || box === null
+            ? `${name} missing`
+            : `${name} ${box.in} ${box.left}..${box.right}`;
+        }).join(", ");
+        return [
+          {
+            ok: problems.length === 0,
+            line: `  ${problems.length === 0 ? "PASS" : "FAIL"}  ${label}: ${groups}; result right ${state.slots["cropper-result"]?.left ?? "?"}..${state.slots["cropper-result"]?.right ?? "?"}, readout ${JSON.stringify(readout?.text ?? null)}${problems.length === 0 ? "" : ` — ${problems.join("; ")}`}`,
+          },
+        ];
+      }),
+  },
+  {
+    name: "cropper-empty-workbench",
+    about:
+      "with no picture the Image cropper keeps the three-column skeleton, shows its upload empty state in the centre, and leaves the side controls visible but disabled",
+    falsification: { injection: true },
+    per: "page",
+    only: (ctx) =>
+      ctx.page.mediaWorkbench?.kind === "cropper-empty" && ctx.shape.width >= TOOL_WIDE_FROM,
+    read: (ctx) => workbenchReading(ctx),
+    judge: (reading) =>
+      judgeWorkbenchStates(reading, "empty Image cropper workbench", (label, state) => {
+        const problems = [];
+        const empty = state.empty;
+        if (empty === null) {
+          problems.push("the centre shows no empty state");
+        } else {
+          if (!empty.visible) problems.push("the empty state is not visible");
+          if (empty.in !== "centre") problems.push(`the empty state is in ${empty.in}`);
+          if (!boxWithin(empty, state.centre)) problems.push("the empty state leaves the centre");
+        }
+        const pick = state.emptyPick;
+        if (pick === null) {
+          problems.push("the centre has no 选择图片 button");
+        } else {
+          if (!pick.visible) problems.push("the 选择图片 button is not visible");
+          if (pick.disabled) problems.push("the 选择图片 button is disabled");
+          if (!pick.label.includes("选择图片")) {
+            problems.push(`the empty state button is named ${JSON.stringify(pick.label)}`);
+          }
+          if (!boxWithin(pick, state.centre))
+            problems.push("the 选择图片 button leaves the centre");
+        }
+        if (
+          state.slots["cropper-stage"] !== undefined ||
+          state.slots["cropper-picture"] !== undefined
+        ) {
+          problems.push("a stage or picture is drawn in the empty state");
+        }
+        const counts = {};
+        for (const side of ["left", "right"]) {
+          const rail = state[side];
+          const sideControls = state.controls.filter((control) => control.in === side);
+          counts[side] = sideControls.length;
+          if (sideControls.length === 0) problems.push(`the ${side} rail has no control`);
+          if (rail.width <= 0 || rail.height <= 0) problems.push(`the ${side} rail has no box`);
+          const enabled = sideControls
+            .filter((control) => !control.disabled)
+            .map((control) => control.label || control.id || "(unnamed)");
+          if (enabled.length > 0) {
+            problems.push(
+              `${enabled.length} ${side} control(s) are enabled: ${enabled.slice(0, 8).join(", ")}`,
+            );
+          }
+          const invisible = sideControls
+            .filter((control) => !control.visible)
+            .map((control) => control.label || control.id || "(unnamed)");
+          if (invisible.length > 0) {
+            problems.push(
+              `${invisible.length} ${side} control(s) are not visible: ${invisible.slice(0, 8).join(", ")}`,
+            );
+          }
+          const outside = sideControls
+            .filter((control) => !boxWithin(control, rail))
+            .map((control) => control.label || control.id || "(unnamed)");
+          if (outside.length > 0) {
+            problems.push(
+              `${outside.length} ${side} control(s) leave their rail: ${outside.slice(0, 8).join(", ")}`,
+            );
+          }
+        }
+        return [
+          {
+            ok: problems.length === 0,
+            line: `  ${problems.length === 0 ? "PASS" : "FAIL"}  ${label}: empty ${empty === null ? "missing" : `${empty.left}..${empty.right} in ${empty.in}`}, pick ${JSON.stringify(pick?.label ?? null)} ${pick === null ? "missing" : `${pick.width}×${pick.height}${pick.disabled ? " disabled" : " enabled"}`}, side controls left/right ${counts.left}/${counts.right}${problems.length === 0 ? "" : ` — ${problems.join("; ")}`}`,
+          },
+        ];
+      }),
+  },
+  {
+    name: "cropper-load-stable",
+    about:
+      "at 1280px and up, loading a picture into the empty Image cropper keeps the workbench skeleton, its rails and its controls at the same geometry",
+    falsification: { injection: true },
+    per: "page",
+    only: (ctx) =>
+      ctx.page.mediaWorkbench?.kind === "cropper-empty" && ctx.shape.width >= TOOL_WIDE_FROM,
+    read: (ctx) => measureCropperSkeletonLoad(ctx.client),
+    judge: (reading) => {
       if (reading.missing !== undefined) {
         return [
           {
             ok: false,
-            line: `  FAIL  the wide workbench has no ${reading.missing} to read — the page never drew the surface this claim is about`,
+            line: `  FAIL  the empty-to-loaded skeleton reading has no ${reading.missing} to read — the page never reached both states`,
           },
         ];
       }
-      const { groups, overflow, picture, settings, stageView, zoomControls, zoomReadout } = reading;
-      const results = [];
-      const width = ctx.shape.width;
-      const floor = CROPPER_STAGE_MIN_WIDTH;
-      const stageOk =
-        width === TOOL_WIDE_FROM ? stageView.width >= floor - 1 : stageView.width > floor + 1;
-      results.push({
-        ok: stageOk,
-        line: `  ${stageOk ? "PASS" : "FAIL"}  the stage is ${stageView.width}px wide at ${width}px — it has to be at least ${floor}px at 1280 and wider than ${floor}px at 1440`,
-      });
-
-      const expectedHeight =
-        picture.naturalWidth > 0
-          ? (stageView.width * picture.naturalHeight) / picture.naturalWidth
-          : Number.NaN;
-      const aspect = Math.abs(stageView.height - expectedHeight);
-      const heightOk =
-        picture.naturalWidth > 0 &&
-        picture.naturalHeight > 0 &&
-        stageView.maxHeight === "none" &&
-        Number.isFinite(expectedHeight) &&
-        aspect <= 2;
-      results.push({
-        ok: heightOk,
-        line: `  ${heightOk ? "PASS" : "FAIL"}  the stage has no height cap — ${stageView.width}×${stageView.height} against the ${picture.naturalWidth}×${picture.naturalHeight} picture expects height ${expectedHeight.toFixed(2)} (±2px), computed max-height ${stageView.maxHeight}`,
-      });
-
-      const groupProblems = [];
-      for (const { key, label } of CROPPER_SETTINGS_GROUPS) {
-        const box = groups[key];
-        if (box.width <= 0 || box.height <= 0) {
-          groupProblems.push(`${label} has no box (${box.width}×${box.height})`);
+      const { after, before } = reading;
+      const problems = [];
+      if (before.empty === null) problems.push("the empty state is missing before the file");
+      if (before.stage !== null) problems.push("a stage is drawn before the file");
+      if (after.empty !== null) problems.push("the empty state is still drawn after the file");
+      if (after.stage === null) problems.push("no stage is drawn after the file");
+      const contentDependent = new Set(["cropper-export", "cropper-result"]);
+      const shifts = [];
+      for (const [name, earlier] of Object.entries(before.slots)) {
+        const later = after.slots[name];
+        if (earlier === null || later === null) {
+          problems.push(`${name} is missing ${earlier === null ? "before" : "after"} the file`);
+          continue;
         }
-        if (box.display === "none" || box.visibility === "hidden" || box.opacity === 0) {
-          groupProblems.push(`${label} is not visible`);
+        const moved = ["left", "top", "width"].filter((key) => !near(later[key], earlier[key], 1));
+        if (!contentDependent.has(name) && !near(later.height, earlier.height, 1)) {
+          moved.push("height");
         }
-        if (
-          box.left < settings.left - 1 ||
-          box.right > settings.right + 1 ||
-          box.top < settings.top - 1 ||
-          box.bottom > settings.bottom + 1
-        ) {
-          groupProblems.push(`${label} leaves the settings box`);
+        if (moved.length > 0) {
+          problems.push(
+            `${name} moves on ${moved.join(", ")}: ${moved.map((key) => `${earlier[key]}→${later[key]}`).join(", ")}`,
+          );
         }
+        shifts.push(`${name} ${Math.round(earlier.top)}→${Math.round(later.top)}`);
       }
-      const columnWidths = settings.columnWidths.map((track) => Number.parseFloat(track));
-      const equalColumns =
-        columnWidths.length === 2 && Math.abs(columnWidths[0] - columnWidths[1]) <= 1;
-      if (settings.display !== "grid" || settings.columns !== 2 || !equalColumns) {
-        groupProblems.push(
-          `the settings area is ${settings.display} with ${settings.columns} column(s) [${settings.columnWidths.join(", ")}]`,
-        );
-      }
-      const [spanFirst, spanSecond, leftFirst, leftSecond, rightColumn] = CROPPER_SETTINGS_GROUPS;
-      if (
-        groups[spanFirst.key].width < settings.width - 1 ||
-        groups[spanSecond.key].width < settings.width - 1
-      ) {
-        groupProblems.push(
-          `${spanFirst.label} or ${spanSecond.label} does not span both settings columns`,
-        );
-      }
-      if (Math.abs(groups[leftFirst.key].left - groups[leftSecond.key].left) > 1) {
-        groupProblems.push(
-          `${leftFirst.label} and ${leftSecond.label} do not share the left column`,
-        );
-      }
-      if (groups[rightColumn.key].left <= groups[leftFirst.key].right - 1) {
-        groupProblems.push(`${rightColumn.label} is not in the right column`);
-      }
-      const groupsOk = groupProblems.length === 0;
-      const groupLine = CROPPER_SETTINGS_GROUPS.map(({ key, label }) => {
-        const box = groups[key];
-        return box.width >= settings.width - 1
-          ? `${label} ${box.width}px`
-          : `${label} ${box.left}..${box.right}`;
-      }).join(", ");
-      results.push({
-        ok: groupsOk,
-        line: `  ${groupsOk ? "PASS" : "FAIL"}  the settings area is a ${settings.display} with ${settings.columns} column(s) [${settings.columnWidths.join(", ")}] and all five groups visible inside its ${settings.width}px box — ${groupLine}${groupsOk ? "" : ` — ${groupProblems.join("; ")}`}`,
-      });
-
-      const zoomOk = zoomControls === 0 && zoomReadout === 0;
-      results.push({
-        ok: zoomOk,
-        line: `  ${zoomOk ? "PASS" : "FAIL"}  the workbench has no zoom row or readout — ${zoomControls} zoom control(s), ${zoomReadout} zoom readout(s)`,
-      });
-
-      const overflowOk = overflow <= 0;
-      results.push({
-        ok: overflowOk,
-        line: `  ${overflowOk ? "PASS" : "FAIL"}  the page has no horizontal overflow — ${overflow}px`,
-      });
-
-      return results;
+      const ok = problems.length === 0;
+      return [
+        {
+          ok,
+          line: `  ${ok ? "PASS" : "FAIL"}  loading a picture keeps the empty skeleton fixed — ${shifts.join(", ")}${ok ? "" : ` — ${problems.join("; ")}`}`,
+        },
+      ];
     },
+  },
+  {
+    name: "cover-icon-results",
+    about:
+      "the Cover generator's icon result list is the one internal scroller — a wheel still scrolls it while its scrollbar is hidden and the page stays at rest",
+    falsification: { injection: true },
+    per: "page",
+    only: (ctx) => isCoverDesktop(ctx.page, ctx.shape),
+    read: (ctx) => measureIconResults(ctx.client),
+    judge: (reading) =>
+      judgeWorkbenchStates(reading, "Cover generator icon results", (label, state) => {
+        const problems = [];
+        if (state.scrollbarWidth !== "none") {
+          problems.push(`scrollbar-width is ${state.scrollbarWidth}`);
+        }
+        if (state.overflowY !== "auto" && state.overflowY !== "scroll") {
+          problems.push(`overflow-y is ${state.overflowY}`);
+        }
+        if (state.scrollHeight <= state.clientHeight) {
+          problems.push(
+            `the list is ${state.clientHeight}px tall with ${state.scrollHeight}px of content and cannot scroll`,
+          );
+        }
+        if (!state.scrolled) problems.push("a wheel over the list did not scroll it");
+        if (state.pageScrollY !== 0) {
+          problems.push(`the page moved to scrollY ${state.pageScrollY}`);
+        }
+        return [
+          {
+            ok: problems.length === 0,
+            line: `  ${problems.length === 0 ? "PASS" : "FAIL"}  ${label}: scrollbar-width ${state.scrollbarWidth}, overflow-y ${state.overflowY}, client ${state.clientWidth}×${state.clientHeight}, scroll ${state.scrollWidth}×${state.scrollHeight}, after wheel scrollTop ${state.scrollTop}, page scrollY ${state.pageScrollY}${problems.length === 0 ? "" : ` — ${problems.join("; ")}`}`,
+          },
+        ];
+      }),
   },
   {
     name: "selection-toolbar-clearance",
@@ -2283,16 +2756,16 @@ export const FALSIFY = [
   {
     case: { height: 900, width: 390 },
     claim: "pinned-result-row",
-    note: "the result row's stickiness: a static row scrolls with the page instead of staying at the bottom, so the top and halfway readings catch it below the viewport while the page itself is long enough to scroll",
+    note: "the narrow Image cropper result row's stickiness: a static row scrolls with the page instead of staying at the bottom, so the top and halfway readings catch it below the viewport while the page itself is long enough to scroll",
     page: "image-cropper",
     property: "position",
     selector: '[data-slot="cropper-result"]',
     value: "static",
   },
   {
-    case: { height: 900, width: 1440 },
+    case: { height: 900, width: 1024 },
     claim: "pinned-result-row",
-    note: "the non-scrolling empty page's result row: its auto top margin is what places it at the viewport's bottom, so removing that margin leaves it in flow after the message line and off the viewport's bottom edge",
+    note: "the narrow non-scrolling empty page's result row: its auto top margin is what places it at the viewport's bottom, so removing that margin leaves it in flow after the message line and off the viewport's bottom edge",
     page: "image-cropper-empty",
     property: "margin-top",
     selector: '[data-slot="cropper-result"]',
@@ -2309,44 +2782,151 @@ export const FALSIFY = [
   },
   {
     case: { height: 900, width: 1280 },
-    claim: "cropper-workbench",
-    note: "the stage's 604px floor at 1280 (#395): an unlayered max-width: 500px on the stage view shrinks it below the floor while its height keeps the picture's aspect and the settings, zoom and overflow lines stay green — only the stage-width line goes red",
+    claim: "media-workbench",
+    note: "the shared rails' declared width: narrowing the left rail to 200px leaves the right rail at its own width, so the equal-fixed-rails and remaining-centre lines go red while the page and scrollbar readings stay green",
+    property: "width",
+    selector: '[data-slot="media-workbench-left"]',
+    value: "200px",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "media-workbench",
+    note: "the flexible centre: flex: 0 0 400px pins the centre instead of letting it take the space the two rails leave, so the centre-width line goes red",
+    page: "image-cropper",
+    property: "flex",
+    selector: '[data-slot="media-workbench-centre"]',
+    value: "0 0 400px",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "media-workbench",
+    note: "the left rail's vertical scrollbar: forcing its height to 200px makes its content overflow inside its own box, so the rail's scrollHeight line goes red",
+    property: "height",
+    selector: '[data-slot="media-workbench-left"]',
+    value: "200px",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "media-workbench",
+    note: "the page's vertical scrollbar: a 1200px-tall workbench makes the document taller than the 900px viewport, so the page overflow line goes red",
+    property: "min-height",
+    selector: '[data-slot="media-workbench"]',
+    value: "1200px",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "media-workbench",
+    note: "the Cover preview's fit: forcing the pane to 150% of its wrapper pushes it out of the fit box and the centre, so the fitted-media line goes red",
+    property: "width",
+    selector: '[data-slot="cover-preview-pane"]',
+    value: "150%",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "media-workbench",
+    note: "the Cover preview's aspect: the pane's inline aspect is overridden to 1 / 1, so its height no longer follows the composition's 16:9 and the fitted-media line goes red",
+    property: "aspect-ratio",
+    selector: '[data-slot="cover-preview-pane"]',
+    value: "1 / 1 !important",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "media-workbench",
+    note: "the Image cropper stage's fit: capping the stage view at 200px leaves it shorter than the fitted width its centre offers, so the fitted-media line goes red",
     page: "image-cropper",
     property: "max-width",
     selector: '[data-slot="cropper-stage-view"]',
-    value: "500px",
+    value: "200px !important",
   },
   {
     case: { height: 900, width: 1440 },
-    claim: "cropper-workbench",
-    note: "the stage's growth at 1440 (#395): restoring the old 604px cap on the stage view holds it at 604px instead of growing wider than the floor, so only the stage-width line goes red while its height still follows the picture's aspect",
+    claim: "media-workbench",
+    note: "the Image cropper stage's aspect: its inline aspect is overridden to 1 / 1, so its height no longer matches the fitted picture aspect and the fitted-media line goes red",
     page: "image-cropper",
-    property: "max-width",
+    property: "aspect-ratio",
     selector: '[data-slot="cropper-stage-view"]',
-    value: "604px",
+    value: "1 / 1 !important",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "media-workbench",
+    note: "the collapsed sidebar state: the centre is pinned only under data-sidebar=collapsed, so the expanded reading stays green and the collapsed flex/centre line goes red — a state the helper never reached would stay green under this rule",
+    property: "flex",
+    selector: '[data-sidebar="collapsed"] [data-slot="media-workbench-centre"]',
+    value: "0 0 400px",
   },
   {
     case: { height: 900, width: 1440 },
-    claim: "cropper-workbench",
-    note: "the stage's missing height cap (#395): max-height: 400px on the stage view cuts its drawn height below the picture's aspect at 1440 while its width, the settings grid, zoom absence and overflow stay green — only the height line goes red",
+    claim: "media-workbench",
+    note: "the Image cropper's collapsed sidebar state: a collapsed-only wider right rail breaks the fixed-rail line in that state while the expanded reading stays green",
     page: "image-cropper",
-    property: "max-height",
-    selector: '[data-slot="cropper-stage-view"]',
-    value: "400px",
+    property: "width",
+    selector: '[data-sidebar="collapsed"] [data-slot="media-workbench-right"]',
+    value: "200px",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "cover-workbench",
+    note: "all three Cover groups visible: display: none on 导出 hides that panel and every control inside it, so the panel/routine-visibility line goes red",
+    property: "display",
+    selector: '[data-slot="cover-panel-export"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "cover-workbench",
+    note: "the right toolbar allocation: a negative left margin moves 样式 out of the right rail and outside its box, so the allocation/containment line goes red",
+    property: "margin-left",
+    selector: '[data-slot="cover-panel-style"]',
+    value: "-400px",
   },
   {
     case: { height: 900, width: 1440 },
+    claim: "cover-workbench",
+    note: "a routine Cover control: display: none on the 字体大小 slider leaves one declared routine control with no visible box, so the routine-visibility line goes red",
+    property: "display",
+    selector: "#cover-font-size",
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "cover-workbench",
+    note: "a missing declared routine control: display: none on 左侧文字 leaves the complete inventory with a control that is present but has no visible box inside the left rail, so the inventory line goes red",
+    property: "display",
+    selector: "#cover-left-text",
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1280 },
     claim: "cropper-workbench",
-    note: "the settings area's equal two-column grid (#395): grid-template-columns: 1fr leaves the span-2 wrappers creating an implicit second track, so the columns become 86px and 218px instead of the equal 152px tracks, and the two-column settings line goes red while the stage, height, zoom and overflow lines stay green",
+    note: "the Image cropper left allocation: a negative left margin moves 常用比例 out of the left toolbar and outside its box, so the group allocation line goes red",
     page: "image-cropper",
-    property: "grid-template-columns",
-    selector: '[data-slot="cropper-settings"]',
-    value: "1fr",
+    property: "margin-left",
+    selector: '[data-slot="cropper-ratios"]',
+    value: "-400px",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "cropper-workbench",
+    note: "the centre crop readout: display: none removes the 裁切框 width × height sentence from the centre, so the readout line goes red",
+    page: "image-cropper",
+    property: "display",
+    selector: '[data-slot="cropper-crop-readout"]',
+    value: "none",
   },
   {
     case: { height: 900, width: 1440 },
     claim: "cropper-workbench",
-    note: "all five settings groups visible (#395): display: none on 圆形头像 leaves that group with no box inside the settings area, so the five-groups line goes red while the two-column grid, stage, height, zoom and overflow lines stay green",
+    note: "the right-toolbar result feedback: a negative left margin moves the result block out of the right rail and outside the viewport, so the result line goes red",
+    page: "image-cropper",
+    property: "margin-left",
+    selector: '[data-slot="cropper-result"]',
+    value: "-400px",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "cropper-workbench",
+    note: "the right-toolbar 圆形头像 group: display: none removes that group's box from the right rail, so the five-group line goes red",
     page: "image-cropper",
     property: "display",
     selector: '[data-slot="cropper-circle"]',
@@ -2355,11 +2935,88 @@ export const FALSIFY = [
   {
     case: { height: 900, width: 1280 },
     claim: "cropper-workbench",
-    note: "the page's horizontal overflow at 1280 (#395): forcing the workbench to 1200px wider than its content box makes the document scroll sideways while the stage, height, settings and zoom lines stay green — only the overflow line goes red",
+    note: "the collapsed sidebar state: the result is hidden only under data-sidebar=collapsed, so the expanded reading stays green and the collapsed result line goes red",
     page: "image-cropper",
-    property: "width",
-    selector: '[data-slot="cropper-workbench"]',
-    value: "1200px",
+    property: "display",
+    selector: '[data-sidebar="collapsed"] [data-slot="cropper-result"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "cropper-empty-workbench",
+    note: "the empty state's disabled side controls: display: none on the left toolbar's controls leaves the left rail with controls that have no visible box, so the skeleton/visibility line goes red",
+    page: "image-cropper-empty",
+    property: "display",
+    selector: '[data-slot="media-workbench-left"] .touch-target',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "cropper-empty-workbench",
+    note: "the centre upload state: display: none on the 选择图片 button removes the empty state's only enabled action, so the pick line goes red",
+    page: "image-cropper-empty",
+    property: "display",
+    selector: '[data-slot="cropper-empty"] button',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "cropper-empty-workbench",
+    note: "the empty-state skeleton: display: none on the right toolbar removes the right side of the three-column skeleton, so the right-rail line goes red",
+    page: "image-cropper-empty",
+    property: "display",
+    selector: '[data-slot="media-workbench-right"]',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "cropper-load-stable",
+    note: "the empty skeleton's reserved file-row slot: removing its min-height collapses the empty slot while the loaded file row keeps its content height, so the message and controls move down when the picture arrives and the stable-geometry line goes red",
+    page: "image-cropper-empty",
+    property: "min-height",
+    selector: '[data-slot="cropper-file-row"]',
+    value: "0",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "cover-icon-results",
+    note: "the icon list's hidden scrollbar: an unlayered scrollbar-width: auto makes the computed value auto instead of none, so the scrollbar line goes red",
+    property: "scrollbar-width",
+    selector: '[data-slot="cover-icon-results"]',
+    value: "auto",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "cover-icon-results",
+    note: "the icon list stays scrollable: overflow-y: hidden stops the wheel from moving the list, so the wheel/scroll line goes red while its computed scrollbar-width is still none",
+    property: "overflow-y",
+    selector: '[data-slot="cover-icon-results"]',
+    value: "hidden",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "cover-icon-results",
+    note: "the collapsed sidebar state: the scrollbar is restored only under data-sidebar=collapsed, so the expanded reading stays green and the collapsed scrollbar line goes red",
+    property: "scrollbar-width",
+    selector: '[data-sidebar="collapsed"] [data-slot="cover-icon-results"]',
+    value: "auto",
+  },
+  {
+    case: { height: 900, width: 1280 },
+    claim: "hit-areas",
+    note: "the Cover icon rows in the collapsed sidebar state: hiding them only under data-sidebar=collapsed leaves the expanded scan green and turns the collapsed hit-area lines red, proving the media pages now scan their workbench controls in both sidebar states",
+    property: "display",
+    selector: '[data-sidebar="collapsed"] [data-slot="cover-icon-results"] .touch-target',
+    value: "none",
+  },
+  {
+    case: { height: 900, width: 1440 },
+    claim: "hit-areas",
+    note: "the Image cropper's workbench controls in the collapsed sidebar state: hiding 圆形头像 only under data-sidebar=collapsed leaves the expanded scan green and turns the collapsed hit-area line red",
+    page: "image-cropper",
+    property: "display",
+    selector: '[data-sidebar="collapsed"] #cropper-circle-avatar',
+    value: "none",
   },
   {
     case: { height: 900, width: 390 },

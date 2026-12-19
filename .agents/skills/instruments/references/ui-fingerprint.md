@@ -73,21 +73,28 @@ The entries, and what each declaration is for:
   deliberately absent: it exists only during a run, and the run is over by the
   time a capture reads.
 - **image-cropper** — the fifth Tool's page. `fileInput` hands the shared
-  fixture to its hidden input, and `anchors` are the loaded workbench's: the
-  file row, message, workbench, stage column, stage view, picture, frame mask,
-  frame, outline and grid, the crop readout, the settings area and its ratio /
-  orientation / thirds / circle / export sections, the export controls and the
-  result row, plus `tool-page` and the shell. The old zoom readout anchor was
-  removed in #395 with the zoom row, and the remaining workbench anchors cover
-  the wide two-column settings layout and its five groups. `emptyAnchors` is
+  fixture to its hidden input. Below 1280px `anchors` are the pre-#399 loaded
+  single-column set: file row, message, `cropper-workbench`, stage column,
+  stage, stage view, picture, frame mask, frame, outline, grid, crop readout,
+  `cropper-settings`, the ratio / orientation / thirds / circle / export
+  sections, export controls and the result row, plus `tool-page` and the shell.
+  At 1280px `desktopAnchors` replaces that list with the shared
+  `media-workbench` and its left / centre / right regions, `cropper-stage-fit`
+  and the loaded workbench regions, without `cropper-settings`. The old zoom
+  readout anchor was removed in #395 with the zoom row. `emptyAnchors` is
   `cropper-empty`, the one region the page carries only before the file is set.
-- **cover** — the editor and canvas columns, the preview pane, the tabs and the
-  row (`cover-tabs`, `cover-tab-row`, `cover-tab`), and only the default panel
-  (`cover-panel-content`). The three panels are mutually exclusive, and since
-  #117 the unpicked ones are **unmounted**, not hidden: declaring all three
-  would fail on two anchors that cannot be present. An anchor that matches
-  nothing guards nothing; the missing panels are covered by `touch-targets`
-  (`section-presence`).
+- **cover** — two width-selected anchor sets. Below 1280 `anchors` are the
+  editor and canvas columns, the preview pane, the tabs and the row
+  (`cover-tabs`, `cover-tab-row`, `cover-tab`), and only the default panel
+  (`cover-panel-content`): the three panels are mutually exclusive, and since
+  #117 the unpicked ones are **unmounted**, not hidden. At 1280 `desktopAnchors`
+  replaces that list with the shared `media-workbench` and its left / centre /
+  right regions, `cover-workbench`, `cover-canvas-column`, `cover-canvas-fit`,
+  `cover-preview-pane`, all three panels (`cover-panel-content`,
+  `cover-panel-style`, `cover-panel-export`) and `cover-icon-results` — the
+  desktop workbench has no tab row and mounts every panel together. An anchor
+  that matches nothing guards nothing; the missing narrow panels are covered by
+  `touch-targets` (`section-presence`).
 - **rich-text-editor** — the shell, `tool-page`, the toolbar, the canvas and the
   save status. The canvas is one region, not the whole page, so a later move is
   proved to be a move; the blocks inside it are ProseMirror's children and
@@ -108,14 +115,16 @@ The entries, and what each declaration is for:
 outline's walk, the presence check and the computed-style read. A name cannot
 mean two things.
 
-### `anchorsForView(anchors, width)`
+### `anchorsForView(page, width)` and `DESKTOP_WORKBENCH_WIDTH`
 
-The page's anchor names for one captured width. From `SIDEBAR_DESKTOP_MIN_WIDTH`
-(768) up it is the full declaration; below that it drops the three
-`SIDEBAR_ANCHORS` (#367), because the resting narrow view carries no desktop
-sidebar and no open Sheet. A declaration is still required to match wherever it
-is made: the page-level reading is taken at 1280, so it covers all seven, and
-every view state's `styles` read uses that width's list.
+`DESKTOP_WORKBENCH_WIDTH` is 1280: from there a page with `desktopAnchors`
+(today `cover` and `image-cropper`) uses that list instead of `page.anchors`.
+The selected list is then filtered below `SIDEBAR_DESKTOP_MIN_WIDTH` (768) to
+drop the three `SIDEBAR_ANCHORS` (#367), because the resting narrow view carries
+no desktop sidebar and no open Sheet. A declaration is required to match
+wherever it is made: the page-level reading is taken at 1280, so it reads the
+desktop list and covers all seven shell anchors; every view state's `styles`
+read uses that width's list.
 
 ### `VIEWPORTS`, `SCHEMES`, `CAPTURE_POOL`, `PAGE_VIEW`, `viewKey`
 

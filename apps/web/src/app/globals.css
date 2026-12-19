@@ -273,6 +273,36 @@ input[type="range"].touch-target::after {
 }
 
 /*
+ * At the desktop workbench the icon result list is the one deliberate internal
+ * scroller, so its gutter is hidden and the page and rails keep no scrollbar
+ * (`apps/web/src/tools/cover-generator/rules.md`).
+ */
+@media (min-width: 1280px) {
+  [data-slot="cover-icon-results"] {
+    scrollbar-width: none;
+  }
+
+  [data-slot="cover-icon-results"]::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
+ * The media workbench's fitted object takes the smaller of the centre box's
+ * width and its height times the media aspect at the desktop target
+ * (`apps/web/docs/design/layout.md`).
+ */
+@media (min-width: 1280px) and (min-height: 900px) {
+  .media-fit {
+    container-type: size;
+  }
+
+  .media-fit > .media-fitted {
+    width: min(100cqw, calc(100cqh * var(--media-aspect, 1)));
+  }
+}
+
+/*
  * A native range's thumb on a touch screen: the platform draws it at about 16px, under
  * the 44px this site owes a finger, so it is grown here — and a native range takes its
  * name from the `<label for>` beside it, where the incoming layer's `Slider` renders its

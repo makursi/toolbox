@@ -6,9 +6,11 @@ import { Switch } from "@/components/ui/switch";
 import { thirdsLabel } from "../core/hints";
 
 export function ThirdsGrid({
+  disabled = false,
   thirds,
   onThirdsChange,
 }: {
+  disabled?: boolean;
   thirds: boolean;
   onThirdsChange: (thirds: boolean) => void;
 }) {
@@ -18,6 +20,7 @@ export function ThirdsGrid({
       <Switch
         checked={thirds}
         className="touch-target"
+        disabled={disabled}
         id="cropper-thirds-grid"
         onCheckedChange={onThirdsChange}
       />

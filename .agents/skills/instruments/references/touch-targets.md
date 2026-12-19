@@ -67,11 +67,13 @@ prose and routes are in `touch-target-claims.md`.
   the `max-w-[960px]` class.
 - **`TOOL_WIDE_FROM`** — 1280, Tailwind's `xl` (#395). From this width every
   Tool page drops the 960px cap and fills the main area to the right of the
-  sidebar; below it the shared shell keeps min(960, main width). The 404 never
-  uses this number and keeps its 960px column at every width.
-- **`CROPPER_STAGE_MIN_WIDTH`** — 604, the Image cropper stage's old 604px cap
-  and the floor the wide workbench must keep at 1280px (#395). At 1440px the
-  stage must be strictly wider than this number.
+  sidebar, and both media Tools enter the desktop workbench (#401); below it the
+  shared shell keeps min(960, main width). The 404 never uses this number and
+  keeps its 960px column at every width.
+- **`COVER_RAIL_WIDTH`** — 288, the Cover generator's fixed desktop rail width
+  (#401); **`CROPPER_RAIL_WIDTH`** — 272, the Image cropper's. Both rails of a
+  Tool must equal its declared number; the numbers are written here and in the
+  page descriptor rather than read back from the class that draws them.
 - **`CATEGORY_CARD_MIN`** — 480, the readable minimum width of a Tool Card's
   220px-cover-and-text row; **`CATEGORY_CARD_MAX`** — 560, its maximum;
   **`CATEGORY_CARD_GAP`** — 16, the grid's `gap-4`. Together they give the
@@ -145,14 +147,22 @@ file has loaded, and a Claim that needs the page list to scroll also names
 `pinned` marks the Image to PDF result row; `selection`, `image`, `table`,
 `slash`, `upload`, `files` and `convertMenu` declare the states a Claim has to
 be read in; `cropperGeometry` marks the Image cropper page the
-`cropper-geometry` Claim reads, and `cropperWorkbench` marks the loaded Image
-cropper page the `cropper-workbench` Claim reads at 1280 and 1440. `sections`
-says the page is an editor that shows one panel at a time, so each section names
-its own controls and is visited (#91). A section declares `carriers` (selectors
-whose matches must carry the hit-area class) and `presence` (`.show` — the panel
-that must be showing — and `.hidden` — the ones that must not). The page-level
-names still have to be there for every section: the shell and the tab row
-itself.
+`cropper-geometry` Claim reads, and `mediaWorkbench: { kind, railWidth }` marks
+the Cover generator, loaded Image cropper and empty Image cropper entries the
+desktop workbench claims read at 1280×900 and 1440×900 (cover 288px rails,
+cropper 272px). Both Image cropper entries also set `resultRow: true` for the
+below-1280px `pinned-result-row` Claim. `isCoverDesktop(page, shape)` is the one
+desktop-Cover predicate (also exported and used by `named-controls`,
+`section-isolation` and `section-presence`), and `isCoverDesktopGroup` shares
+the 内容 / 样式 / 导出 exemption with `openSection`. At 1280 and up on Cover the
+three panels are all mounted and there are no tabs, so `openSection` skips
+`selectTab`; `section-isolation`, `section-presence` and the old narrow
+column/preview/tab-row claims are narrower-than-1280 only. `sections` says the
+page is an editor that shows one panel at a time, so each section names its own
+controls and is visited (#91). A section declares `carriers` (selectors whose
+matches must carry the hit-area class) and `presence` (`.show` — the panel that
+must be showing — and `.hidden` — the ones that must not). The page-level names
+still have to be there for every section: the shell and the tab row itself.
 
 `carriers` is for a control no name identifies. The class is the only thing that
 makes a control visible to the instrument, so losing it is a failure rather than
@@ -221,9 +231,11 @@ the class.
 
 `fileInput` is the hidden `input[type=file]` that 选择图片 and 换一张 open; the
 sweep hands it the shared fixture once, so the controls it measures are the
-loaded workbench's. `afterFile` is `switchCropperToJpegFormat`, which presses
-the page's own 导出格式 JPEG radio and waits for `aria-checked="true"` and the
-quality range, so the loaded entry measures the state where 质量 exists.
+loaded workbench's. `afterFile` is `switchCropperToJpegFormat`, which first
+waits for the picture and an enabled JPEG radio — the empty skeleton already
+presents the disabled side controls — presses the page's own 导出格式 JPEG radio
+and waits for `aria-checked="true"` and an enabled quality range, so the loaded
+entry measures the state where 质量 exists.
 
 `controls` names every loaded-state control whose accessible name is its own
 text or its `aria-label`: 换一张 and 移除, the eight handle buttons, the eight
@@ -240,24 +252,25 @@ so they are declared as `carriers` instead: `#cropper-export-width`,
 like every other control's.
 
 The second entry, `image-cropper-empty`, has no `fileInput` and names the empty
-state's 选择图片 control with the shell's controls. Its page is short and does
-not scroll.
+state's 选择图片 control with the shell's controls.
 
-Both entries set `resultRow: true` to mark the always-rendered
-`[data-slot="cropper-result"]`, so the page-level `pinned-result-row` Claim
-reads it at every width, and both point `cropperGeometry` only on the loaded
-entry (`image-cropper`) for `cropper-geometry`. The loaded entry also sets
-`cropperWorkbench: true` so `cropper-workbench` reads the wide workbench only at
-1280×900 and 1440×900: the stage's 604px floor at 1280 and growth past it at
-1440, its missing height cap, the equal two-column settings grid with all five
-groups visible, the absence of zoom controls and readout, and no horizontal
-overflow. `outgoing: ["body"]` holds the whole document to the no-outgoing-layer
+Both entries declare `mediaWorkbench: { kind, railWidth: 272 }` and
+`resultRow: true`: at 1280×900 and 1440×900 `media-workbench` reads the shared
+three columns, the equal fixed rails, the flexible centre, both rail scroll
+boxes and page scroll, and the fitted stage in both sidebar states. The loaded
+entry also sets `cropperGeometry: true` for `cropper-geometry`; its
+`cropper-workbench` Claim reads the left / right allocation, the centre stage
+and 裁切框 readout, and the right-toolbar result feedback in both states. The
+empty entry's `cropper-empty-workbench` Claim reads the kept skeleton, the
+centre upload state with its enabled 选择图片 button, and every side control
+visible but disabled. The empty entry's `cropper-load-stable` Claim reads the
+empty skeleton boxes, loads the shared fixture through the page's own input,
+reads them again and presses 移除 to restore the empty state. Below 1280px the
+Image cropper renders the pre-#399 single-column DOM and keeps the full-width
+sticky result row, so `resultRow` and the restored `pinned-result-row` Claim
+read it at those widths only; at 1280px and above the result lives in the right
+toolbar. `outgoing: ["body"]` holds the whole document to the no-outgoing-layer
 reading, as every other Tool page does.
-
-The loaded page is taller than the viewport and gives `pinned-result-row` the
-scrolling case; the empty page gives it the non-scrolling case, where the row's
-`mt-auto` keeps its bottom on the viewport bottom. A page whose row leaves the
-viewport or misses the bottom in either case is red.
 
 ### cover
 
@@ -282,6 +295,19 @@ viewport or misses the bottom in either case is red.
   ratio buttons, the four scale buttons and 下载 16:9. Every control carries the
   hit-area class; the registry's own sizes are 24–40px, all under the floor. The
   two that cannot be named are carriers for the same `<label for>` reason.
+
+At 1280×900 and 1440×900 the Cover entry declares
+`mediaWorkbench: { kind: "cover", railWidth: 288 }`. `media-workbench` reads the
+shared columns and fitted preview in both sidebar states, `cover-workbench`
+reads the three all-visible panels, headings, tabs absence, every routine
+control in its toolbar and the complete `COVER_ROUTINE_CONTROLS` inventory (each
+declared control once, visible, inside its declared rail), and
+`cover-icon-results` wheel-scrolls the icon result list to prove it remains
+scrollable with its scrollbar hidden. At these widths the three panels are all
+mounted and the tab row is gone, so `openSection` skips `selectTab` and
+`named-controls` leaves the 内容 / 样式 / 导出 names to `cover-workbench`;
+`section-isolation`, `section-presence`, `column-order`, the two preview claims
+and `tab-row-pinned` remain narrower-than-1280 readings.
 
 ### rich-text-editor
 
@@ -573,20 +599,6 @@ not sticking, rather than derived from a sticky formula — a Claim that
 re-implemented stickiness could agree with a broken row. `last` is the last page
 row, the one the result row must not sit over.
 
-### `PINNED_RESULT_ROW`
-
-The Image cropper result row at the same three scroll positions (#383). The row
-is `[data-slot="cropper-result"]`, always rendered, and sticky to the viewport's
-bottom; the reading scrolls to the top, to half of the scroll reach and to the
-end, recording the row's top and bottom, the scroll position and the viewport at
-each. `reach` is the document's travel and `scrollable` says whether it exceeds
-40px. A scrolling page requires the row inside the viewport at all three
-positions and its bottom on the viewport's bottom (±2px) at the top and halfway
-readings; the end reading only has to be inside the viewport. A non-scrolling
-page requires all three readings—all at zero travel—to put the row's bottom on
-the viewport's bottom (±2px) and keep it inside. There is no "last row" half
-here: the row is the page's last element.
-
 ### `CROPPER_GEOMETRY`
 
 The loaded Image cropper's drawn geometry, read after `measureCropperGeometry`
@@ -603,30 +615,66 @@ vertical and two horizontal pairs at the thirds (±2px) spanning the frame
 (±2px). The reading fails with `missing` when the frame, outline, mask or grid
 is not on the page, or when the switch never reaches `aria-checked="true"`.
 
-### `CROPPER_WORKBENCH`
+### `MEDIA_WORKBENCH`
 
-The loaded Image cropper's wide workbench at 1280×900 and 1440×900 (#395), read
-directly by `cropper-workbench` through `ctx.read`. One synchronous expression
-interpolates `CROPPER_SETTINGS_GROUPS` — the one exported roster of the five
-groups' key, selector and Chinese label — and returns the stage view box with
-its computed `max-height`, the picture's natural size, the settings area's box
-and computed `display` / `grid-template-columns` tracks, the boxes and computed
-visibility of the five groups
-— 常用比例, 旋转与翻转, 三分线, 圆形头像 and 导出 — the page's horizontal
-overflow, and the counts of 缩小 / 放大 controls and
-`[data-slot="cropper-zoom-readout"]` readouts. The Claim requires: the stage is
-at least `CROPPER_STAGE_MIN_WIDTH` (604px) at 1280 and strictly wider than it at
-1440; its computed max-height is `none` and its height matches the picture's
-natural aspect within 2px; the settings area is a two-column grid with equal
-tracks within 1px, all five groups have non-zero boxes, are not hidden by
-display/visibility/opacity and sit inside the settings box, the first two groups
-span both columns, 三分线 and 圆形头像 share the left column and 导出 is in the
-right column; there are zero zoom controls and zero zoom readouts; and
-horizontal overflow is at most zero. The falsification entries at 1280 and 1440
-shrink the stage below the floor or cap it at 604px, cap its height at 400px,
-collapse the settings tracks to 1fr, hide 圆形头像 with `display: none`, and
-force the workbench 1200px wide. The Claim's judge loop and printed line read
-that same exported roster, so the expression and the claim cannot drift apart.
+The shared media workbench reading (#401), built by `MEDIA_WORKBENCH(kind)` for
+`cover`, `cropper` and `cropper-empty`. It scrolls the page to the top and
+returns the workbench, left / centre / right boxes with their client and scroll
+sizes, computed display / flow / gap / padding / visibility, the three
+accessible region names, the page root's client and scroll sizes and overflow,
+the fitted media and fit boxes with the `--cover-aspect` or `--media-aspect`
+value, every slot the workbench claims render, the five cropper groups from the
+exported `CROPPER_SETTINGS_GROUPS` roster, crop readout text, empty pick button,
+tabs, and every `.touch-target` except the ~50 `.cover-icon-option` rows (each
+with its rail, visibility, disabled state and box). `measureMediaWorkbench`
+calls it once with the sidebar expanded and once after reaching `collapsed` and
+settling, then restores `expanded`. The page descriptor's `railWidth` (Cover
+288, Image cropper 272) is the declared fixed width — never read back from the
+page.
+
+### `CROPPER_SKELETON`
+
+The empty-to-loaded geometry reading behind `measureCropperSkeletonLoad`: it
+scrolls to the top and returns boxes (left, top, width, height, right, bottom)
+for the workbench left / centre / right rails, `cropper-file-row`,
+`cropper-message`, the five cropper groups, `cropper-result`, plus the
+`cropper-empty` box and the `cropper-stage` box (one of the last two exists in
+each state) and the viewport. `measureCropperSkeletonLoad` reads it empty, hands
+`[FIXTURE]` to the page's `input[type=file]`, polls for the loaded stage and a
+non-empty file row, settles, reads it again, presses 移除, polls for the empty
+state again and returns `{ before, after }` or `{ missing }`.
+
+### `PINNED_RESULT_ROW`
+
+The below-1280px Image cropper result-row reading, restored for the old
+full-width sticky row: it scrolls to the top, halfway and the end, and at each
+position returns the `[data-slot="cropper-result"]` box, `window.scrollY` and
+the viewport height, plus whether the page has more than 40px of travel. The
+Claim only runs where `resultRow` is declared and the width is below 1280px.
+
+### `ICON_RESULTS`
+
+`ICON_RESULTS` is the smaller page-side reading behind `measureIconResults`: the
+`[data-slot="cover-icon-results"]` list's client and scroll sizes, computed
+`scrollbar-width` / `overflow-y`, `scrollTop`, client rect and the page's
+`scrollY` at read time. The helper fires a real CDP `mouseWheel` at the list's
+centre after resetting its `scrollTop` to zero, polls for `scrollTop > 0`, and
+restores both the list and the page before returning the reading in both sidebar
+states.
+
+The Claims' predicates and thresholds are the `#401` and review-fix bullets in
+`apps/web/docs/design/instruments.md`: three ordered columns, equal fixed rails
+of the declared width, a flexible centre that takes the workbench remainder and
+grows 208px when the navigation collapses, no page or rail scroll in either
+direction, media fitted inside the centre's content box with its aspect
+preserved, Cover's all-visible panels and routine controls with no tabs, Image
+cropper's left / right allocation and centre readout / right result feedback,
+the empty skeleton's visible disabled side controls, and the icon list's hidden
+scrollbar with wheel scrolling. The #398 review fix adds the complete
+`COVER_ROUTINE_CONTROLS` inventory to the Cover claim, the restored below-1280px
+`pinned-result-row` claim, and `cropper-load-stable`'s empty-to-loaded skeleton
+comparison (positions and widths within ±1px, heights for the fixed skeleton
+slots, not the content-dependent export / result heights).
 
 ### `SELECTION_CLEARANCE`
 
@@ -1042,17 +1090,23 @@ The 768×900, 1024×900, 1280×900 and 1440×900 `hit-areas` readings measure th
 desktop shell in both sidebar states. `reachSidebarState` checks
 `<html data-sidebar>`, presses `[data-slot="site-sidebar-trigger"]` once when it
 is not the wanted state, and waits for the attribute to name that state.
-`measureCollapsedRail` reaches `collapsed`, settles, reads `MEASURE` again, puts
-the sidebar back to `expanded`, and settles once more. The reading returns only
-the controls `read` marked `shell` — those inside the site header or the site
-navigation, the header trigger, the header wordmark, the header switch, the six
-icon-only links and the shell note — because those are the desktop shell's
-controls whose 44px must survive the rail; the page's other controls were
-already read in the expanded state. A toggle that cannot be pressed, a state
-that never arrives, or a restore that fails is a `missing` answer. The FALSIFY
-entry scoped to `[data-sidebar="collapsed"]` `[data-slot="site-nav-link"]`
-proves the collapsed lines can go red, and the two 768×900 entries that hide the
-trigger and the note prove those two hit-area lines can go red.
+`measureCollapsedRail(client, allControls = false)` reaches `collapsed`,
+settles, reads `MEASURE` again, puts the sidebar back to `expanded`, and settles
+once more. By default the reading returns only the controls `read` marked
+`shell` — those inside the site header or the site navigation, the header
+trigger, the header wordmark, the header switch, the six icon-only links and the
+shell note — because those are the desktop shell's controls whose 44px must
+survive the rail; the page's other controls were already read in the expanded
+state. On the Cover generator and both Image cropper entries #401 passes
+`allControls = true`, so every `.touch-target` in the workbench is measured
+again under the collapsed sidebar (the media workbench claims read geometry in
+that state too). A toggle that cannot be pressed, a state that never arrives, or
+a restore that fails is a `missing` answer. The FALSIFY entry scoped to
+`[data-sidebar="collapsed"]` `[data-slot="site-nav-link"]` proves the collapsed
+lines can go red; the two 768×900 entries that hide the trigger and the note
+prove those two hit-area lines can go red; the two #401 entries that hide the
+Cover icon rows and 圆形头像 only under `data-sidebar="collapsed"` prove the
+media workbench controls are read in both states.
 
 ### `measureDesktopShell(client)`
 
@@ -1070,6 +1124,35 @@ expanded reading green and change only the collapsed one, and the other header,
 shell, Category and Tool/404 injections hit both states because they are not
 scoped to the sidebar attribute. The full list is the `FALSIFY` export; the
 module's `desktop-shell` bullet summarises the 34 entries.
+
+### `measureMediaWorkbench(client, descriptor)` and `measureIconResults(client)`
+
+`measureMediaWorkbench` and `measureIconResults` share
+`measureInBothSidebarStates(client, read)`: it ensures the sidebar is expanded,
+settles, reads, reaches `collapsed`, settles, reads, restores `expanded`,
+settles, and returns `{ expanded, collapsed }` or `{ missing }` naming the
+sidebar trigger (or the first state's missing answer). `measureMediaWorkbench`
+reads `MEDIA_WORKBENCH(descriptor.kind)` against the page's `mediaWorkbench`
+descriptor. Each state carries its `sidebar` attribute so the Claim can refuse a
+state that never arrived. The claims module caches the result in `ctx.cache`
+under `workbench` so the shared geometry, Cover, Image cropper and empty-state
+Claims share one toggle per context; any claim that resets the context causes
+one fresh read.
+
+`measureIconResults` reaches the Cover generator's
+`[data-slot="cover-icon-results"]` in both sidebar states, using
+`readIconResultsState` for each. That helper scrolls to the top, resets the
+list's `scrollTop` to zero, dispatches a real `Input.dispatchMouseEvent`
+`mouseWheel` at the list centre, polls via `pollUntil` for `scrollTop > 0`,
+evaluates `ICON_RESULTS`, then resets the list and page scroll. A list that
+seems present but never moves is returned with `scrolled: false` so the Claim
+goes red rather than treating the wheel as proof.
+
+`measureCropperSkeletonLoad` reads `CROPPER_SKELETON` empty, loads the shared
+fixture through the page's own hidden file input, reads the same slots after the
+stage and a non-empty file row arrive, then presses the page's own 移除 and
+waits for `cropper-empty` to return, returning `{ before, after }` or
+`{ missing }`.
 
 ### `measureMobileSheet(client)`
 
@@ -1202,13 +1285,15 @@ arrive: a declaration that cannot reach its own state is a failure, not silence.
 ### `switchCropperToJpegFormat(client)` and `measureCropperGeometry(client)`
 
 `switchCropperToJpegFormat` reaches the loaded Image cropper's JPEG state
-through the page's own 导出格式 radio: it waits for the JPEG radio, presses it
-through `clickByText`, then waits for `aria-checked="true"` and
-`#cropper-quality` to exist. `measureCropperGeometry` reads the
-`#cropper-circle-avatar` switch's state, presses it when it is off and waits for
-`aria-checked="true"`, evaluates `CROPPER_GEOMETRY`, then presses it again and
-waits for `aria-checked="false"` when it turned it on. Both throw or return a
-named `missing` state rather than reading an unreached page.
+through the page's own 导出格式 radio: it waits for the picture and a JPEG radio
+that is neither `disabled`, `aria-disabled="true"` nor carrying `data-disabled`
+— the always-present empty skeleton renders the side controls disabled — presses
+it through `clickByText`, then waits for `aria-checked="true"` and an enabled
+`#cropper-quality`. `measureCropperGeometry` reads the `#cropper-circle-avatar`
+switch's state, presses it when it is off and waits for `aria-checked="true"`,
+evaluates `CROPPER_GEOMETRY`, then presses it again and waits for
+`aria-checked="false"` when it turned it on. Both throw or return a named
+`missing` state rather than reading an unreached page.
 
 ### `waitForFocus`, `pressPoint`, `pressEnter`, `centreOf`
 

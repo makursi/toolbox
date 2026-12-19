@@ -19,6 +19,8 @@ const SIDEBAR_ANCHORS = new Set(["site-nav", "site-nav-link", "shell-note"]);
 
 const SIDEBAR_DESKTOP_MIN_WIDTH = 768;
 
+const DESKTOP_WORKBENCH_WIDTH = 1280;
+
 const PAGES = [
   {
     anchors: [...SHELL_ANCHORS, "category-page", "category-empty"],
@@ -128,6 +130,34 @@ const PAGES = [
       "cropper-export-controls",
       "cropper-result",
     ],
+    desktopAnchors: [
+      ...SHELL_ANCHORS,
+      "tool-page",
+      "media-workbench",
+      "media-workbench-left",
+      "media-workbench-centre",
+      "media-workbench-right",
+      "cropper-file-row",
+      "cropper-message",
+      "cropper-workbench",
+      "cropper-stage-column",
+      "cropper-stage",
+      "cropper-stage-fit",
+      "cropper-stage-view",
+      "cropper-picture",
+      "cropper-frame-mask",
+      "cropper-frame",
+      "cropper-frame-outline",
+      "cropper-grid",
+      "cropper-crop-readout",
+      "cropper-ratios",
+      "cropper-orientation",
+      "cropper-thirds",
+      "cropper-circle",
+      "cropper-export",
+      "cropper-export-controls",
+      "cropper-result",
+    ],
     emptyAnchors: ["cropper-empty"],
     fileInput: "input[type=file]",
     name: "image-cropper",
@@ -143,8 +173,23 @@ const PAGES = [
       "cover-tabs",
       "cover-tab-row",
       "cover-tab",
-
       "cover-panel-content",
+    ],
+    desktopAnchors: [
+      ...SHELL_ANCHORS,
+      "tool-page",
+      "media-workbench",
+      "media-workbench-left",
+      "media-workbench-centre",
+      "media-workbench-right",
+      "cover-workbench",
+      "cover-canvas-column",
+      "cover-canvas-fit",
+      "cover-preview-pane",
+      "cover-panel-content",
+      "cover-panel-style",
+      "cover-panel-export",
+      "cover-icon-results",
     ],
     name: "cover",
     path: "/tools/cover-generator",
@@ -169,10 +214,15 @@ const PAGES = [
 
 const anchorSelector = (name) => `[data-slot="${name}"]`;
 
-const anchorsForView = (anchors, width) =>
-  width >= SIDEBAR_DESKTOP_MIN_WIDTH
+const anchorsForView = (page, width) => {
+  const anchors =
+    width >= DESKTOP_WORKBENCH_WIDTH && page.desktopAnchors !== undefined
+      ? page.desktopAnchors
+      : page.anchors;
+  return width >= SIDEBAR_DESKTOP_MIN_WIDTH
     ? anchors
     : anchors.filter((name) => !SIDEBAR_ANCHORS.has(name));
+};
 
 const VIEWPORTS = [360, 390, 768, 1024, 1280];
 const SCHEMES = ["light", "dark"];
@@ -353,7 +403,7 @@ async function capture(baseUrl, outFile) {
 
   const captureView = async (page, width, scheme) => {
     const { name, path } = page;
-    const selectors = anchorsForView(page.anchors, width).map(anchorSelector);
+    const selectors = anchorsForView(page, width).map(anchorSelector);
     const url = `${baseUrl}${path}`;
     const release = await turn();
     let handedOver = false;

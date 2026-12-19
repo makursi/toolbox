@@ -1,6 +1,13 @@
 import type { Readable } from "node:stream";
 
-import { expect, test, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type CDPSession,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 import { readPngHeader } from "./png-header";
 import { open } from "./tool-page";
@@ -505,12 +512,11 @@ test.describe("the cover generator", () => {
     await expect(page.getByRole("button", { name: "image", exact: true })).toHaveCount(0);
   });
 
-  /*
-   * #91: the three sections are a tab row, and only the picked one is on the page.
-   * This is the claim the gate owns; how the row is drawn, and how big its targets
-   * are, is the instrument's (`docs/adr/0012-playwright-for-the-browser-gate.md`).
-   */
-  test("shows one section at a time, and only that one", async ({ page }) => {
+  /* Below 1280px the three sections are a tab row and only the picked one is mounted (`apps/web/src/tools/cover-generator/rules.md`). */
+  test("below 1280px the three sections stay a tab row with only the picked one mounted", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1279, height: 900 });
     await open(page, COVER_PATH);
 
     await expect(page.getByRole("tab")).toHaveCount(3);
@@ -540,6 +546,184 @@ test.describe("the cover generator", () => {
     await page.getByRole("tab", { name: "导出" }).focus();
     await page.keyboard.press("ArrowLeft");
     await expect(page.getByRole("tab", { name: "样式" })).toBeFocused();
+  });
+
+  /* From 1280px the Tool is the shared three-column workbench (`apps/web/src/tools/cover-generator/rules.md`). */
+  test.describe("on the desktop workbench", () => {
+    for (const width of [1280, 1440] as const) {
+      for (const sidebar of ["expanded", "collapsed"] as const) {
+        test(`the whole Tool fits ${width}×900 with the sidebar ${sidebar}, with all three groups on the two toolbars`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width, height: 900 });
+          await page.addInitScript((state) => {
+            window.localStorage.setItem("toolbox-sidebar", state);
+          }, sidebar);
+          await open(page, COVER_PATH);
+          await expect(page.locator("html")).toHaveAttribute("data-sidebar", sidebar);
+          await expect(page.locator('[data-slot="site-sidebar-trigger"]')).toHaveAttribute(
+            "aria-expanded",
+            sidebar === "expanded" ? "true" : "false",
+          );
+          await expect(page.getByRole("tab")).toHaveCount(0);
+
+          const left = page.getByRole("complementary", { name: "左侧工具栏", exact: true });
+          const centre = page.getByRole("region", { name: "工作区", exact: true });
+          const right = page.getByRole("complementary", { name: "右侧工具栏", exact: true });
+          await expect(left).toBeVisible();
+          await expect(centre).toBeVisible();
+          await expect(right).toBeVisible();
+
+          await expect(left.getByRole("heading", { name: "内容", exact: true })).toBeVisible();
+          await expect(right.getByRole("heading", { name: "样式", exact: true })).toBeVisible();
+          await expect(right.getByRole("heading", { name: "导出", exact: true })).toBeVisible();
+
+          const routine = [
+            left.getByLabel("左侧文字", { exact: true }),
+            left.getByLabel("右侧文字", { exact: true }),
+            left.getByRole("slider", { name: "字重", exact: true }),
+            left.getByRole("switch", { name: "显示图标", exact: true }),
+            left.getByRole("switch", { name: "图标背景", exact: true }),
+            left.getByRole("button", { name: "选择图标", exact: true }),
+            left.getByLabel("搜索图标", { exact: true }),
+            left.getByRole("button", { name: "选择图片", exact: true }),
+            left.getByRole("button", { name: "选择字体", exact: true }),
+            left.getByRole("button", { name: "获取系统字体", exact: true }),
+            left.getByRole("combobox", { name: "系统字体", exact: true }),
+            right.getByRole("slider", { name: "字体大小", exact: true }),
+            right.getByRole("slider", { name: "图标大小", exact: true }),
+            right.getByRole("slider", { name: "图标圆角", exact: true }),
+            right.getByRole("slider", { name: "间距", exact: true }),
+            right.getByRole("switch", { name: "等比缩放", exact: true }),
+            right.getByRole("slider", { name: "背景不透明度", exact: true }),
+            right.getByRole("slider", { name: "背景模糊", exact: true }),
+            right.getByRole("slider", { name: "背景灰度", exact: true }),
+            right.getByRole("switch", { name: "颜色同步", exact: true }),
+            right.getByLabel("文字颜色", { exact: true }),
+            right.getByLabel("图标颜色", { exact: true }),
+            right.getByLabel("背景颜色", { exact: true }),
+            right.getByRole("radiogroup", { name: "阴影范围", exact: true }),
+            right.getByLabel("阴影颜色", { exact: true }),
+            right.getByLabel("文件名", { exact: true }),
+            right.getByRole("switch", { name: "背景透明（仅 PNG）", exact: true }),
+            right.getByRole("radiogroup", { name: "比例", exact: true }),
+            right.getByRole("radiogroup", { name: "导出缩放", exact: true }),
+            right.getByRole("button", { name: "下载 16:9", exact: true }),
+          ];
+          for (const control of routine) {
+            await expect(control).toBeVisible();
+            await expect(control).toBeInViewport({ ratio: 1 });
+          }
+
+          await expect(right.getByLabel("左侧文字", { exact: true })).toHaveCount(0);
+          await expect(left.getByRole("slider", { name: "字体大小", exact: true })).toHaveCount(0);
+          await expect(centre.getByRole("textbox")).toHaveCount(0);
+          await expect(centre.locator('[data-slot="cover-preview-pane"]')).toBeVisible();
+
+          for (const id of [
+            "cover-left-text",
+            "cover-right-text",
+            "cover-weight",
+            "cover-icon-visible",
+            "cover-icon-background",
+            "cover-icon-upload",
+            "cover-icon-search",
+            "cover-background-image",
+            "cover-font-upload",
+            "cover-font",
+            "cover-font-size",
+            "cover-icon-size",
+            "cover-icon-radius",
+            "cover-spacing",
+            "cover-proportional",
+            "cover-background-opacity",
+            "cover-background-blur",
+            "cover-background-grayscale",
+            "cover-color-sync",
+            "cover-text-color",
+            "cover-icon-color",
+            "cover-background-color",
+            "cover-shadow-color",
+            "cover-filename",
+            "cover-transparent",
+          ]) {
+            await expect(page.locator(`#${id}`), `#${id} exists once`).toHaveCount(1);
+          }
+
+          await expect(page.getByText("16:9 · 1280×720", { exact: true })).toBeInViewport();
+
+          await expectPageStaysPut(page);
+          const fit = await expectWorkbenchFits(page);
+          expect(fit.preview.width, "the centre keeps a visible preview").toBeGreaterThan(120);
+          expect(
+            Math.abs(fit.preview.width / fit.preview.height - 16 / 9),
+            "the preview keeps the composition's aspect ratio",
+          ).toBeLessThan(0.02);
+
+          if (width === 1440 && sidebar === "collapsed") {
+            await right.getByRole("radio", { name: "1:1", exact: true }).click();
+            await expect(page.getByText("1:1 · 1080×1080", { exact: true })).toBeVisible();
+            await expectPageStaysPut(page);
+            const tall = await expectWorkbenchFits(page);
+            expect(Math.abs(tall.preview.width / tall.preview.height - 1)).toBeLessThan(0.02);
+          }
+        });
+      }
+    }
+
+    test("the icon result list scrolls internally with no visible scrollbar while the page and rails stay still", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.addInitScript(() => {
+        window.localStorage.setItem("toolbox-sidebar", "expanded");
+      });
+      await open(page, COVER_PATH);
+
+      await page.getByLabel("搜索图标", { exact: true }).fill("image");
+      const list = page.locator('[data-slot="cover-icon-results"]');
+      await expect(list).toBeVisible();
+      await expect(list.getByRole("button", { name: "image", exact: true })).toBeVisible();
+
+      expect(
+        await list.evaluate((element) => getComputedStyle(element).scrollbarWidth),
+        "the result list hides its scrollbar",
+      ).toBe("none");
+      await expectWorkbenchFits(page);
+      await expectPageStaysPut(page);
+
+      await list.evaluate((element) => {
+        element.scrollTop = 0;
+      });
+      await list.hover();
+      await page.mouse.wheel(0, 240);
+      await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      expect(await page.evaluate(() => window.scrollY), "the page stays still").toBe(0);
+
+      await list.evaluate((element) => {
+        element.scrollTop = 0;
+      });
+      await list.getByRole("button").first().focus();
+      await page.keyboard.press("PageDown");
+      await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      expect(await page.evaluate(() => window.scrollY), "the page stays still").toBe(0);
+    });
+
+    test("a desktop viewport shorter than 900px keeps the workbench and scrolls the page instead", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.addInitScript(() => {
+        window.localStorage.setItem("toolbox-sidebar", "expanded");
+      });
+      await open(page, COVER_PATH);
+
+      await expect(page.getByRole("tab")).toHaveCount(0);
+      await expect(page.locator('[data-slot="media-workbench"]')).toBeVisible();
+      await page.mouse.move(640, 400);
+      await page.mouse.wheel(0, 600);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    });
   });
 });
 
@@ -678,16 +862,73 @@ async function openSystemFontPicker(page: Page) {
   return search;
 }
 
-/**
- * Bring one of the editor's sections into view.
- *
- * The configuration column is a tab row whose unpicked panels are not mounted
- * (#91), so a control from another section is not merely hidden: it is not on the
- * page at all until its tab is picked. Playwright settles the action itself, so
- * the click waits for the tab to be actionable.
- */
+/** Bring a section's controls into view; below 1280px only its picked tab mounts them (`apps/web/src/tools/cover-generator/rules.md`). */
 async function showSection(page: Page, name: "内容" | "样式" | "导出") {
+  if ((page.viewportSize()?.width ?? 1280) >= 1280) {
+    await expect(page.getByRole("tab")).toHaveCount(0);
+    return;
+  }
   await page.getByRole("tab", { name }).click();
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+async function readBox(locator: Locator): Promise<Box> {
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error("expected a visible box");
+  return box;
+}
+
+async function expectWorkbenchFits(page: Page): Promise<{ preview: Box; centre: Box }> {
+  const viewport = page.viewportSize();
+  if (viewport === null) throw new Error("the test sets a viewport");
+  const workbench = await readBox(page.locator('[data-slot="media-workbench"]'));
+  const left = await readBox(page.locator('[data-slot="media-workbench-left"]'));
+  const centre = await readBox(page.locator('[data-slot="media-workbench-centre"]'));
+  const right = await readBox(page.locator('[data-slot="media-workbench-right"]'));
+  const preview = await readBox(page.locator('[data-slot="cover-preview-pane"]'));
+  for (const [name, box] of [
+    ["workbench", workbench],
+    ["left rail", left],
+    ["centre", centre],
+    ["right rail", right],
+  ] as const) {
+    expect(box.x, `the ${name} starts inside the viewport`).toBeGreaterThanOrEqual(-1);
+    expect(box.y, `the ${name} starts inside the viewport`).toBeGreaterThanOrEqual(-1);
+    expect(box.x + box.width, `the ${name} ends inside the viewport`).toBeLessThanOrEqual(
+      viewport.width + 1,
+    );
+    expect(box.y + box.height, `the ${name} ends inside the viewport`).toBeLessThanOrEqual(
+      viewport.height + 1,
+    );
+  }
+  expect(left.x + left.width, "the centre sits right of the left rail").toBeLessThanOrEqual(
+    centre.x + 1,
+  );
+  expect(centre.x + centre.width, "the right rail sits right of the centre").toBeLessThanOrEqual(
+    right.x + 1,
+  );
+  expectWithin(preview, centre);
+  return { preview, centre };
+}
+
+async function expectPageStaysPut(page: Page): Promise<void> {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const viewport = page.viewportSize();
+  if (viewport === null) throw new Error("the test sets a viewport");
+  await page.mouse.move(viewport.width / 2, 80);
+  await page.mouse.wheel(0, 500);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.evaluate(() => window.scrollTo(10000, 0));
+  expect(await page.evaluate(() => window.scrollX), "the page does not scroll sideways").toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
+function expectWithin(inner: Box, outer: Box): void {
+  expect(inner.x).toBeGreaterThanOrEqual(outer.x - 1);
+  expect(inner.y).toBeGreaterThanOrEqual(outer.y - 1);
+  expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width + 1);
+  expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height + 1);
 }
 
 /**

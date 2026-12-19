@@ -88,7 +88,9 @@ const TOOL_COLUMN_WIDTH = 960;
 
 const TOOL_WIDE_FROM = 1280;
 
-const CROPPER_STAGE_MIN_WIDTH = 604;
+const COVER_RAIL_WIDTH = 288;
+
+const CROPPER_RAIL_WIDTH = 272;
 
 const CATEGORY_CARD_MIN = 480;
 
@@ -220,8 +222,8 @@ const PAGES = [
     afterFile: switchCropperToJpegFormat,
     carriers: ["#cropper-export-width", "#cropper-thirds-grid", "#cropper-circle-avatar"],
     cropperGeometry: true,
-    cropperWorkbench: true,
     fileInput: "input[type=file]",
+    mediaWorkbench: { kind: "cropper", railWidth: CROPPER_RAIL_WIDTH },
     name: "image-cropper",
     outgoing: ["body"],
     path: "/tools/image-cropper",
@@ -229,6 +231,7 @@ const PAGES = [
   },
   {
     controls: [...SHELL_CONTROLS, "选择图片"],
+    mediaWorkbench: { kind: "cropper-empty", railWidth: CROPPER_RAIL_WIDTH },
     name: "image-cropper-empty",
     outgoing: ["body"],
     path: "/tools/image-cropper",
@@ -239,6 +242,7 @@ const PAGES = [
 
     fileInput: ".cover-background-input",
     layout: true,
+    mediaWorkbench: { kind: "cover", railWidth: COVER_RAIL_WIDTH },
     name: "cover",
 
     outgoing: ["body"],
@@ -812,66 +816,240 @@ const CROPPER_SETTINGS_GROUPS = [
   { key: "export", selector: '[data-slot="cropper-export"]', label: "导出" },
 ];
 
-const CROPPER_WORKBENCH = `(() => {
+const MEDIA_WORKBENCH = (kind) => {
+  const config = {
+    cover: {
+      aspect: "--cover-aspect",
+      fit: '[data-slot="cover-canvas-fit"]',
+      media: '[data-slot="cover-preview-pane"]',
+    },
+    cropper: {
+      aspect: "--media-aspect",
+      fit: '[data-slot="cropper-stage-fit"]',
+      media: '[data-slot="cropper-stage-view"]',
+    },
+    "cropper-empty": { aspect: null, fit: null, media: null },
+  }[kind];
+  if (config === undefined) throw new Error(`unknown media workbench kind: ${kind}`);
+  const expression = `(() => {
+  window.scrollTo(0, 0);
   const round = (value) => Math.round(value * 100) / 100;
   const box = (el) => {
     const rect = el.getBoundingClientRect();
     const style = getComputedStyle(el);
     return {
       bottom: round(rect.bottom),
+      borderLeftWidth: parseFloat(style.borderLeftWidth),
+      borderRightWidth: parseFloat(style.borderRightWidth),
+      clientHeight: el.clientHeight,
+      clientWidth: el.clientWidth,
+      columnGap: style.columnGap,
       display: style.display,
+      flexBasis: style.flexBasis,
+      flexDirection: style.flexDirection,
+      flexGrow: style.flexGrow,
+      flexShrink: style.flexShrink,
       height: round(rect.height),
       left: round(rect.left),
-      maxHeight: style.maxHeight,
       opacity: parseFloat(style.opacity),
+      overflowX: style.overflowX,
+      overflowY: style.overflowY,
+      padBottom: parseFloat(style.paddingBottom),
+      padLeft: parseFloat(style.paddingLeft),
+      padRight: parseFloat(style.paddingRight),
+      padTop: parseFloat(style.paddingTop),
+      position: style.position,
       right: round(rect.right),
+      rowGap: style.rowGap,
+      scrollHeight: el.scrollHeight,
+      scrollWidth: el.scrollWidth,
       top: round(rect.top),
       visibility: style.visibility,
       width: round(rect.width),
     };
   };
-  const stageView = document.querySelector('[data-slot="cropper-stage-view"]');
-  if (stageView === null) return JSON.stringify({ missing: "cropper-stage-view" });
-  const picture = document.querySelector('[data-slot="cropper-picture"]');
-  if (picture === null) return JSON.stringify({ missing: "cropper-picture" });
-  const settings = document.querySelector('[data-slot="cropper-settings"]');
-  if (settings === null) return JSON.stringify({ missing: "cropper-settings" });
+  const shown = (el) => {
+    if (el === null) return false;
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return style.display !== "none" && style.visibility !== "hidden" && parseFloat(style.opacity) !== 0 && rect.width > 0 && rect.height > 0;
+  };
+  const railOf = (el) => {
+    if (el === null) return null;
+    if (el.closest('[data-slot="media-workbench-left"]') !== null) return "left";
+    if (el.closest('[data-slot="media-workbench-centre"]') !== null) return "centre";
+    if (el.closest('[data-slot="media-workbench-right"]') !== null) return "right";
+    return null;
+  };
+  const labelOf = (el) => (el.getAttribute('aria-label') || el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80);
+  const headingsOf = (el) => [...el.querySelectorAll('h1, h2, h3, h4, legend')].map((one) => one.textContent.trim().replace(/\\s+/g, ' ')).filter((text) => text !== '');
+  const workbench = document.querySelector('[data-slot="media-workbench"]');
+  if (workbench === null) return JSON.stringify({ missing: "media-workbench" });
+  const left = document.querySelector('[data-slot="media-workbench-left"]');
+  if (left === null) return JSON.stringify({ missing: "media-workbench-left" });
+  const centre = document.querySelector('[data-slot="media-workbench-centre"]');
+  if (centre === null) return JSON.stringify({ missing: "media-workbench-centre" });
+  const right = document.querySelector('[data-slot="media-workbench-right"]');
+  if (right === null) return JSON.stringify({ missing: "media-workbench-right" });
+  const root = document.documentElement;
   const groups = {};
-  const missing = [];
-  for (const { key, selector } of ${JSON.stringify(CROPPER_SETTINGS_GROUPS)}) {
-    const element = document.querySelector(selector);
-    if (element === null) missing.push(selector);
-    else groups[key] = box(element);
+  for (const group of ${JSON.stringify(CROPPER_SETTINGS_GROUPS)}) {
+    const matches = [...document.querySelectorAll(group.selector)];
+    groups[group.key] = matches.length === 0 ? null : { count: matches.length, ...box(matches[0]), in: railOf(matches[0]), visible: shown(matches[0]) };
   }
-  if (missing.length > 0) return JSON.stringify({ missing: missing.join(", ") });
-  const settingsStyle = getComputedStyle(settings);
-  const columns = settingsStyle.gridTemplateColumns
-    .split(" ")
-    .filter((token) => token !== "" && token !== "none");
-  const zoomControls = [...document.querySelectorAll('button, [role="button"], [role="radio"]')].filter(
-    (el) => {
-      const label = (el.getAttribute("aria-label") || el.innerText || "").trim();
-      return label === "缩小" || label === "放大";
-    },
-  ).length;
+  const slotSelectors = {
+    "cover-canvas-fit": '[data-slot="cover-canvas-fit"]',
+    "cover-icon-results": '[data-slot="cover-icon-results"]',
+    "cover-panel-content": '[data-slot="cover-panel-content"]',
+    "cover-panel-export": '[data-slot="cover-panel-export"]',
+    "cover-panel-style": '[data-slot="cover-panel-style"]',
+    "cover-preview-pane": '[data-slot="cover-preview-pane"]',
+    "cropper-crop-readout": '[data-slot="cropper-crop-readout"]',
+    "cropper-empty": '[data-slot="cropper-empty"]',
+    "cropper-file-row": '[data-slot="cropper-file-row"]',
+    "cropper-message": '[data-slot="cropper-message"]',
+    "cropper-picture": '[data-slot="cropper-picture"]',
+    "cropper-result": '[data-slot="cropper-result"]',
+    "cropper-stage": '[data-slot="cropper-stage"]',
+    "cropper-stage-fit": '[data-slot="cropper-stage-fit"]',
+    "cropper-stage-view": '[data-slot="cropper-stage-view"]',
+  };
+  const slots = {};
+  const slotCounts = {};
+  for (const [name, selector] of Object.entries(slotSelectors)) {
+    const matches = [...document.querySelectorAll(selector)];
+    slotCounts[name] = matches.length;
+    if (matches.length > 0) slots[name] = { ...box(matches[0]), in: railOf(matches[0]), visible: shown(matches[0]) };
+  }
+  const controls = [...workbench.querySelectorAll(".touch-target")]
+    .filter((el) => !el.classList.contains("cover-icon-option"))
+    .map((el) => {
+      const metric = box(el);
+      return {
+        bottom: metric.bottom,
+        disabled: el.disabled === true || el.getAttribute("aria-disabled") === "true" || el.hasAttribute("data-disabled"),
+        display: metric.display,
+        height: metric.height,
+        id: el.id,
+        in: railOf(el),
+        label: labelOf(el),
+        left: metric.left,
+        opacity: metric.opacity,
+        right: metric.right,
+        top: metric.top,
+        visibility: metric.visibility,
+        visible: shown(el),
+        width: metric.width,
+      };
+    });
+  const fitEl = ${JSON.stringify(config.fit)} === null ? null : document.querySelector(${JSON.stringify(config.fit)});
+  const mediaEl = ${JSON.stringify(config.media)} === null ? null : document.querySelector(${JSON.stringify(config.media)});
+  const aspectVar = ${JSON.stringify(config.aspect)};
+  const readout = document.querySelector('[data-slot="cropper-crop-readout"]');
+  const empty = document.querySelector('[data-slot="cropper-empty"]');
+  const emptyPick = empty === null ? null : empty.querySelector("button");
   return JSON.stringify({
-    groups,
-    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    picture: {
-      naturalHeight: picture.naturalHeight,
-      naturalWidth: picture.naturalWidth,
+    centre: box(centre),
+    controls,
+    cropperGroups: groups,
+    cropReadout: readout === null ? null : { ...box(readout), in: railOf(readout), text: readout.textContent.trim(), visible: shown(readout) },
+    empty: empty === null ? null : { ...box(empty), in: railOf(empty), visible: shown(empty) },
+    emptyPick: emptyPick === null ? null : { ...box(emptyPick), disabled: emptyPick.disabled === true, label: labelOf(emptyPick), visible: shown(emptyPick) },
+    fit: fitEl === null ? null : box(fitEl),
+    headings: { centre: headingsOf(centre), left: headingsOf(left), right: headingsOf(right) },
+    iconOptions: workbench.querySelectorAll(".cover-icon-option").length,
+    labels: { centre: centre.getAttribute("aria-label"), left: left.getAttribute("aria-label"), right: right.getAttribute("aria-label") },
+    left: box(left),
+    media: mediaEl === null ? null : box(mediaEl),
+    mediaAspect: mediaEl === null || aspectVar === null ? null : (mediaEl.style.getPropertyValue(aspectVar) === "" ? null : parseFloat(mediaEl.style.getPropertyValue(aspectVar))),
+    mediaComputedAspect: mediaEl === null ? null : getComputedStyle(mediaEl).aspectRatio,
+    page: {
+      clientHeight: root.clientHeight,
+      clientWidth: root.clientWidth,
+      overflowX: root.scrollWidth - root.clientWidth,
+      overflowY: root.scrollHeight - root.clientHeight,
+      scrollHeight: root.scrollHeight,
+      scrollWidth: root.scrollWidth,
     },
-    settings: {
-      ...box(settings),
-      columnWidths: columns,
-      columns: columns.length,
-      display: settingsStyle.display,
+    right: box(right),
+    sidebar: root.dataset.sidebar ?? null,
+    slotCounts,
+    slots,
+    tabs: {
+      count: document.querySelectorAll('[role="tab"]').length,
+      row: document.querySelector('[data-slot="cover-tab-row"]') !== null,
+      tabs: document.querySelector('[data-slot="cover-tabs"]') !== null,
     },
-    stageView: box(stageView),
-    zoomControls,
-    zoomReadout: document.querySelector('[data-slot="cropper-zoom-readout"]') === null ? 0 : 1,
+    viewport: { height: window.innerHeight, width: window.innerWidth },
+    workbench: box(workbench),
   });
 })()`;
+  assertNoDanglingInterpolation("MEDIA_WORKBENCH", expression);
+  return expression;
+};
+
+const CROPPER_SKELETON = `(() => {
+  window.scrollTo(0, 0);
+  const round = (value) => Math.round(value * 100) / 100;
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      bottom: round(rect.bottom),
+      height: round(rect.height),
+      left: round(rect.left),
+      right: round(rect.right),
+      top: round(rect.top),
+      width: round(rect.width),
+    };
+  };
+  const slot = (name) => {
+    const el = document.querySelector('[data-slot="' + name + '"]');
+    return el === null ? null : box(el);
+  };
+  const names = [
+    "media-workbench-left",
+    "media-workbench-centre",
+    "media-workbench-right",
+    "cropper-file-row",
+    "cropper-message",
+    "cropper-ratios",
+    "cropper-orientation",
+    "cropper-thirds",
+    "cropper-circle",
+    "cropper-export",
+    "cropper-result",
+  ];
+  const slots = {};
+  for (const name of names) slots[name] = slot(name);
+  return JSON.stringify({
+    empty: slot("cropper-empty"),
+    slots,
+    stage: slot("cropper-stage"),
+    viewport: { height: window.innerHeight, width: window.innerWidth },
+  });
+})()`;
+
+assertNoDanglingInterpolation("CROPPER_SKELETON", CROPPER_SKELETON);
+
+const ICON_RESULTS = `(() => {
+  const list = document.querySelector('[data-slot="cover-icon-results"]');
+  if (list === null) return JSON.stringify({ missing: "cover-icon-results" });
+  const rect = list.getBoundingClientRect();
+  const style = getComputedStyle(list);
+  return JSON.stringify({
+    clientHeight: list.clientHeight,
+    clientWidth: list.clientWidth,
+    overflowY: style.overflowY,
+    pageScrollY: Math.round(window.scrollY),
+    rect: { bottom: rect.bottom, height: rect.height, left: rect.left, right: rect.right, top: rect.top, width: rect.width },
+    scrollHeight: list.scrollHeight,
+    scrollTop: list.scrollTop,
+    scrollWidth: list.scrollWidth,
+    scrollbarWidth: style.scrollbarWidth,
+  });
+})()`;
+
+assertNoDanglingInterpolation("ICON_RESULTS", ICON_RESULTS);
 
 const SELECTION_CLEARANCE = (selection) =>
   `(() => {
@@ -1798,7 +1976,7 @@ async function reachSidebarState(client, state) {
   return false;
 }
 
-async function measureCollapsedRail(client) {
+async function measureCollapsedRail(client, allControls = false) {
   if (!(await reachSidebarState(client, "collapsed"))) {
     return { missing: SIDEBAR_TOGGLE };
   }
@@ -1811,7 +1989,7 @@ async function measureCollapsedRail(client) {
   }
   await client.settle();
 
-  return { controls: measured.controls.filter((control) => control.shell === true) };
+  return { controls: measured.controls.filter((control) => allControls || control.shell === true) };
 }
 
 async function measureDesktopShell(client) {
@@ -1834,6 +2012,114 @@ async function measureDesktopShell(client) {
   if (collapsed.missing !== undefined) return collapsed;
 
   return { collapsed, expanded };
+}
+
+async function measureInBothSidebarStates(client, read) {
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand` };
+  }
+  await client.settle();
+  const expanded = await read();
+  if (expanded.missing !== undefined) return expanded;
+
+  if (!(await reachSidebarState(client, "collapsed"))) {
+    return { missing: SIDEBAR_TOGGLE };
+  }
+  await client.settle();
+  const collapsed = await read();
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand again` };
+  }
+  await client.settle();
+  if (collapsed.missing !== undefined) return collapsed;
+
+  return { collapsed, expanded };
+}
+
+async function measureMediaWorkbench(client, descriptor) {
+  return measureInBothSidebarStates(client, async () =>
+    JSON.parse(await client.evaluate(MEDIA_WORKBENCH(descriptor.kind))),
+  );
+}
+
+async function measureCropperSkeletonLoad(client) {
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand` };
+  }
+  await client.settle();
+  const read = async () => JSON.parse(await client.evaluate(CROPPER_SKELETON));
+  const before = await read();
+  if (before.empty === null) return { missing: "cropper-empty" };
+  if (before.stage !== null) return { missing: "an empty state without a stage" };
+
+  await client.setFile("input[type=file]", [FIXTURE]);
+  const loaded = await pollUntil(
+    client,
+    `(() => {
+      const stage = document.querySelector('[data-slot="cropper-stage-view"]');
+      const row = document.querySelector('[data-slot="cropper-file-row"]');
+      return stage !== null && row !== null && row.textContent.trim() !== "";
+    })()`,
+  );
+  if (!loaded) return { missing: "the loaded cropper workbench" };
+  await client.settle();
+  const after = await read();
+
+  if ((await clickByText(client, "button", "移除")) !== true) return { missing: "移除" };
+  const restored = await pollUntil(
+    client,
+    `(() => {
+      const empty = document.querySelector('[data-slot="cropper-empty"]');
+      const stage = document.querySelector('[data-slot="cropper-stage-view"]');
+      return empty !== null && stage === null;
+    })()`,
+  );
+  if (!restored) return { missing: "the empty cropper state after 移除" };
+  await client.settle();
+
+  return { after, before };
+}
+
+async function readIconResultsState(client) {
+  await client.evaluate("window.scrollTo(0, 0)");
+  const before = JSON.parse(await client.evaluate(ICON_RESULTS));
+  if (before.missing !== undefined) return before;
+  await client.evaluate(`(() => {
+    const list = document.querySelector('[data-slot="cover-icon-results"]');
+    list.scrollTop = 0;
+    return true;
+  })()`);
+  const x = before.rect.left + before.rect.width / 2;
+  const y = before.rect.top + before.rect.height / 2;
+  await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  await client.send("Input.dispatchMouseEvent", {
+    button: "none",
+    buttons: 0,
+    deltaX: 0,
+    deltaY: 240,
+    type: "mouseWheel",
+    x,
+    y,
+  });
+  const scrolled = await pollUntil(
+    client,
+    `(() => {
+      const list = document.querySelector('[data-slot="cover-icon-results"]');
+      return list !== null && list.scrollTop > 0;
+    })()`,
+  );
+  const after = JSON.parse(await client.evaluate(ICON_RESULTS));
+  await client.evaluate(`(() => {
+    const list = document.querySelector('[data-slot="cover-icon-results"]');
+    if (list !== null) list.scrollTop = 0;
+    window.scrollTo(0, 0);
+    return true;
+  })()`);
+  return { ...after, scrolled: scrolled && after.scrollTop > 0 };
+}
+
+async function measureIconResults(client) {
+  return measureInBothSidebarStates(client, () => readIconResultsState(client));
 }
 
 async function pollUntil(client, expression) {
@@ -2935,7 +3221,13 @@ async function switchCropperToJpegFormat(client) {
     `(() => {
       const group = document.querySelector('[data-slot="cropper-export-controls"]');
       if (group === null) return false;
-      return [...group.querySelectorAll('[role="radio"]')].some((el) => el.textContent.trim() === 'JPEG');
+      const radio = [...group.querySelectorAll('[role="radio"]')].find((el) => el.textContent.trim() === 'JPEG');
+      const picture = document.querySelector('[data-slot="cropper-picture"]');
+      return radio !== undefined &&
+        picture !== null &&
+        radio.disabled !== true &&
+        radio.getAttribute('aria-disabled') !== 'true' &&
+        radio.getAttribute('data-disabled') === null;
     })()`,
   );
   if (!ready) throw new Error("the cropper's JPEG format control never arrived");
@@ -2951,7 +3243,11 @@ async function switchCropperToJpegFormat(client) {
       const radio = [...document.querySelectorAll('[data-slot="cropper-export-controls"] [role="radio"]')].find(
         (el) => el.textContent.trim() === 'JPEG',
       );
-      return radio !== undefined && radio.getAttribute('aria-checked') === 'true' && document.querySelector('#cropper-quality') !== null;
+      const quality = document.querySelector('#cropper-quality');
+      return radio !== undefined &&
+        radio.getAttribute('aria-checked') === 'true' &&
+        quality !== null &&
+        quality.disabled !== true;
     })()`,
   );
   if (!selected)
@@ -3002,14 +3298,28 @@ async function openPage(client, baseUrl, page) {
   if (page.convert === true) await convertOnce(client);
 }
 
+const COVER_GROUP_NAMES = ["内容", "样式", "导出"];
+
+function isCoverDesktop(page, shape) {
+  return page.mediaWorkbench?.kind === "cover" && shape.width >= TOOL_WIDE_FROM;
+}
+
+function isCoverDesktopGroup(page, shape, name) {
+  return isCoverDesktop(page, shape) && COVER_GROUP_NAMES.includes(name);
+}
+
 async function openSection(client, page, section, shape) {
-  if (section.tab !== null) await selectTab(client, section.tab);
-  await waitForControls(client, [
-    ...page.controls.filter(
-      (name) => shape.width >= SIDEBAR_FROM || !CATEGORY_NAMES.includes(name),
-    ),
-    ...section.controls,
-  ]);
+  const desktopCover = isCoverDesktop(page, shape);
+  if (section.tab !== null && !desktopCover) await selectTab(client, section.tab);
+  await waitForControls(
+    client,
+    [
+      ...page.controls.filter(
+        (name) => shape.width >= SIDEBAR_FROM || !CATEGORY_NAMES.includes(name),
+      ),
+      ...section.controls,
+    ].filter((name) => !isCoverDesktopGroup(page, shape, name)),
+  );
 }
 
 async function sweep(baseUrl, options) {
@@ -3274,32 +3584,36 @@ export {
   CONVERT_MENU_NATURAL,
   CONVERT_MENU_ROWS,
   CROPPER_SETTINGS_GROUPS,
-  CROPPER_STAGE_MIN_WIDTH,
-  CROPPER_WORKBENCH,
   DROPZONE,
   FORMAT_CARD_COUNT,
   FORMAT_ROW,
   hitAreaLine,
   IMAGE_MEASURE,
   IMAGE_PANEL,
+  isCoverDesktop,
+  isCoverDesktopGroup,
   judgeRowBox,
   judgeRowFit,
   LAYOUT,
   MEASURE,
+  MEDIA_WORKBENCH,
   measureBlockMenus,
   measureCollapsedRail,
   measureConvertMenu,
   measureCropperGeometry,
+  measureCropperSkeletonLoad,
   measureDesktopShell,
   measureFileMenu,
+  measureIconResults,
+  measureMediaWorkbench,
   measureMobileSheet,
   measureRowFit,
   measureSlashMenu,
   measureTableControl,
   measureUploadBlock,
   openSection,
-  PINNED_ROW,
   PINNED_RESULT_ROW,
+  PINNED_ROW,
   placeCaretInBody,
   PREVIEW_MAX_SHARE,
   readCarriers,
