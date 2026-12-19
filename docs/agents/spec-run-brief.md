@@ -12,10 +12,12 @@ brief's. This file adds only the lead's half.
   branch, and a number that is its pointer. A background agent's closing message
   arrives by itself; a poll costs a full context re-send and returns only a
   timeout. Waiting is not a step.
-- A ticket's worktree is `<temp>/toolbox-wt-<ticket>`, on
-  `ticket/<ticket>-<slug>`, branched from the integration tip. The integration
-  branch is checked out in the repository's own tree, the clone the person works
-  in, and only that tree merges.
+- A ticket's worktree is `<checkout-parent>/wt-<ticket>`, on
+  `ticket/<ticket>-<slug>`, branched from the integration tip. A short sibling
+  root inherits the checkout's workspace permissions, so the native TypeScript
+  compiler can write its build info there and Windows keeps the paths short. The
+  integration branch is checked out in the repository's own tree, the clone the
+  person works in, and only that tree merges.
 - **The tree a branch lives in owns its gate.** A ticket worktree runs
   `pnpm gate` with its own `PW_PORT`
   (`apps/web/AGENTS.md#running-two-worktrees-at-once`); the integration tree
@@ -35,5 +37,7 @@ brief's. This file adds only the lead's half.
 - **The merge.** Merge it; where no pull request exists, close each ticket with
   the tracker's `gh issue close <n> --comment "<merge commit>"`.
 - **The cleanup.** Remove every ticket worktree, delete its local branch and
-  whatever was pushed; then put the integration tree on `main`, delete the
-  integration branch locally and on the remote, and `git worktree prune`.
+  whatever was pushed. If `git worktree remove` leaves an ignored directory
+  skeleton at the path, delete that path too; then put the integration tree on
+  `main`, delete the integration branch locally and on the remote, and
+  `git worktree prune`.

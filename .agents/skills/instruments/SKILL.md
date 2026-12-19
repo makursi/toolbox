@@ -56,17 +56,19 @@ skill exists.
 interface is:
 
 ```sh
-pnpm instruments -- [--falsify] [--claim <name>]... [--case <width|x>]...
+pnpm instruments -- [--falsify] [--quiet] [--claim <name>]... [--case <width|x>]...
 ```
 
 With no selection arguments it runs the default sweep. `--falsify` runs the
-Instrument's falsification pass, and repeatable `--claim <name>` /
-`--case <width>` or `--case <width>x<height>` narrow either pass; the arguments
-go to the existing `touch-targets` CLI unchanged. The root arguments follow `--`
-because Turbo consumes it:
+Instrument's falsification pass; `--quiet` keeps only failures and the closing
+summary; repeatable `--claim <name>` / `--case <width>` or
+`--case <width>x<height>` narrow either pass. The arguments go to the existing
+`touch-targets` CLI unchanged. The root arguments follow `--` because Turbo
+consumes it:
 
 ```sh
 pnpm instruments
+pnpm instruments -- --quiet
 pnpm instruments -- --falsify
 pnpm instruments -- --claim hit-areas --case 360
 pnpm instruments -- --falsify --claim hit-areas --case 360x900
@@ -125,10 +127,12 @@ restarted: a browser that dies mid-run is a failure.
    `http://127.0.0.1:3111` is the default; `CDP_PORT` moves the browser port for
    both halves. _Done when_ the sweep exits 0, the falsification run prints
    every Claim's route and exits 0, and no line says a declaration matched
-   nothing. While iterating on one guard, narrow the run with `--claim <name>`
-   (repeatable) and `--case <width>` or `--case <width>x<height>` — the same
-   flags cut the falsification roster and entries when `--falsify` is present;
-   the full sweep and falsification remain the sign-off.
+   nothing. Add `--quiet` to suppress passing lines; failures and the closing
+   summary still print. While iterating on one guard, narrow the run with
+   `--claim <name>` (repeatable) and `--case <width>` or
+   `--case <width>x<height>` — the same flags cut the falsification roster and
+   entries when `--falsify` is present; the full sweep and falsification remain
+   the sign-off.
 
 4. **Run the fingerprint.** Capture a "before" file, make the change, rebuild
    and restart the server, then capture an "after" file and compare. Two

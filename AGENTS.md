@@ -67,9 +67,9 @@ either instrument — including starting the browser with
 `instruments` skill (`.agents/skills/instruments/SKILL.md`). `pnpm instruments`
 is the owned touch-target run: one fresh production build, then `server`,
 `browser` and `check` in one terminal, running the default sweep or passing the
-selection after the root `--` (`--falsify`, repeatable `--claim <name>` and
-`--case <width|x>`) unchanged to `touch-targets`; positional URLs and unknown
-arguments are refused. Its rules are in
+selection after the root `--` (`--falsify`, `--quiet`, repeatable
+`--claim <name>` and `--case <width|x>`) unchanged to `touch-targets`;
+positional URLs and unknown arguments are refused. Its rules are in
 `apps/web/docs/design/instruments.md#instruments` and its code map is in that
 skill's `references/instruments-run.md`.
 
@@ -284,17 +284,27 @@ Traps that cost an hour to find the first time and that no check can see.
   never in the repository or its parent; a PR body reaches the tracker with
   `gh pr create --body-file <temp path>`. The reason is that the parent
   directory is outside what `git status` can report, so no check will ever find
-  a leftover.
+  a leftover. Ticket worktrees are not scratch files; they live at the short
+  sibling root in `docs/agents/spec-run-brief.md`.
 - **A write-confined session's preset is not a worktree collision.** It cannot
-  write outside the workspace, with three symptoms: `pnpm` dies before it starts
-  on `ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK` /
-  `Failed to open the store operation lock` / `拒绝访问 (os error 5)`; the
-  formatter fails with `spawn EPERM` once per file; and a captured native
-  command is denied its pipe. Only a person can set the preset to
-  `danger-full-access` — ask once, before the first command. The pre-flight
-  exits 2 with one sentence naming it; the gate's steps then get the pinned
-  package manager first on `PATH` and a temp inside the ignored `.turbo/`.
-  `--probe` answers in one call.
+  write outside the workspace: the formatter fails with `spawn EPERM` once per
+  file, and a captured native command is denied its pipe. Only a person can set
+  the preset to `danger-full-access` — ask once, before the first command. The
+  pre-flight exits 2 with one sentence naming it; the gate's steps then get the
+  pinned package manager first on `PATH` and a temp inside the ignored
+  `.turbo/`. `--probe` answers in one call.
+- **On Windows, the pnpm store lock needs the workspace's Low integrity label.**
+  The harness's `pnpm` subprocesses run at low integrity, so a lock directory
+  without that label can fail with `ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK` /
+  `Failed to open the store operation lock` / `拒绝访问 (os error 5)` even in a
+  `danger-full-access` session. Repair
+  `%LOCALAPPDATA%\pnpm-store-operation-locks` once with
+  `icacls "$env:LOCALAPPDATA\pnpm-store-operation-locks" /setintegritylevel "(OI)(CI)Low" /T`,
+  then retry. Give `%TEMP%` the same label
+  (`icacls "$env:TEMP" /setintegritylevel "(OI)(CI)Low"`): without it,
+  low-integrity tools fail with `EPERM` on `mkdtemp` or `TS5033` in temp
+  worktrees. Two worktrees running `pnpm` at once still need serializing; the
+  package script from `apps/web` is the same task without Turbo's extra pnpm.
 - **`next build` rewrites `apps/web/CLAUDE.md`**, the agent-rules block Next
   re-adds itself. Run `pnpm fmt` after a build so the tree reads clean.
 - **A build that dies spawning a worker** —

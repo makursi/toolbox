@@ -25,8 +25,10 @@ line number, because a line number rots on the next commit.
 - The checks run under full access; the root `AGENTS.md` Gotchas names the
   preset to ask for and what `pnpm gate` sets. Ask once, before the first
   command; `pnpm gate --probe` reports the answer in one call.
-- When a second worktree holds the store lock, the package script run from
-  `apps/web` is the same task without the extra pnpm layer.
+- When a root Turbo task dies on the pnpm store lock, the lock directory lacks
+  the workspace's Low label; the root `AGENTS.md` Gotchas gives the one-time
+  repair. The package script run from `apps/web` is the same task without the
+  nested pnpm layer.
 - The gate with this worktree's own `PW_PORT`
   (`PW_PORT=<port> pnpm exec playwright test <spec>`); `.next` must exist from
   the build.
