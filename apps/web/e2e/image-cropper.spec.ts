@@ -364,6 +364,8 @@ test.describe("below 1280px the Image cropper keeps its stage-first column and p
 
     const photo = await jpeg(page.context());
     await chooseWithButton(page, photo);
+    await expect(page.locator('[data-slot="cropper-stage"]')).toBeVisible();
+    await expect(page.locator('[data-slot="cropper-settings"]')).toBeVisible();
 
     expect(
       await readNarrowDomOrder(page),
@@ -398,6 +400,8 @@ test.describe("below 1280px the Image cropper keeps its stage-first column and p
 
     const photo = await jpeg(page.context());
     await chooseWithButton(page, photo);
+    await expect(page.locator('[data-slot="cropper-stage"]')).toBeVisible();
+    await expect(page.locator('[data-slot="cropper-settings"]')).toBeVisible();
 
     expect(
       await readNarrowDomOrder(page),
