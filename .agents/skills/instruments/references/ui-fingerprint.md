@@ -73,16 +73,16 @@ The entries, and what each declaration is for:
   deliberately absent: it exists only during a run, and the run is over by the
   time a capture reads.
 - **image-cropper** — the fifth Tool's page. `fileInput` hands the shared
-  fixture to its hidden input, and `anchors` are the loaded workbench's: the
-  shared `media-workbench` and its left / centre / right regions, the
-  `cropper-workbench` wrapper, file row, message, stage column, stage,
-  `cropper-stage-fit`, stage view, picture, frame mask, frame, outline and grid,
-  the crop readout, the ratio / orientation / thirds / circle / export sections,
-  the export controls and the result row, plus `tool-page` and the shell. The
-  old zoom readout anchor was removed in #395 with the zoom row; #401 removes
-  the retired `cropper-settings` anchor and adds the shared workbench and
-  `cropper-stage-fit` anchors. `emptyAnchors` is `cropper-empty`, the one region
-  the page carries only before the file is set.
+  fixture to its hidden input. Below 1280px `anchors` are the pre-#399 loaded
+  single-column set: file row, message, `cropper-workbench`, stage column,
+  stage, stage view, picture, frame mask, frame, outline, grid, crop readout,
+  `cropper-settings`, the ratio / orientation / thirds / circle / export
+  sections, export controls and the result row, plus `tool-page` and the shell.
+  At 1280px `desktopAnchors` replaces that list with the shared
+  `media-workbench` and its left / centre / right regions, `cropper-stage-fit`
+  and the loaded workbench regions, without `cropper-settings`. The old zoom
+  readout anchor was removed in #395 with the zoom row. `emptyAnchors` is
+  `cropper-empty`, the one region the page carries only before the file is set.
 - **cover** — two width-selected anchor sets. Below 1280 `anchors` are the
   editor and canvas columns, the preview pane, the tabs and the row
   (`cover-tabs`, `cover-tab-row`, `cover-tab`), and only the default panel
@@ -118,13 +118,13 @@ mean two things.
 ### `anchorsForView(page, width)` and `DESKTOP_WORKBENCH_WIDTH`
 
 `DESKTOP_WORKBENCH_WIDTH` is 1280: from there a page with `desktopAnchors`
-(today `cover`) uses that list instead of `page.anchors`. The selected list is
-then filtered below `SIDEBAR_DESKTOP_MIN_WIDTH` (768) to drop the three
-`SIDEBAR_ANCHORS` (#367), because the resting narrow view carries no desktop
-sidebar and no open Sheet. A declaration is required to match wherever it is
-made: the page-level reading is taken at 1280, so it reads the desktop list and
-covers all seven shell anchors; every view state's `styles` read uses that
-width's list.
+(today `cover` and `image-cropper`) uses that list instead of `page.anchors`.
+The selected list is then filtered below `SIDEBAR_DESKTOP_MIN_WIDTH` (768) to
+drop the three `SIDEBAR_ANCHORS` (#367), because the resting narrow view carries
+no desktop sidebar and no open Sheet. A declaration is required to match
+wherever it is made: the page-level reading is taken at 1280, so it reads the
+desktop list and covers all seven shell anchors; every view state's `styles`
+read uses that width's list.
 
 ### `VIEWPORTS`, `SCHEMES`, `CAPTURE_POOL`, `PAGE_VIEW`, `viewKey`
 

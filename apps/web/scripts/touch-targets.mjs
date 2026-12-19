@@ -227,6 +227,7 @@ const PAGES = [
     name: "image-cropper",
     outgoing: ["body"],
     path: "/tools/image-cropper",
+    resultRow: true,
   },
   {
     controls: [...SHELL_CONTROLS, "选择图片"],
@@ -234,6 +235,7 @@ const PAGES = [
     name: "image-cropper-empty",
     outgoing: ["body"],
     path: "/tools/image-cropper",
+    resultRow: true,
   },
   {
     controls: [...SHELL_CONTROLS, "内容", "样式", "导出"],
@@ -735,6 +737,28 @@ const RESULT_ROW = `(() => {
   });
 })()`;
 
+const PINNED_RESULT_ROW = `(() => {
+  const row = document.querySelector('[data-slot="cropper-result"]');
+  if (row === null) return JSON.stringify({ missing: true });
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    return { bottom: Math.round(rect.bottom), top: Math.round(rect.top) };
+  };
+  const read = () => ({
+    row: box(row),
+    scrollY: Math.round(window.scrollY),
+    viewport: window.innerHeight,
+  });
+  window.scrollTo(0, 0);
+  const top = read();
+  const reach = document.documentElement.scrollHeight - window.innerHeight;
+  window.scrollTo(0, Math.round(reach / 2));
+  const middle = read();
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  const end = read();
+  return JSON.stringify({ end, middle, reach, scrollable: reach > 40, top });
+})()`;
+
 const CROPPER_GEOMETRY = `(() => {
   const box = (el) => {
     const rect = el.getBoundingClientRect();
@@ -963,6 +987,49 @@ const MEDIA_WORKBENCH = (kind) => {
   assertNoDanglingInterpolation("MEDIA_WORKBENCH", expression);
   return expression;
 };
+
+const CROPPER_SKELETON = `(() => {
+  window.scrollTo(0, 0);
+  const round = (value) => Math.round(value * 100) / 100;
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      bottom: round(rect.bottom),
+      height: round(rect.height),
+      left: round(rect.left),
+      right: round(rect.right),
+      top: round(rect.top),
+      width: round(rect.width),
+    };
+  };
+  const slot = (name) => {
+    const el = document.querySelector('[data-slot="' + name + '"]');
+    return el === null ? null : box(el);
+  };
+  const names = [
+    "media-workbench-left",
+    "media-workbench-centre",
+    "media-workbench-right",
+    "cropper-file-row",
+    "cropper-message",
+    "cropper-ratios",
+    "cropper-orientation",
+    "cropper-thirds",
+    "cropper-circle",
+    "cropper-export",
+    "cropper-result",
+  ];
+  const slots = {};
+  for (const name of names) slots[name] = slot(name);
+  return JSON.stringify({
+    empty: slot("cropper-empty"),
+    slots,
+    stage: slot("cropper-stage"),
+    viewport: { height: window.innerHeight, width: window.innerWidth },
+  });
+})()`;
+
+assertNoDanglingInterpolation("CROPPER_SKELETON", CROPPER_SKELETON);
 
 const ICON_RESULTS = `(() => {
   const list = document.querySelector('[data-slot="cover-icon-results"]');
@@ -1947,19 +2014,19 @@ async function measureDesktopShell(client) {
   return { collapsed, expanded };
 }
 
-async function measureMediaWorkbench(client, descriptor) {
+async function measureInBothSidebarStates(client, read) {
   if (!(await reachSidebarState(client, "expanded"))) {
     return { missing: `${SIDEBAR_TOGGLE} could not expand` };
   }
   await client.settle();
-  const expanded = JSON.parse(await client.evaluate(MEDIA_WORKBENCH(descriptor.kind)));
+  const expanded = await read();
   if (expanded.missing !== undefined) return expanded;
 
   if (!(await reachSidebarState(client, "collapsed"))) {
     return { missing: SIDEBAR_TOGGLE };
   }
   await client.settle();
-  const collapsed = JSON.parse(await client.evaluate(MEDIA_WORKBENCH(descriptor.kind)));
+  const collapsed = await read();
   if (!(await reachSidebarState(client, "expanded"))) {
     return { missing: `${SIDEBAR_TOGGLE} could not expand again` };
   }
@@ -1967,6 +2034,50 @@ async function measureMediaWorkbench(client, descriptor) {
   if (collapsed.missing !== undefined) return collapsed;
 
   return { collapsed, expanded };
+}
+
+async function measureMediaWorkbench(client, descriptor) {
+  return measureInBothSidebarStates(client, async () =>
+    JSON.parse(await client.evaluate(MEDIA_WORKBENCH(descriptor.kind))),
+  );
+}
+
+async function measureCropperSkeletonLoad(client) {
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand` };
+  }
+  await client.settle();
+  const read = async () => JSON.parse(await client.evaluate(CROPPER_SKELETON));
+  const before = await read();
+  if (before.empty === null) return { missing: "cropper-empty" };
+  if (before.stage !== null) return { missing: "an empty state without a stage" };
+
+  await client.setFile("input[type=file]", [FIXTURE]);
+  const loaded = await pollUntil(
+    client,
+    `(() => {
+      const stage = document.querySelector('[data-slot="cropper-stage-view"]');
+      const row = document.querySelector('[data-slot="cropper-file-row"]');
+      return stage !== null && row !== null && row.textContent.trim() !== "";
+    })()`,
+  );
+  if (!loaded) return { missing: "the loaded cropper workbench" };
+  await client.settle();
+  const after = await read();
+
+  if ((await clickByText(client, "button", "移除")) !== true) return { missing: "移除" };
+  const restored = await pollUntil(
+    client,
+    `(() => {
+      const empty = document.querySelector('[data-slot="cropper-empty"]');
+      const stage = document.querySelector('[data-slot="cropper-stage-view"]');
+      return empty !== null && stage === null;
+    })()`,
+  );
+  if (!restored) return { missing: "the empty cropper state after 移除" };
+  await client.settle();
+
+  return { after, before };
 }
 
 async function readIconResultsState(client) {
@@ -2008,25 +2119,7 @@ async function readIconResultsState(client) {
 }
 
 async function measureIconResults(client) {
-  if (!(await reachSidebarState(client, "expanded"))) {
-    return { missing: `${SIDEBAR_TOGGLE} could not expand` };
-  }
-  await client.settle();
-  const expanded = await readIconResultsState(client);
-  if (expanded.missing !== undefined) return expanded;
-
-  if (!(await reachSidebarState(client, "collapsed"))) {
-    return { missing: SIDEBAR_TOGGLE };
-  }
-  await client.settle();
-  const collapsed = await readIconResultsState(client);
-  if (!(await reachSidebarState(client, "expanded"))) {
-    return { missing: `${SIDEBAR_TOGGLE} could not expand again` };
-  }
-  await client.settle();
-  if (collapsed.missing !== undefined) return collapsed;
-
-  return { collapsed, expanded };
+  return measureInBothSidebarStates(client, () => readIconResultsState(client));
 }
 
 async function pollUntil(client, expression) {
@@ -3205,8 +3298,14 @@ async function openPage(client, baseUrl, page) {
   if (page.convert === true) await convertOnce(client);
 }
 
+const COVER_GROUP_NAMES = ["内容", "样式", "导出"];
+
 function isCoverDesktop(page, shape) {
   return page.mediaWorkbench?.kind === "cover" && shape.width >= TOOL_WIDE_FROM;
+}
+
+function isCoverDesktopGroup(page, shape, name) {
+  return isCoverDesktop(page, shape) && COVER_GROUP_NAMES.includes(name);
 }
 
 async function openSection(client, page, section, shape) {
@@ -3219,7 +3318,7 @@ async function openSection(client, page, section, shape) {
         (name) => shape.width >= SIDEBAR_FROM || !CATEGORY_NAMES.includes(name),
       ),
       ...section.controls,
-    ].filter((name) => !(desktopCover && (name === "内容" || name === "样式" || name === "导出"))),
+    ].filter((name) => !isCoverDesktopGroup(page, shape, name)),
   );
 }
 
@@ -3491,6 +3590,8 @@ export {
   hitAreaLine,
   IMAGE_MEASURE,
   IMAGE_PANEL,
+  isCoverDesktop,
+  isCoverDesktopGroup,
   judgeRowBox,
   judgeRowFit,
   LAYOUT,
@@ -3500,6 +3601,7 @@ export {
   measureCollapsedRail,
   measureConvertMenu,
   measureCropperGeometry,
+  measureCropperSkeletonLoad,
   measureDesktopShell,
   measureFileMenu,
   measureIconResults,
@@ -3510,6 +3612,7 @@ export {
   measureTableControl,
   measureUploadBlock,
   openSection,
+  PINNED_RESULT_ROW,
   PINNED_ROW,
   placeCaretInBody,
   PREVIEW_MAX_SHARE,

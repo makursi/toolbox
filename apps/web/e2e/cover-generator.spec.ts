@@ -512,12 +512,7 @@ test.describe("the cover generator", () => {
     await expect(page.getByRole("button", { name: "image", exact: true })).toHaveCount(0);
   });
 
-  /*
-   * #91: below the desktop breakpoint the three sections are a tab row, and only
-   * the picked one is on the page. This is the claim the gate owns; how the row is
-   * drawn, and how big its targets are, is the instrument's
-   * (`docs/adr/0012-playwright-for-the-browser-gate.md`).
-   */
+  /* Below 1280px the three sections are a tab row and only the picked one is mounted (`apps/web/src/tools/cover-generator/rules.md`). */
   test("below 1280px the three sections stay a tab row with only the picked one mounted", async ({
     page,
   }) => {
@@ -553,12 +548,7 @@ test.describe("the cover generator", () => {
     await expect(page.getByRole("tab", { name: "样式" })).toBeFocused();
   });
 
-  /*
-   * #400: from 1280px up the editor is the shared three-column workbench — 内容 on
-   * the left, the live preview in the centre, 样式 and 导出 on the right — and
-   * the whole Tool fits the viewport at both acceptance widths with the site
-   * sidebar expanded or collapsed.
-   */
+  /* From 1280px the Tool is the shared three-column workbench (`apps/web/src/tools/cover-generator/rules.md`). */
   test.describe("on the desktop workbench", () => {
     for (const width of [1280, 1440] as const) {
       for (const sidebar of ["expanded", "collapsed"] as const) {
@@ -872,14 +862,7 @@ async function openSystemFontPicker(page: Page) {
   return search;
 }
 
-/**
- * Bring one of the editor's sections into view.
- *
- * Below 1280px the configuration column is a tab row whose unpicked panels are not
- * mounted (#91), so a control from another section is not on the page at all
- * until its tab is picked. At 1280px and above all three sections are already on
- * the workbench and no tab exists.
- */
+/** Bring a section's controls into view; below 1280px only its picked tab mounts them (`apps/web/src/tools/cover-generator/rules.md`). */
 async function showSection(page: Page, name: "内容" | "样式" | "导出") {
   if ((page.viewportSize()?.width ?? 1280) >= 1280) {
     await expect(page.getByRole("tab")).toHaveCount(0);

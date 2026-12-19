@@ -92,7 +92,11 @@ one.
 The instruments cover the desktop workbench too: the `cover` entry declares
 `mediaWorkbench` (288px) and its desktop anchors, and `media-workbench`,
 `cover-workbench` and `cover-icon-results` run at 1280×900 and 1440×900 in both
-site-sidebar states; the thresholds are in
+site-sidebar states. `cover-workbench` checks the complete declared
+routine-control inventory — both text fields, weight, icon controls,
+background/font controls, every appearance/style control, colours, shadow,
+filename, transparency, ratio, export scale and download — each present once,
+visible and inside its declared rail; the thresholds are in
 `apps/web/docs/design/instruments.md`. The fingerprint baseline is local:
 capture a new one with `pnpm --filter @toolbox/web fingerprint capture` when the
 page changes. `touch-targets` still measures the page's hit areas at seven

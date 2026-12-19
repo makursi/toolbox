@@ -18,7 +18,7 @@ besides this spec.
       description 裁切图片，调整比例与方向，导出 PNG、JPEG 或 WebP。; the media
       Category lists 封面生成器 first and 图片裁切 second with its description,
       and the sitemap lists the route.
-- [ ] **▣** The empty page shows the 选择图片 button and the
+- [ ] **▣** At 1280 × 900 the empty page shows the 选择图片 button and the
       hint 拖入图片，或粘贴剪贴板里的图片。 in the centre work area, the three
       named regions 左侧工具栏 / 工作区 / 右侧工具栏, and the side controls
       disabled in both toolbars; 导出裁切图片 is disabled with `先选择图片。`;
@@ -26,6 +26,13 @@ besides this spec.
       `multiple`. After one JPEG is chosen the file row and controls are
       enabled, the frame and readout are in the centre, and an export shows its
       generated sentence and 下载 link in the right toolbar inside the viewport.
+- [ ] **▣** At 1024 × 900 and 900 × 600 the narrow page renders no
+      `media-workbench` and no named side toolbars; the empty page is the drop
+      zone alone, and after a JPEG is chosen the DOM order is file row → message
+      → stage → settings → result row. The full-width `cropper-result` row is
+      sticky at the viewport's bottom before and after the page scrolls, carries
+      the export button, and shows the generated sentence and 下载 link in the
+      same row.
 - [ ] **▣** One JPEG through 选择图片 shows its file name and `原图 320 × 200`,
       the frame and the picture, the readout `裁切框 320 × 200 像素`; the frame
       has the picture's shape and the picture fills it. There is no zoom
@@ -239,17 +246,22 @@ items above:
 - The hit-area instrument (`apps/web/scripts/touch-targets.mjs`) measures the
   loaded page and the empty page at seven viewport sizes in both schemes, and at
   the three narrow sizes on a second, touch pass. Both entries declare
-  `mediaWorkbench` with a 272px rail, so `media-workbench`, `cropper-workbench`
-  and `cropper-empty-workbench` read at 1280 × 900 and 1440 × 900, expanded and
-  collapsed. Its `image-cropper` entry names 换一张, 移除, the eight handles,
-  the eight ratios, the four orientation buttons, PNG, JPEG,
-  WebP, 重置裁切, 导出裁切图片, 质量 and the shell's controls after switching to
-  JPEG through 导出格式; 导出宽度, 三分线 and 圆形头像 are declared carriers
+  `mediaWorkbench` with a 272px rail and `resultRow: true`, so
+  `media-workbench`, `cropper-workbench` and `cropper-empty-workbench` read at
+  1280 × 900 and 1440 × 900, expanded and collapsed. Its `image-cropper` entry
+  names 换一张, 移除, the eight handles, the eight ratios, the four orientation
+  buttons, PNG, JPEG, WebP, 重置裁切, 导出裁切图片, 质量 and the shell's
+  controls after switching to JPEG
+  through 导出格式; 导出宽度, 三分线 and 圆形头像 are declared carriers
   (`#cropper-export-width`, `#cropper-thirds-grid`, `#cropper-circle-avatar`),
   every one with `.touch-target`. Its `image-cropper-empty` entry has no file
   input and names 选择图片 (empty state only) with the shell's controls. The
-  loaded and empty entries both scan `outgoing: ["body"]`; the old `resultRow`
-  setting and the `pinned-result-row` Claim are gone with the sticky row.
+  loaded and empty entries both scan `outgoing: ["body"]`; `resultRow` and its
+  `pinned-result-row` Claim cover only the below-1280px sticky row: a scrolling
+  loaded page keeps the row's bottom on the viewport's bottom at the top and
+  halfway readings, and the non-scrolling empty page keeps it on the bottom at
+  all three readings; `--falsify` injects `position: static` at 390 × 900 on the
+  loaded page and `margin-top: 0` at 1024 × 900 on the empty page.
 
   The `media-workbench` Claim reads the three-column row, the two equal 272px
   rails holding while the centre grows 208px when the navigation collapses, the
@@ -275,7 +287,16 @@ items above:
   frame with circular outline and mask radii, the eight handles on the square
   bounds, and the four grid hairlines at the thirds spanning the frame,
   restoring the switch; `--falsify` injects `grid-template-columns: 1fr` on the
-  ratio group at 1440 × 900.
+  ratio group at 1440 × 900. `cropper-load-stable` runs on the empty entry at
+  1280 × 900 and 1440 × 900: it reads the three rails, file row, message, five
+  groups and result feedback, loads the shared fixture through the page's own
+  file input, reads them again, then presses 移除 to restore the empty state;
+  every box keeps its left, top and width within 1px, the fixed skeleton slots
+  keep their height, and the export section / result feedback may shrink in
+  height as the disabled reason gives way to the live region; `cropper-empty` is
+  present before and the stage after. Its `--falsify` entry sets the file row's
+  `min-height` to 0 at 1280 × 900, collapsing the empty slot while the loaded
+  row keeps its content height.
 
 - `pnpm test` runs the `core/__tests__/` suite (sniffing, admission and both
   limits, animation, all eight orientation states and the EXIF reader, frame
@@ -289,13 +310,14 @@ items above:
   and `__tests__/meta.test.ts`.
 
 The fingerprint (`apps/web/scripts/ui-fingerprint.mjs`) is a local instrument,
-not a CI step. It declares the loaded anchors — file row, message, the shared
-`media-workbench` and its left / centre / right regions, workbench, stage
-column, stage, stage fit, stage view, picture, frame mask, frame, frame outline,
-grid, crop readout, ratios, orientation, thirds, circle, export, export controls
-and result — plus `tool-page` and the shell; the old zoom readout anchor is gone
-(#395) and the old settings anchor is gone (#401). `emptyAnchors` reads
-`cropper-empty` once at 1280 × 900 light before the file is set.
+not a CI step. Below 1280px its loaded `anchors` are the pre-#399 set — file
+row, message, workbench, stage column, stage, stage view, picture, frame mask,
+frame, frame outline, grid, crop readout, `cropper-settings`, ratios,
+orientation, thirds, circle, export, export controls and result — plus
+`tool-page` and the shell; the old zoom readout anchor is gone (#395). At 1280px
+`desktopAnchors` replaces `cropper-settings` with the shared `media-workbench`
+and its left / centre / right regions and `cropper-stage-fit`. `emptyAnchors`
+reads `cropper-empty` once at 1280 × 900 light before the file is set.
 
 ## A person must still check
 
@@ -368,14 +390,17 @@ and result — plus `tool-page` and the shell; the old zoom readout anchor is go
       that the frame, the eight handles and the focus ring stay fully visible
       and are comfortable to hit at the fitted size; the readout stays under the
       stage. With no picture the skeleton stays and the side controls are
-      visibly disabled. Below 1280px the single column returns with the stage
-      first (and below 768px the mobile layout, unchanged apart from the removed
-      zoom row and the interaction model); at 1280×800 the three columns stay
-      and the page scrolls. Look at the mask's dimming, the hairline frame, the
-      thirds lines on busy and plain photos, the round avatar's outline and
-      handles, the file row's truncation, the message line, the result feedback
-      in the right rail with its text and 下载 link, in both colour schemes. The
-      instruments print the measurements; whether it reads well is a person's.
+      visibly disabled. Below 1280px the single column returns with the file row
+      and message above the stage, the settings after it, and the full-width
+      sticky result row at the end (and below 768px the mobile layout, unchanged
+      apart from the removed zoom row and the interaction model); at 1280×800
+      the three columns stay and the page scrolls. Look at the mask's dimming,
+      the hairline frame, the thirds lines on busy and plain photos, the round
+      avatar's outline and handles, the file row's truncation, the message line,
+      the result feedback in the right rail at 1280px and above and in the
+      sticky row below it, with its text and 下载 link, in both colour schemes.
+      The instruments print the measurements; whether it reads well is a
+      person's.
 - [ ] **A long run and failure by hand.** Use a large photo so 正在导出… is
       visible long enough to read; change the ratio or width during the run and
       confirm no download lands and the button returns enabled; use a real

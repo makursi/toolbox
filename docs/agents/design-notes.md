@@ -3561,7 +3561,11 @@ settled in two rounds on 2026-12-19; its spec is **#398** and its tickets are
    (including 768–1279 and mobile) both Tools keep their current reflow,
    scrolling and controls. At 1280×900 and 1440×900 the whole Tool page
    (including the workbench) fits the viewport with no page scrollbar; both
-   expanded and collapsed site-sidebar states are acceptance cases.
+   expanded and collapsed site-sidebar states are acceptance cases. The Image
+   cropper renders the shared workbench only at 1280px and up; below 1280px it
+   renders the pre-#399 single-column DOM (file row → message → stage → settings
+   → hidden input → full-width sticky result row) with no workbench or side
+   toolbars.
 2. **No visible scrollbar at the target; the work area fits the space.** The
    page and both side toolbars never present a visible scrollbar at 1280×900 or
    1440×900. The centre work area takes the remaining width and height; the
@@ -3580,8 +3584,9 @@ settled in two rounds on 2026-12-19; its spec is **#398** and its tickets are
    file rows, messages, export controls and result feedback live in the side
    toolbars. When the Image cropper has no picture, the three-column skeleton
    stays: the centre shows the upload empty state / dropzone, the side controls
-   are visible but disabled, and accepting a picture causes no layout jump. The
-   Cover generator always has a default preview and no empty state.
+   are visible but disabled, the left rail reserves the file-row slot, and
+   accepting a picture causes no layout jump. The Cover generator always has a
+   default preview and no empty state.
 5. **Cover generator: desktop shows all three groups without tabs.**
    The 内容 / 样式 / 导出 tab pages and the cross-page sticky tab row retire on
    desktop. All controls are present on the two sidebars; the layout uses
@@ -3596,8 +3601,9 @@ settled in two rounds on 2026-12-19; its spec is **#398** and its tickets are
 7. **Image cropper control allocation.** Left = file row,
    message, 常用比例, 旋转与翻转 and 三分线. Right = 圆形头像, 导出 (width,
    format, quality and 重置裁切) and the result feedback. The centre keeps the
-   stage and its crop readout. The full-width sticky result row is removed;
-   result feedback sits in the right toolbar and is visible without scrolling.
+   stage and its crop readout. The full-width sticky result row is removed on
+   desktop; result feedback sits in the right toolbar and is visible without
+   scrolling. Below 1280px the full-width sticky result row stays.
 8. **The two rails are equal-width, fixed and share a rule; the centre is
    flexible.** The numeric rail width is chosen per Tool from measured control
    fit; the two Tools are not forced to use the same pixel value. Each Tool's
@@ -3632,8 +3638,9 @@ constrained by the acceptance above, not open product choices.
   low-frequency subsections as the fallback instead.
 - **Keeping the 320px tabbed Cover editor column and large canvas, the 320px
   Image cropper settings grid, the 604px stage-width floor, the stage with no
-  height cap, or the pinned full-width result row.** The three-column workbench
-  supersedes those parts of the 2026-12-18 layout.
+  height cap, or the pinned full-width result row on desktop.** The three-column
+  workbench supersedes those parts of the 2026-12-18 layout at 1280px and up;
+  the narrow layout keeps its sticky row.
 - **Showing every icon result with a visible scrollbar, or removing the icon
   result list entirely.** The owner accepted an internal list with its scrollbar
   hidden as the single exception.

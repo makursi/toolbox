@@ -12,24 +12,17 @@ export function MediaWorkbench({
   centre,
   right,
   railClassName,
-  className,
-  leftClassName,
-  rightClassName,
 }: {
   left: ReactNode;
   centre: ReactNode;
   right: ReactNode;
   railClassName: string;
-  className?: string;
-  leftClassName?: string;
-  rightClassName?: string;
 }) {
   return (
     <div
       className={cn(
         "flex flex-col gap-8 xl:flex-row xl:items-stretch xl:gap-5",
         "[@media(min-width:1280px)_and_(min-height:900px)]:min-h-0 [@media(min-width:1280px)_and_(min-height:900px)]:flex-1",
-        className,
       )}
       data-slot="media-workbench"
     >
@@ -38,7 +31,6 @@ export function MediaWorkbench({
         className={cn(
           "flex min-w-0 flex-col gap-8 xl:flex-none xl:shrink-0 xl:gap-4 xl:px-1.5",
           railClassName,
-          leftClassName,
         )}
         data-slot="media-workbench-left"
       >
@@ -56,7 +48,6 @@ export function MediaWorkbench({
         className={cn(
           "flex min-w-0 flex-col gap-8 xl:flex-none xl:shrink-0 xl:gap-4 xl:px-1.5",
           railClassName,
-          rightClassName,
         )}
         data-slot="media-workbench-right"
       >
