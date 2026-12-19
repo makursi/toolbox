@@ -808,14 +808,15 @@ announcer，而 `readyState`
 `turbo run instruments` 到 App 的一次性、不缓存任务，执行
 `apps/web/scripts/instruments.mjs`；`pnpm dev`、`fingerprint`、`pnpm e2e` 与
 `next dev` 都不经过它。命令行是
-`pnpm instruments -- [--falsify] [--claim <name>]... [--case <width|x>]...`：不给参数就跑一次
-`touch-targets` 的默认扫描；给出的 `--falsify`、可重复的 `--claim <name>` 和
-`--case <width|x>` 原样交给现有 `touch-targets`
+`pnpm instruments -- [--falsify] [--quiet] [--claim <name>]... [--case <width|x>]...`：不给参数就跑一次
+`touch-targets` 的默认扫描；给出的 `--falsify`、`--quiet`、可重复的
+`--claim <name>` 和 `--case <width|x>` 原样交给现有 `touch-targets`
 CLI，取值和筛选语义仍由那一侧解析，runner 不另写一套。根调用把参数放在 `--`
 之后，因为 Turbo 消费这个分隔符；直接调 App 任务时接受一个可选的前导
 `--`。runner 在构建前拒绝位置参数（包括 URL）与未知参数；`--claim` / `--case`
 名册或视口取值是否有效仍由 Instrument 判定。调用方永远不能指定站点 URL：它由
-`INSTRUMENT_PORT` 构造，浏览器和量具都用 `CDP_PORT`。
+`INSTRUMENT_PORT` 构造，浏览器和量具都用 `CDP_PORT`。`--quiet`
+只收起通过的Claim、证伪条目与页标题；失败行、失败条目的完整证伪块和结尾汇总照常打印，退出码不变。
 
 **两个阶段**：先以 `[build]`
 前缀跑一次新的生产构建（`next build`），没有额外超时；构建失败直接非零退出，不启动任何角色。构建成功后先检查

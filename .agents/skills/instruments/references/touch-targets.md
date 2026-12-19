@@ -1606,7 +1606,8 @@ context; a predicate that measured something of its own could not be replayed.
 
 ### `reportResults(results)`
 
-Prints a Claim's lines and counts what failed.
+Prints a Claim's lines and counts what failed. Under `--quiet`, passing lines
+are suppressed and only failures print.
 
 ### `applyCase(client, shape, pointer, scheme)`
 
@@ -1698,16 +1699,19 @@ changed.
 `options.claims` and `options.cases` filter the falsification entries by Claim
 name and viewport; the coverage check still runs against the whole registry. No
 matching entry exits 1 instead of reporting the empty run as falsified.
+`options.quiet` skips the roster and each passing entry's detail; a failed entry
+still prints its complete block so the broken guard is diagnosable.
 
 ### Runner
 
-`touch-targets [--falsify] [--claim <name>]… [--case <width>|<width>x<height>]… [baseUrl]`
-sweeps, or proves the Claims with `--falsify`. `--claim` narrows to the named
-Claim(s); `--case` narrows to a measured width (the one case it has) or an exact
-viewport. The base URL defaults to `http://127.0.0.1:3111`, and `CDP_PORT` moves
-the debugging port for the browser and the instrument alike. An unknown Claim,
-an unmeasured viewport, or a filter that leaves no falsification entry exits 1
-before or instead of the run.
+`touch-targets [--falsify] [--quiet] [--claim <name>]… [--case <width>|<width>x<height>]… [baseUrl]`
+sweeps, or proves the Claims with `--falsify`. `--quiet` suppresses passing
+detail and keeps failures and the closing summary. `--claim` narrows to the
+named Claim(s); `--case` narrows to a measured width (the one case it has) or an
+exact viewport. The base URL defaults to `http://127.0.0.1:3111`, and `CDP_PORT`
+moves the debugging port for the browser and the instrument alike. An unknown
+Claim, an unmeasured viewport, or a filter that leaves no falsification entry
+exits 1 before or instead of the run.
 
 ### The export block
 

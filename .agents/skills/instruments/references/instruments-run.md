@@ -14,17 +14,19 @@ quote a repository path with spaces.
 `runOwned` parses the command line before any build starts. It strips one
 optional leading `--` for a direct App-task invocation; Turbo consumes its own
 `--` on the root path before the script sees the arguments. The only accepted
-forms are `--falsify`, and `--claim <name>` or `--case <width|x>` with a
-following value; a positional token (including a URL), an unknown option or a
-`--claim` / `--case` without a value exits 1 before the build or any role. The
-parser does not validate Claim names or measured viewports and does not add a
-second filter parser: that syntax and the filtering semantics remain in
+forms are `--falsify`, `--quiet`, and `--claim <name>` or `--case <width|x>`
+with a following value; a positional token (including a URL), an unknown option
+or a `--claim` / `--case` without a value exits 1 before the build or any role.
+The parser does not validate Claim names or measured viewports and does not add
+a second filter parser: that syntax and the filtering semantics remain in
 `touch-targets.mjs`'s `parseArguments`.
 
 The selected argv is serialized into `INSTRUMENT_SELECTION` for the check role.
 `runInstrument` spawns `touch-targets.mjs` with the owned site URL followed by
 those arguments, so an empty selection is the default sweep and a non-empty one
-reaches the existing CLI unchanged.
+reaches the existing CLI unchanged. `--quiet` therefore reaches the same
+`report` guard in `touch-targets.mjs`: passing lines are suppressed while
+failure lines and the closing summary remain.
 
 The run relies on the repository's pnpm 12.8.0 pin for Ctrl+C cleanup: on
 Windows the earlier pnpm did not wait for the interrupted script, so the runner

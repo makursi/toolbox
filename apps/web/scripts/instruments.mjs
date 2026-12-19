@@ -444,7 +444,7 @@ function selectionArguments(args) {
   const selected = [];
   for (let index = 0; index < remaining.length; index += 1) {
     const argument = remaining[index];
-    if (argument === "--falsify") {
+    if (argument === "--falsify" || argument === "--quiet") {
       selected.push(argument);
       continue;
     }
@@ -459,11 +459,11 @@ function selectionArguments(args) {
     }
     if (argument.startsWith("--")) {
       throw new Error(
-        `unknown argument ${argument}; use --falsify, --claim <name> or --case <width|x>`,
+        `unknown argument ${argument}; use --falsify, --claim <name>, --case <width|x> or --quiet`,
       );
     }
     throw new Error(
-      `unexpected argument ${argument}; the run owns the site URL and accepts only --falsify, --claim <name> and --case <width|x>`,
+      `unexpected argument ${argument}; the run owns the site URL and accepts only --falsify, --claim <name>, --case <width|x> and --quiet`,
     );
   }
   return selected;

@@ -1647,8 +1647,14 @@ ${WALK}
 assertNoDanglingInterpolation("MOBILE_SHEET", MOBILE_SHEET);
 assertNoDanglingInterpolation("MEASURE_MOBILE_SHEET", MEASURE_MOBILE_SHEET);
 
+let quiet = false;
+
 function report(line) {
   console.log(line);
+}
+
+function detail(line) {
+  if (!quiet) report(line);
 }
 
 async function convertOnce(client) {
@@ -3192,8 +3198,12 @@ async function runClaim(claim, ctx) {
 function reportResults(results) {
   let failures = 0;
   for (const result of results) {
-    if (!result.ok) failures++;
-    report(result.line);
+    if (result.ok) {
+      detail(result.line);
+    } else {
+      failures++;
+      report(result.line);
+    }
   }
   return failures;
 }
@@ -3346,9 +3356,9 @@ async function sweep(baseUrl, options) {
               await openSection(client, page, section, shape);
 
               if (index === 0) {
-                report(`\n${shape.width}×${shape.height} ${scheme}${pointer.label} — ${page.path}`);
+                detail(`\n${shape.width}×${shape.height} ${scheme}${pointer.label} — ${page.path}`);
               }
-              if (section.tab !== null) report(`  [${section.tab}]`);
+              if (section.tab !== null) detail(`  [${section.tab}]`);
 
               failures += await runClaims(
                 "section",
@@ -3408,7 +3418,7 @@ async function falsify(baseUrl, options) {
   );
 
   report("Falsification run — the Instrument's own guards, injected one at a time");
-  report(falsificationRoster(names));
+  detail(falsificationRoster(names));
 
   if (problems.length > 0) {
     for (const problem of problems) report(`  FAIL  ${problem}`);
@@ -3465,11 +3475,6 @@ async function falsify(baseUrl, options) {
         return runClaim(claim, ctx);
       };
 
-      report(`\n${claim.name} @${entry.case.width}×${entry.case.height} — ${claim.about}`);
-      report(
-        `  inject \`${entry.selector} { ${entry.property}: ${entry.value} }\` — ${entry.note}`,
-      );
-
       const before = await measure();
       const undo = await inject(client, entry);
       const after = await measure();
@@ -3479,18 +3484,28 @@ async function falsify(baseUrl, options) {
       const beforeRed = red(before);
       const afterRed = red(after);
       const restoredRed = red(restored);
+      const entryFailed = beforeRed.length > 0 || afterRed.length === 0 || restoredRed.length > 0;
 
-      report(`  before:   ${beforeRed.length === 0 ? "PASS" : "RED"} — ${tally(before)}`);
-      if (beforeRed.length > 0) {
-        failures++;
-        report("            (already failing before the injection, so this entry proves nothing)");
-        for (const result of beforeRed) report(`  ${result.line}`);
+      if (!quiet || entryFailed) {
+        report(`\n${claim.name} @${entry.case.width}×${entry.case.height} — ${claim.about}`);
+        report(
+          `  inject \`${entry.selector} { ${entry.property}: ${entry.value} }\` — ${entry.note}`,
+        );
+        report(`  before:   ${beforeRed.length === 0 ? "PASS" : "RED"} — ${tally(before)}`);
+        if (beforeRed.length > 0) {
+          report(
+            "            (already failing before the injection, so this entry proves nothing)",
+          );
+          for (const result of beforeRed) report(`  ${result.line}`);
+        }
+        report(`  after:    ${afterRed.length === 0 ? "STILL GREEN" : "RED"} — ${tally(after)}`);
+        for (const result of afterRed) report(`  ${result.line}`);
+        report(`  restored: ${restoredRed.length === 0 ? "PASS" : "RED"} — ${tally(restored)}`);
+        for (const result of restoredRed) report(`  ${result.line}`);
       }
-      report(`  after:    ${afterRed.length === 0 ? "STILL GREEN" : "RED"} — ${tally(after)}`);
-      for (const result of afterRed) report(`  ${result.line}`);
+
+      if (beforeRed.length > 0) failures++;
       if (beforeRed.length === 0 && afterRed.length === 0) failures++;
-      report(`  restored: ${restoredRed.length === 0 ? "PASS" : "RED"} — ${tally(restored)}`);
-      for (const result of restoredRed) report(`  ${result.line}`);
       if (restoredRed.length > 0) failures++;
     }
   } finally {
@@ -3506,7 +3521,7 @@ async function falsify(baseUrl, options) {
 }
 
 function parseArguments(argv) {
-  const options = { baseUrl: undefined, cases: [], claims: [], falsify: false };
+  const options = { baseUrl: undefined, cases: [], claims: [], falsify: false, quiet: false };
   const valueAfter = (index, option) => {
     const value = argv[index + 1];
     if (value === undefined || value.startsWith("--")) {
@@ -3519,6 +3534,10 @@ function parseArguments(argv) {
     const argument = argv[index];
     if (argument === "--falsify") {
       options.falsify = true;
+      continue;
+    }
+    if (argument === "--quiet") {
+      options.quiet = true;
       continue;
     }
     if (argument === "--claim") {
@@ -3569,6 +3588,7 @@ try {
 }
 
 const baseUrl = options.baseUrl ?? "http://127.0.0.1:3111";
+quiet = options.quiet;
 
 if (options.falsify) {
   await falsify(baseUrl, options);

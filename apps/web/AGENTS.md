@@ -73,7 +73,7 @@ loud.
 - **The pnpm store lock between two checkouts.** Two `pnpm` invocations from
   different worktrees can collide on the store's operation lock
   (`ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK … access denied`) before the task
-  starts. Run them one at a time; when a root `turbo` command dies this way, the
-  package script run from `apps/web` is the same task without the extra pnpm
-  layer. A single run that fails this way is not a collision, and the root
-  `AGENTS.md` Gotchas names the two strings.
+  starts. Run them one at a time. When a single root `turbo` task still fails
+  with the same strings, the lock directory lacks the workspace's Low label; the
+  root `AGENTS.md` Gotchas gives the one-time repair. The package script from
+  `apps/web` is the same task without Turbo's extra pnpm layer.
