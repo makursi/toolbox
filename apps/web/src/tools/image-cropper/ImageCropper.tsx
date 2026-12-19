@@ -6,6 +6,7 @@ import { MediaWorkbench } from "@/components/media-workbench/media-workbench";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useDesktopWorkbench } from "@/hooks/use-desktop-workbench/use-desktop-workbench";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
 
 import { CircleAvatar } from "./circle-avatar/circle-avatar";
@@ -195,247 +196,370 @@ export function ImageCropper() {
   const widthProblem = plan?.reason ?? null;
   const canExport =
     picture !== null && crop !== null && plan !== null && plan.size !== null && !exporting;
+  const desktopWorkbench = useDesktopWorkbench();
+
+  const startExport = () => {
+    if (picture !== null && view !== null && crop !== null && plan !== null && plan.size !== null) {
+      void start(
+        picture,
+        crop,
+        view.orientation,
+        plan.width ?? undefined,
+        {
+          format,
+          quality,
+        },
+        circle,
+        output,
+      );
+    }
+  };
+
+  const emptyPrompt = (
+    <div className="flex flex-col items-center gap-3">
+      <Button
+        className={`action-full-width touch-target ${SECONDARY_ACTION}`}
+        onClick={choose}
+        variant="outline"
+      >
+        {pickLabel}
+      </Button>
+      <p className="text-sm leading-[1.45] text-muted-foreground">{dropHint}</p>
+    </div>
+  );
+
+  const messageLine = (
+    <div aria-live="polite" className="flex min-h-5 flex-col gap-1" data-slot="cropper-message">
+      {reading ? (
+        <p className="text-sm leading-[1.45] text-muted-foreground">{readingLabel}</p>
+      ) : (
+        message !== null && (
+          <p
+            className={
+              message.kind === "refusal"
+                ? "text-sm leading-[1.45] text-destructive"
+                : "text-sm leading-[1.45] text-muted-foreground"
+            }
+          >
+            {message.text}
+          </p>
+        )
+      )}
+    </div>
+  );
+
+  const ratioRow = (
+    <RatioRow
+      disabled={empty || circle}
+      onRatioChange={changeRatio}
+      ratio={view?.ratio ?? EMPTY_EDITOR.ratioBeforeCircle}
+    />
+  );
+
+  const orientationControls = <OrientationControls disabled={empty} onAction={applyOrientation} />;
+
+  const thirdsGrid = <ThirdsGrid disabled={empty} onThirdsChange={setGrid} thirds={grid} />;
+
+  const circleAvatar = (
+    <CircleAvatar circle={circle} disabled={empty} onCircleChange={changeCircle} />
+  );
+
+  const exportHeadingElement = (
+    <h2 className="text-[18px] leading-[1.45] font-semibold" id="cropper-export-heading">
+      {exportHeading}
+    </h2>
+  );
+
+  const widthField = (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="cropper-export-width">{widthLabel}</Label>
+      <Input
+        aria-describedby={
+          widthProblem === null
+            ? "cropper-export-width-hint"
+            : "cropper-export-width-hint cropper-export-width-reason"
+        }
+        aria-invalid={widthProblem !== null}
+        autoComplete="off"
+        className="touch-target h-11"
+        disabled={empty}
+        id="cropper-export-width"
+        inputMode="numeric"
+        onChange={(event) => setWidthInput(event.currentTarget.value)}
+        placeholder={crop === null ? "" : String(exportSize(crop).width)}
+        spellCheck={false}
+        value={widthInput}
+      />
+      <p className="text-sm leading-[1.45] text-muted-foreground" id="cropper-export-width-hint">
+        {widthHint}
+      </p>
+    </div>
+  );
+
+  const resetButton = (
+    <div className="flex">
+      <Button
+        className="touch-target h-11 px-2 text-sm font-semibold"
+        disabled={empty}
+        onClick={resetCrop}
+        type="button"
+        variant="ghost"
+      >
+        {resetCropLabel}
+      </Button>
+    </div>
+  );
+
+  const exportSection = (
+    <>
+      {exportHeadingElement}
+      {widthField}
+      <ExportControls
+        disabled={empty}
+        format={format}
+        onFormatChange={changeFormat}
+        onQualityChange={changeQuality}
+        quality={quality}
+      />
+      {resetButton}
+    </>
+  );
+
+  const stage =
+    picture !== null && view !== null && crop !== null ? (
+      <CropStage
+        circle={circle}
+        desktop={desktopWorkbench}
+        file={picture.file}
+        format={picture.format}
+        grid={grid}
+        name={picture.name}
+        onViewChange={setView}
+        view={view}
+      />
+    ) : null;
+
+  const hiddenInput = (
+    // One hidden input with no `accept` or `multiple`, cleared after every pick (`apps/web/src/tools/image-cropper/rules.md`).
+    <input
+      aria-label="选择图片文件"
+      className="sr-only"
+      onChange={(event) => {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = "";
+        if (file !== undefined) importPicture([file]);
+      }}
+      ref={input}
+      type="file"
+    />
+  );
+
+  const fileRow = (
+    <section
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border pb-3 xl:min-h-16"
+      data-slot="cropper-file-row"
+    >
+      {picture !== null && (
+        <>
+          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p className="min-w-0 truncate text-base font-medium">{picture.name}</p>
+            <p className="shrink-0 text-sm text-muted-foreground">
+              {originalSize(picture.width, picture.height)}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              className="touch-target px-2 text-sm font-semibold"
+              onClick={choose}
+              variant="ghost"
+            >
+              {changePictureLabel}
+            </Button>
+            <Button
+              className="touch-target px-2 text-sm font-semibold"
+              onClick={discard}
+              variant="ghost"
+            >
+              {removeLabel}
+            </Button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+
+  const desktopResult = (
+    <div className="flex flex-col gap-2" data-slot="cropper-result">
+      {empty ? (
+        <p className="text-sm leading-[1.45] text-muted-foreground">{needPicture}</p>
+      ) : widthProblem === null ? null : (
+        <p
+          className="text-sm leading-[1.45] text-muted-foreground"
+          id="cropper-export-width-reason"
+        >
+          {widthProblem}
+        </p>
+      )}
+
+      <div aria-live="polite" className="flex min-h-5 flex-col gap-1">
+        {status === "failed" && (
+          <p className="text-sm leading-[1.45] text-destructive">{exportFailed}</p>
+        )}
+        {status === "done" && result !== null && <ResultLine result={result} />}
+      </div>
+    </div>
+  );
+
+  const narrowResultRow = (
+    <div
+      className="sticky bottom-0 z-10 mt-auto flex flex-col gap-3 border-t border-border bg-background pt-3 pb-3"
+      data-slot="cropper-result"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <Button
+          className="action-full-width touch-target h-[42px] border border-transparent px-[22px] text-base leading-4 font-semibold"
+          disabled={!canExport}
+          onClick={startExport}
+        >
+          {exporting ? exportingLabel : exportLabel}
+        </Button>
+        {picture === null ? (
+          <p className="text-sm leading-[1.45] text-muted-foreground">{needPicture}</p>
+        ) : widthProblem === null ? null : (
+          <p
+            className="text-sm leading-[1.45] text-muted-foreground"
+            id="cropper-export-width-reason"
+          >
+            {widthProblem}
+          </p>
+        )}
+      </div>
+
+      <div aria-live="polite" className="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1">
+        {status === "failed" && (
+          <p className="text-sm leading-[1.45] text-destructive">{exportFailed}</p>
+        )}
+        {status === "done" && result !== null && <ResultLine result={result} />}
+      </div>
+    </div>
+  );
 
   return (
     <div className="mt-10 -mb-10 flex flex-1 flex-col gap-8 sm:mt-12 sm:-mb-16 [@media(min-width:1280px)_and_(min-height:900px)]:min-h-0">
-      <div
-        className="flex flex-1 flex-col [@media(min-width:1280px)_and_(min-height:900px)]:min-h-0"
-        data-slot="cropper-workbench"
-      >
-        <MediaWorkbench
-          centre={
-            empty ? (
-              <section className="flex min-h-0 flex-1 flex-col" data-slot="cropper-empty">
-                <div
-                  className="add-dropzone dropzone-pad dropzone-touch-flat flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-input bg-card"
-                  data-dragging={dragging || undefined}
-                >
-                  <div className="flex flex-col items-center gap-3">
-                    <Button
-                      className={`action-full-width touch-target ${SECONDARY_ACTION}`}
-                      onClick={choose}
-                      variant="outline"
+      {desktopWorkbench ? (
+        <>
+          <div
+            className="flex flex-1 flex-col [@media(min-width:1280px)_and_(min-height:900px)]:min-h-0"
+            data-slot="cropper-workbench"
+          >
+            <MediaWorkbench
+              centre={
+                empty ? (
+                  <section className="flex min-h-0 flex-1 flex-col" data-slot="cropper-empty">
+                    <div
+                      className="add-dropzone dropzone-pad dropzone-touch-flat flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-input bg-card"
+                      data-dragging={dragging || undefined}
                     >
-                      {pickLabel}
-                    </Button>
-                    <p className="text-sm leading-[1.45] text-muted-foreground">{dropHint}</p>
-                  </div>
-                </div>
-              </section>
-            ) : view !== null && crop !== null ? (
-              <div
-                className="flex min-h-0 min-w-0 flex-1 flex-col [@media(min-width:1280px)_and_(min-height:900px)]:min-h-0"
-                data-slot="cropper-stage-column"
-              >
-                <CropStage
-                  circle={circle}
-                  file={picture.file}
-                  format={picture.format}
-                  grid={grid}
-                  name={picture.name}
-                  onViewChange={setView}
-                  view={view}
-                />
-              </div>
-            ) : null
-          }
-          left={
-            <>
-              {picture !== null && (
-                <section
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border pb-3"
-                  data-slot="cropper-file-row"
-                >
-                  <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <p className="min-w-0 truncate text-base font-medium">{picture.name}</p>
-                    <p className="shrink-0 text-sm text-muted-foreground">
-                      {originalSize(picture.width, picture.height)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Button
-                      className="touch-target px-2 text-sm font-semibold"
-                      onClick={choose}
-                      variant="ghost"
-                    >
-                      {changePictureLabel}
-                    </Button>
-                    <Button
-                      className="touch-target px-2 text-sm font-semibold"
-                      onClick={discard}
-                      variant="ghost"
-                    >
-                      {removeLabel}
-                    </Button>
-                  </div>
-                </section>
-              )}
-
-              <div
-                aria-live="polite"
-                className="flex min-h-5 flex-col gap-1"
-                data-slot="cropper-message"
-              >
-                {reading ? (
-                  <p className="text-sm leading-[1.45] text-muted-foreground">{readingLabel}</p>
+                      {emptyPrompt}
+                    </div>
+                  </section>
                 ) : (
-                  message !== null && (
-                    <p
-                      className={
-                        message.kind === "refusal"
-                          ? "text-sm leading-[1.45] text-destructive"
-                          : "text-sm leading-[1.45] text-muted-foreground"
-                      }
-                    >
-                      {message.text}
-                    </p>
-                  )
-                )}
+                  <div
+                    className="flex min-h-0 min-w-0 flex-1 flex-col [@media(min-width:1280px)_and_(min-height:900px)]:min-h-0"
+                    data-slot="cropper-stage-column"
+                  >
+                    {stage}
+                  </div>
+                )
+              }
+              left={
+                <>
+                  {fileRow}
+                  {messageLine}
+                  {ratioRow}
+                  {orientationControls}
+                  {thirdsGrid}
+                </>
+              }
+              railClassName="xl:w-[272px]"
+              right={
+                <>
+                  {circleAvatar}
+                  <section
+                    aria-labelledby="cropper-export-heading"
+                    className="flex flex-col gap-8 xl:gap-4"
+                    data-slot="cropper-export"
+                  >
+                    {exportSection}
+                    <div className="flex flex-col gap-3">
+                      <Button
+                        className="action-full-width touch-target h-[42px] border border-transparent px-[22px] text-base leading-4 font-semibold xl:w-full"
+                        disabled={!canExport}
+                        onClick={startExport}
+                      >
+                        {exporting ? exportingLabel : exportLabel}
+                      </Button>
+                    </div>
+                    {desktopResult}
+                  </section>
+                </>
+              }
+            />
+          </div>
+          {hiddenInput}
+        </>
+      ) : (
+        <>
+          {picture === null ? (
+            <section data-slot="cropper-empty">
+              <div
+                className="add-dropzone dropzone-pad dropzone-touch-flat flex flex-col items-center rounded-lg border border-dashed border-input bg-card"
+                data-dragging={dragging || undefined}
+              >
+                {emptyPrompt}
+              </div>
+            </section>
+          ) : (
+            fileRow
+          )}
+
+          {messageLine}
+
+          {picture !== null && view !== null && crop !== null && (
+            <div
+              className="flex flex-col gap-8 xl:flex-row xl:items-start xl:gap-6"
+              data-slot="cropper-workbench"
+            >
+              <div className="min-w-0 xl:flex-1" data-slot="cropper-stage-column">
+                {stage}
               </div>
 
-              <RatioRow
-                disabled={empty || circle}
-                onRatioChange={changeRatio}
-                ratio={view?.ratio ?? EMPTY_EDITOR.ratioBeforeCircle}
-              />
-              <OrientationControls disabled={empty} onAction={applyOrientation} />
-              <ThirdsGrid disabled={empty} onThirdsChange={setGrid} thirds={grid} />
-            </>
-          }
-          leftClassName={empty ? "max-xl:hidden" : undefined}
-          railClassName="xl:w-[272px]"
-          right={
-            <>
-              <CircleAvatar circle={circle} disabled={empty} onCircleChange={changeCircle} />
-
-              <section
-                aria-labelledby="cropper-export-heading"
-                className="flex flex-col gap-8 xl:gap-4"
-                data-slot="cropper-export"
+              <div
+                className="flex w-full shrink-0 flex-col gap-8 xl:grid xl:w-[320px] xl:grid-cols-2 xl:gap-x-4 xl:gap-y-8"
+                data-slot="cropper-settings"
               >
-                <h2
-                  className="text-[18px] leading-[1.45] font-semibold"
-                  id="cropper-export-heading"
+                <div className="xl:col-span-2">{ratioRow}</div>
+                <div className="xl:col-span-2">{orientationControls}</div>
+                <div className="flex flex-col gap-8">
+                  {thirdsGrid}
+                  {circleAvatar}
+                </div>
+
+                <section
+                  aria-labelledby="cropper-export-heading"
+                  className="flex flex-col gap-8"
+                  data-slot="cropper-export"
                 >
-                  {exportHeading}
-                </h2>
+                  {exportSection}
+                </section>
+              </div>
+            </div>
+          )}
 
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="cropper-export-width">{widthLabel}</Label>
-                  <Input
-                    aria-describedby={
-                      widthProblem === null
-                        ? "cropper-export-width-hint"
-                        : "cropper-export-width-hint cropper-export-width-reason"
-                    }
-                    aria-invalid={widthProblem !== null}
-                    autoComplete="off"
-                    className="touch-target h-11"
-                    disabled={empty}
-                    id="cropper-export-width"
-                    inputMode="numeric"
-                    onChange={(event) => setWidthInput(event.currentTarget.value)}
-                    placeholder={crop === null ? "" : String(exportSize(crop).width)}
-                    spellCheck={false}
-                    value={widthInput}
-                  />
-                  <p
-                    className="text-sm leading-[1.45] text-muted-foreground"
-                    id="cropper-export-width-hint"
-                  >
-                    {widthHint}
-                  </p>
-                </div>
-
-                <ExportControls
-                  disabled={empty}
-                  format={format}
-                  onFormatChange={changeFormat}
-                  onQualityChange={changeQuality}
-                  quality={quality}
-                />
-
-                <div className="flex">
-                  <Button
-                    className="touch-target h-11 px-2 text-sm font-semibold"
-                    disabled={empty}
-                    onClick={resetCrop}
-                    type="button"
-                    variant="ghost"
-                  >
-                    {resetCropLabel}
-                  </Button>
-                </div>
-
-                <div className="flex flex-col gap-3">
-                  <Button
-                    className="action-full-width touch-target h-[42px] border border-transparent px-[22px] text-base leading-4 font-semibold xl:w-full"
-                    disabled={!canExport}
-                    onClick={() => {
-                      if (
-                        picture !== null &&
-                        view !== null &&
-                        crop !== null &&
-                        plan !== null &&
-                        plan.size !== null
-                      ) {
-                        void start(
-                          picture,
-                          crop,
-                          view.orientation,
-                          plan.width ?? undefined,
-                          {
-                            format,
-                            quality,
-                          },
-                          circle,
-                          output,
-                        );
-                      }
-                    }}
-                  >
-                    {exporting ? exportingLabel : exportLabel}
-                  </Button>
-                </div>
-
-                <div className="flex flex-col gap-2" data-slot="cropper-result">
-                  {empty ? (
-                    <p className="text-sm leading-[1.45] text-muted-foreground">{needPicture}</p>
-                  ) : widthProblem === null ? null : (
-                    <p
-                      className="text-sm leading-[1.45] text-muted-foreground"
-                      id="cropper-export-width-reason"
-                    >
-                      {widthProblem}
-                    </p>
-                  )}
-
-                  <div aria-live="polite" className="flex min-h-5 flex-col gap-1">
-                    {status === "failed" && (
-                      <p className="text-sm leading-[1.45] text-destructive">{exportFailed}</p>
-                    )}
-                    {status === "done" && result !== null && <ResultLine result={result} />}
-                  </div>
-                </div>
-              </section>
-            </>
-          }
-          rightClassName={empty ? "max-xl:hidden" : undefined}
-        />
-      </div>
-
-      {/* One hidden input with no `accept` or `multiple`, cleared after every pick (`apps/web/src/tools/image-cropper/rules.md`). */}
-      <input
-        aria-label="选择图片文件"
-        className="sr-only"
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = "";
-          if (file !== undefined) importPicture([file]);
-        }}
-        ref={input}
-        type="file"
-      />
+          {hiddenInput}
+          {narrowResultRow}
+        </>
+      )}
     </div>
   );
 }

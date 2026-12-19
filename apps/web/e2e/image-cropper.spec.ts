@@ -324,6 +324,95 @@ test("the workbench skeleton disables its side controls, then keeps the picture,
   await expect(result.getByRole("link", { name: "下载", exact: true })).toBeInViewport();
 });
 
+async function readNarrowDomOrder(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const names = [
+      "cropper-file-row",
+      "cropper-message",
+      "cropper-stage",
+      "cropper-settings",
+      "cropper-result",
+    ];
+    const nodes = names.map((name) => document.querySelector(`[data-slot="${name}"]`));
+    return nodes.every((current, index) => {
+      if (index === 0) return current !== null;
+      const previous = nodes[index - 1];
+      return (
+        previous !== null &&
+        previous !== undefined &&
+        current !== null &&
+        (previous.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+      );
+    });
+  });
+}
+
+test.describe("below 1280px the Image cropper keeps its stage-first column and pinned result row", () => {
+  test.use({ viewport: { width: 1024, height: 900 } });
+
+  test("the empty state has no workbench, loading orders file row, message, stage then settings, and the sticky result row stays in the viewport", async ({
+    page,
+  }) => {
+    await open(page);
+    await expect(page.locator('[data-slot="media-workbench"]')).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: "左侧工具栏", exact: true })).toHaveCount(
+      0,
+    );
+    await expect(page.locator('[data-slot="cropper-empty"]')).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "常用比例", exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-slot="cropper-file-row"]')).toHaveCount(0);
+
+    const photo = await jpeg(page.context());
+    await chooseWithButton(page, photo);
+
+    expect(
+      await readNarrowDomOrder(page),
+      "the narrow DOM order is file row, message, stage, settings, result",
+    ).toBe(true);
+
+    const result = page.locator('[data-slot="cropper-result"]');
+    await expect(result).toHaveCSS("position", "sticky");
+    await expect(result).toBeInViewport();
+    const exportButton = result.getByRole("button", { name: "导出裁切图片", exact: true });
+    await expect(exportButton).toBeInViewport();
+
+    await page.evaluate(() => window.scrollTo(0, 100000));
+    expect(await page.evaluate(() => window.scrollY), "the narrow page scrolls").toBeGreaterThan(0);
+    await expect(result).toBeInViewport();
+    await expect(exportButton).toBeInViewport();
+
+    const downloading = page.waitForEvent("download");
+    await exportButton.click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe("photo-裁切.png");
+    await expect(result).toContainText("已生成 photo-裁切.png");
+    await expect(result.getByRole("link", { name: "下载", exact: true })).toBeInViewport();
+  });
+
+  test("at 900×600 the stage still precedes the settings and the sticky result row stays pinned", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 600 });
+    await open(page);
+    await expect(page.locator('[data-slot="media-workbench"]')).toHaveCount(0);
+
+    const photo = await jpeg(page.context());
+    await chooseWithButton(page, photo);
+
+    expect(
+      await readNarrowDomOrder(page),
+      "the stage still precedes the settings column and the sticky row follows it",
+    ).toBe(true);
+
+    const result = page.locator('[data-slot="cropper-result"]');
+    await expect(result).toHaveCSS("position", "sticky");
+    await expect(result).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 100000));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect(result).toBeInViewport();
+  });
+});
+
 test("导出格式 is one single-select choice of three, PNG first, and 质量 belongs to JPEG and WebP", async ({
   page,
 }) => {

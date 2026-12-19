@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { MediaWorkbench } from "@/components/media-workbench/media-workbench";
 import { Button as PrimitiveButton } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { Switch as PrimitiveSwitch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useDesktopWorkbench } from "@/hooks/use-desktop-workbench/use-desktop-workbench";
 
 import { CompositionCanvas } from "./composition-canvas/composition-canvas";
 import { matchesFont, type UploadedFont } from "./core/fonts";
@@ -31,6 +32,8 @@ import { useCoverFonts } from "./hooks/use-cover-fonts/use-cover-fonts";
 import { useFitScale } from "./hooks/use-fit-scale/use-fit-scale";
 import { useLucideIcons } from "./hooks/use-lucide-icons/use-lucide-icons";
 import { readAsDataUrl } from "./read-data-url";
+
+const FIELD_ROW = "xl:grid xl:grid-cols-[56px_1fr] xl:items-center xl:gap-2";
 
 /**
  * The Cover Generator: compose two texts around a centre icon on a background,
@@ -123,11 +126,7 @@ function UploadField({
   return (
     <Field
       align={centered ? "center" : "start"}
-      className={cn(
-        labelHidden
-          ? "xl:grid xl:grid-cols-1 xl:gap-1"
-          : "xl:grid xl:grid-cols-[56px_1fr] xl:items-center xl:gap-2",
-      )}
+      className={cn(labelHidden ? "xl:grid xl:grid-cols-1 xl:gap-1" : FIELD_ROW)}
       htmlFor={id}
       label={label}
       labelClassName={labelHidden ? "xl:sr-only" : undefined}
@@ -164,30 +163,6 @@ function UploadField({
         </p>
       )}
     </Field>
-  );
-}
-
-const DESKTOP_WORKBENCH_QUERY = "(min-width: 1280px)";
-
-function subscribeToDesktopWorkbench(onChange: () => void): () => void {
-  const query = window.matchMedia(DESKTOP_WORKBENCH_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function isDesktopWorkbench(): boolean {
-  return window.matchMedia(DESKTOP_WORKBENCH_QUERY).matches;
-}
-
-function isDesktopWorkbenchOnServer(): boolean {
-  return false;
-}
-
-function useDesktopWorkbench(): boolean {
-  return useSyncExternalStore(
-    subscribeToDesktopWorkbench,
-    isDesktopWorkbench,
-    isDesktopWorkbenchOnServer,
   );
 }
 
@@ -365,11 +340,7 @@ export function CoverGenerator() {
                   transition) before it asserts anything about a query that matches
                   nothing. Waiting for the absence of rows passes before the lazily
                   imported icon set has landed, which is the recorded failure mode. */}
-        <Field
-          className="xl:grid xl:grid-cols-[56px_1fr] xl:items-center xl:gap-2"
-          htmlFor="cover-icon-search"
-          label="搜索图标"
-        >
+        <Field className={FIELD_ROW} htmlFor="cover-icon-search" label="搜索图标">
           <Input
             className="cover-field touch-target h-11"
             id="cover-icon-search"
@@ -507,11 +478,7 @@ export function CoverGenerator() {
         {/* The picker is the registry's `Popover` + `Command`, with the
                   substring filter left to this Tool's pure `matchesFont`
                   (`apps/web/src/tools/cover-generator/rules.md`). */}
-        <Field
-          className="xl:grid xl:grid-cols-[56px_1fr] xl:items-center xl:gap-2"
-          htmlFor="cover-font"
-          label="系统字体"
-        >
+        <Field className={FIELD_ROW} htmlFor="cover-font" label="系统字体">
           <Popover onOpenChange={setFontPickerOpen} open={fontPickerOpen}>
             <PopoverAnchor asChild>
               <div className="relative">
@@ -729,7 +696,7 @@ export function CoverGenerator() {
         {/* A colour field is the composed cover's own colour, not the
                   interface's, so the swatch may be any colour
                   (`apps/web/docs/design/colour.md`). */}
-        <div className="flex flex-col gap-6 xl:order-5 xl:col-span-2 xl:grid xl:grid-cols-3 xl:gap-2">
+        <div className="flex flex-col gap-6 xl:order-5 xl:col-span-2 xl:grid xl:grid-cols-3 xl:gap-x-2 xl:gap-y-1">
           <Field htmlFor="cover-text-color" label="文字颜色">
             <input
               className="cover-field touch-target h-11 w-full"
@@ -739,20 +706,28 @@ export function CoverGenerator() {
               value={composition.textColor}
             />
           </Field>
-          <Field htmlFor="cover-icon-color" label="图标颜色">
-            <input
-              className="cover-field touch-target h-11 w-full"
-              disabled={composition.colorSync}
-              id="cover-icon-color"
-              onChange={(event) => set({ iconColor: event.currentTarget.value })}
-              type="color"
-              value={composition.iconColor}
-            />
-            {iconReason !== null && !desktopWorkbench && (
-              <p className="text-sm text-[var(--site-dimmed)] xl:text-xs">{iconReason}</p>
+          <div className="flex flex-col gap-2 xl:contents">
+            <Field htmlFor="cover-icon-color" label="图标颜色">
+              <input
+                className="cover-field touch-target h-11 w-full"
+                disabled={composition.colorSync}
+                id="cover-icon-color"
+                onChange={(event) => set({ iconColor: event.currentTarget.value })}
+                type="color"
+                value={composition.iconColor}
+              />
+            </Field>
+            {iconReason !== null && (
+              <p className="text-sm text-[var(--site-dimmed)] xl:col-span-3 xl:text-xs">
+                {iconReason}
+              </p>
             )}
-          </Field>
-          <Field htmlFor="cover-background-color" label="背景颜色">
+          </div>
+          <Field
+            className="xl:col-start-3 xl:row-start-1"
+            htmlFor="cover-background-color"
+            label="背景颜色"
+          >
             <input
               className="cover-field touch-target h-11 w-full"
               id="cover-background-color"
@@ -762,11 +737,6 @@ export function CoverGenerator() {
             />
           </Field>
         </div>
-        {iconReason !== null && desktopWorkbench && (
-          <p className="text-sm text-[var(--site-dimmed)] xl:order-6 xl:col-span-2 xl:text-xs">
-            {iconReason}
-          </p>
-        )}
 
         <hr className="border-t border-[var(--site-hairline)] xl:hidden" />
         <ToggleGroup
@@ -787,7 +757,7 @@ export function CoverGenerator() {
           ))}
         </ToggleGroup>
         <Field
-          className="xl:order-8 xl:col-span-2 xl:grid xl:grid-cols-[56px_1fr] xl:items-center xl:gap-2"
+          className={cn("xl:order-8 xl:col-span-2", FIELD_ROW)}
           htmlFor="cover-shadow-color"
           label="阴影颜色"
         >
@@ -825,7 +795,7 @@ export function CoverGenerator() {
         data-layer="primitive"
         data-slot="cover-panel-export"
       >
-        <div className="flex flex-col gap-2 xl:grid xl:grid-cols-[56px_1fr] xl:items-center xl:gap-2">
+        <div className={cn("flex flex-col gap-2", FIELD_ROW)}>
           <Label className="xl:text-xs" htmlFor="cover-filename">
             文件名
           </Label>
@@ -875,7 +845,7 @@ export function CoverGenerator() {
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <div className="flex flex-col gap-2 xl:grid xl:grid-cols-[56px_1fr] xl:items-center xl:gap-2">
+        <div className={cn("flex flex-col gap-2", FIELD_ROW)}>
           <span className="text-sm leading-none font-medium xl:text-xs" id="cover-scale-label">
             导出缩放
           </span>

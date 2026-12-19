@@ -290,7 +290,7 @@ input[type="range"].touch-target::after {
 /*
  * The media workbench's fitted object takes the smaller of the centre box's
  * width and its height times the media aspect at the desktop target
- * (`docs/agents/design-notes.md`).
+ * (`apps/web/docs/design/layout.md`).
  */
 @media (min-width: 1280px) and (min-height: 900px) {
   .media-fit {
