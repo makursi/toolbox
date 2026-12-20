@@ -73,7 +73,19 @@ loud.
 - **The pnpm store lock between two checkouts.** Two `pnpm` invocations from
   different worktrees can collide on the store's operation lock
   (`ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK … access denied`) before the task
-  starts. Run them one at a time. When a single root `turbo` task still fails
-  with the same strings, the lock directory lacks the workspace's Low label; the
-  root `AGENTS.md` Gotchas gives the one-time repair. The package script from
-  `apps/web` is the same task without Turbo's extra pnpm layer.
+  starts. Serialize invocations. If a single checkout still fails, check the
+  Windows integrity label on `%LOCALAPPDATA%\pnpm-store-operation-locks`.
+  Low-integrity child processes also need a writable temp directory. Confirm the
+  failing path before changing permissions.
+
+## Browser and build diagnostics
+
+- Install Chromium once with
+  `pnpm --filter @toolbox/web exec playwright install chromium`. For one spec
+  use `pnpm --filter @toolbox/web exec playwright test <spec>`.
+- A Turbopack worker exiting with `0xc0000142` can be transient. Retry once. If
+  a build raced an edit, finish editing before rerunning.
+- Keep Oxfmt at two threads on this machine to prevent worker allocation
+  failures. Run `pnpm fmt` after Next regenerates its agent block.
+- For a shadcn TLS reset check the wrapper with `SHADCN_WRAPPER_INFO=1`. See
+  `.agents/skills/shadcn/SKILL.md` for its location.

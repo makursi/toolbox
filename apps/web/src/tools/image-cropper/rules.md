@@ -3,7 +3,7 @@
 > **管什么**：这个 Tool 自己的设计与规则——取景模型、输入与准入、导出面、圆形头像与透明、三分线、重置、键盘与指针、访客文案、量具声明。**只约束 image-cropper；站点级规则**（外壳、设计语言、CSP、组件层、Tool 契约）在
 > `apps/web/docs/design.md` 与
 > `apps/web/docs/design/`，两者不互相重复。站点文档只装站点级规则，一个工具的私有规则住在这里，见
-> `docs/adr/0014-tool-scoped-rules-live-with-the-tool.md`。**和它一起读**：`README.md`（怎么工作）、`qa-checklist.md`（门禁与手工清单）、`docs/agents/design-notes.md`
+> `docs/adr/0014-tool-scoped-rules-live-with-the-tool.md`。**和它一起读**：`README.md`（怎么工作）、`qa-checklist.md`（门禁与手工清单）、`docs/agents/design-history.md`
 > 的 `Image cropper`（2026-12-17；规格 #370）与
 > `Image cropper — fixed picture and a wider workbench`（2026-12-18；规格 #390）两棵树——后者取代前者的固定框与缩放分支；还有
 > `Media workbench — side toolbars around a fitted work area`（2026-12-19；规格 #398）——它在 1280px 及以上取代 2026-12-18 树的两栏工作台、604px 舞台下限 / 无高度上限与钉住的结果行；低于 1280px 仍保留旧的单栏布局与整宽 sticky 结果行。固定图片、无缩放、比例 / 重置、方向与 1280px 满宽规则保留；已定与已否分支的来由在那里，约束仍以本文件与站点文档为准。
@@ -476,7 +476,7 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
 
 ## 指向
 
-- 设计树：`docs/agents/design-notes.md` 的
+- 设计树：`docs/agents/design-history.md` 的
   `Image cropper`（2026-12-17；规格 #370，票 #371–#384）与
   `Image cropper — fixed picture and a wider workbench`（2026-12-18；规格 #390，票 #391–#396）两节；后者取代前者的固定框与缩放分支。还有
   `Media workbench — side toolbars around a fitted work area`（2026-12-19；规格 #398，票 #399–#402）——它取代 2026-12-18 树的两栏工作台、604px 舞台下限 / 无高度上限与钉住的结果行，固定图片、无缩放、比例 / 重置、方向与 1280px 满宽规则保留。设计树记已定与已否的分支和原因，它是记录，不是绑定规则；约束以本文件与站点文档为准。
@@ -489,4 +489,4 @@ KB），句子结构固定；访客可见文案不用长破折号、短破折号
 - 量具：`apps/web/scripts/touch-targets.mjs`、`apps/web/scripts/ui-fingerprint.mjs`，说明在
   `apps/web/docs/design/instruments.md` 与
   `.agents/skills/instruments/references/`。
-- 运行证据：`apps/web/docs/design/log.md`（条目标注归属与时间）；指纹基线是本地文件，不在仓库里。
+- 运行证据：`apps/web/docs/design/log.md`（按日期或工单号查历史快照）；指纹基线是本地文件，不在仓库里。

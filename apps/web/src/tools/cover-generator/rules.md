@@ -5,7 +5,7 @@
 > `apps/web/docs/design/`，两者不互相重复。站点文档只装站点级规则，一个工具的私有规则住在这里，见
 > `docs/adr/0014-tool-scoped-rules-live-with-the-tool.md`（issue
 > #50 的拷打结论）。**和它一起读**：`apps/web/docs/design.md`（站点级规则）、`docs/adr/0005-no-outbound-requests.md`、
-> `docs/agents/design-notes.md` 的
+> `docs/agents/design-history.md` 的
 > `Media workbench — side toolbars around a fitted work area`（2026-12-19；规格 #398，取代本文件原「所有宽度同一套」的 320px 分页签编辑器列规则）。
 
 ## 词汇
@@ -187,10 +187,10 @@
 
 ## 指向
 
-- 设计树：`docs/agents/design-notes.md` 的
+- 设计树：`docs/agents/design-history.md` 的
   `Media workbench — side toolbars around a fitted work area`（2026-12-19；规格 #398，票 #399–#402）取代本工具旧的 320px 分页签编辑器列规则。
 - 截图引擎：`@zumer/snapdom`（MIT、~244 KB、维护中；`blob:`
   与严格 CSP 行为无文档，实验见 README）。
 - 比例基准：1:1@1080×1080 · 4:3@1320×990（=站点自己 Tool
   Card 封面那一档，`assets/inbox/README.md`）· 16:9@1280×720 · 21:9@2560×1080。
-- 历次浏览器验证的证据：`apps/web/docs/design/log.md`（条目标注了归属与时间）。
+- 历次浏览器验证的证据：`apps/web/docs/design/log.md`（按日期或工单号查历史快照）。

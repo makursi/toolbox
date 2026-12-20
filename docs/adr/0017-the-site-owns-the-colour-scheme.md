@@ -36,7 +36,7 @@ the attribute, the storage key and the two hooks the switch used went with it.
   it would keep the library's name in the site's own module forever, and the
   value is a preference rather than data. The next time the switch is used, the
   choice is stored under the new key.
-- The scheme is covered by the gate now (`apps/web/e2e/colour-scheme.spec.ts`),
+- The scheme is covered by the gate now (`apps/web/e2e/color-scheme.spec.ts`),
   which it never was while the library owned it. The ticket's own user story
   names that risk — "the site's manual switch is not lost with the library that
   happened to implement it" — and a spec was the only way to answer it rather

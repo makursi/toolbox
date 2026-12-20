@@ -12,12 +12,9 @@
 
 ## 不变量
 
-**分两类，分法本身就是组件层迁移这一轮的结论（#122）。**
-**美学项**是选择，所以随组件层一起重新打开，由 #116 重新定并重新量过；**强制项**是原样带过的，因为它们各自被某个**能变红的东西**或者一条谁都逃不掉的策略盯着——门禁、量具、单测、CSP，或
-`apps/web/docs/design/checklist.md`
-里那条要人过的手过项——所以换组件层不是动它们的理由。纯黑与纯白在强制项那一组，因为它是**量出来的结论**而不是口味（`docs/adr/0007-warm-monochrome-design-language.md`）。每条一行、不写理由，规则本身与它的例外在箭头指向的文件里。
+美学项和强制项的取舍见 `docs/adr/0018-one-component-layer.md`。
 
-**美学项——本次工作重新打开：**
+**美学项**
 
 - **没有强调色**：颜色只用来表达语义，也就是错误。→
   `apps/web/docs/design/colour.md`
@@ -56,7 +53,7 @@
 | 量具的读数（命中区域、结构快照）与自有运行            | `apps/web/docs/design/instruments.md`                                                                      | 用法、代码地图与每条 Claim 的散文在 `.agents/skills/instruments/`（model-invoked skill，量具任务到来时自己触发）；规则在本模块；脚本在 `apps/web/scripts/`：`touch-targets.mjs` 与它的名册 `touch-target-claims.mjs`（#304）、`ui-fingerprint.mjs`、两者共用的连接层 `cdp.mjs` 与 `cdp-response.mjs`、两者共用的启动脚本 `instrument-browser.mjs`（#303，只起浏览器、不量任何东西），以及默认拥有的 `pnpm instruments` 运行器 `instruments.mjs`。 |
 | 无障碍：axe 的对比度、名字与角色                      | `apps/web/docs/design/instruments.md` 的「无障碍」一节                                                     | `apps/web/e2e/accessibility.spec.ts`（门禁的一步，#306）                                                                                                                                                                                                                                                                                                                                                                                          |
 | 合并前要过的检查                                      | `apps/web/docs/design/checklist.md`                                                                        | 半数是命令（`pnpm test`、`pnpm --filter @toolbox/web touch-targets`、`pnpm e2e`），半数是手过                                                                                                                                                                                                                                                                                                                                                     |
-| 还没做完的事、历次验证的证据                          | `apps/web/docs/design/log.md`                                                                              | —                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 验证方法、遗留问题与历史证据入口                      | `apps/web/docs/design/log.md`                                                                              | —                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 想加一个新图形、新依赖、新模式                        | 本文件的「明确否掉的做法」                                                                                 | —                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 某个 Tool 自己的设计规则（页面结构/组件/词汇/导出面） | `src/tools/<slug>/rules.md`（先例：`apps/web/src/tools/image-converter/rules.md`，它的 README 有链接）     | Tool 自己的组件与实现；站点文档只装站点级规则，见 `docs/adr/0014-tool-scoped-rules-live-with-the-tool.md`                                                                                                                                                                                                                                                                                                                                         |
 
@@ -113,25 +110,5 @@ UI 改动由三套 skill 协议共同约束，三者在动手前都已被完整�
 `h-screen` 而不是
 `min-h-[100dvh]`；Tailwind 的重阴影；纯黑与纯白（**导出的图片像素不算**：JPEG 的压平底色就是纯白）。
 
-**把「站点同时存在两个组件层」当成常态**，也写在这里——它和上面那串不同，因为它**不是一个可以顺手捡起来的做法，而是一个有期限的状态**：#111 这一轮**故意**造出两层，但只在试点的一页上、且带明确的退出条件——试点页上旧层彻底退场（`#132`）、指纹恢复完整比对并重新基线化（`#133`）、设计语言定稿后由新的 ADR 取代
-`docs/adr/0016-the-component-layer-is-shadcn-ui-again.md`。那之后两层态就结束了，任何「再留一层也无妨」的提议都要当作新决定重新论证，而不是当作既有事实。
-
-**这条期限在 2026-10-05 走完了第一格，2026-10-06 走完了第二格与第三格。** `#132`
-之后，**封面生成器这一页**上已经没有旧组件层的任何一个组件——不是「分批都落了」推出来的，而是被量具的一条声明读出来的：`touch-targets.mjs`
-的 `no-outgoing-layer` 扫一遍声明过的区域，`mantine-*`
-类名的命中数必须是 0。**`#163`
-之后外壳也不在旧层上了**：页头（含配色开关的按钮）、页脚、404 页与工具卡片都画在新层上，封面页与 404 页因此**整份文档**都是零命中。**`#164`
-之后第二个 Tool 也开始了**：image-converter 的拖放区与五张格式卡（含勾选框、以及撑满整行的那一个
-`<label for>`）搬到了新层；**`#165`
-之后它的文件列表也跟着搬了**（计数行、清空、一行一个文件的行与移除叉、以及拒绝清单那个框）；**`#166`
-之后这一页整体搬完了**——动作行（转换 / 取消 / 禁用理由）、进度条、失败清单、输出行与 ZIP 按钮，`globals.css`
-里最后一条写给旧库类名的站点规则也随之删掉。**`#167`
-之后首页也搬完了**（hero 的标题与描述、以及工具网格本身），而且指纹报的是
-`ALL IDENTICAL`——这一次搬家一个读数都没动。**`#168`
-之后旧组件层整个离开了 App**：依赖从 `package.json` 与 lockfile 里消失，两条
-`@import` 与 `@layer` 里的 `mantine` 一起走了，`theme.ts` 与 `providers.tsx`
-删掉、token 的源头只剩一端，文档默认排版改由 `globals.css` 的 `body`
-规则承担，配色有了本站自己的主人（`src/lib/color-scheme.ts`，见
-`docs/adr/0017-the-site-owns-the-colour-scheme.md`）。**两层态到此结束**：站点的每一页、每一处样式都只有一层，指纹与量具在全站范围报的是同一件事——**退出条件对整站成立**，接任的 ADR 是
-`docs/adr/0018-one-component-layer.md`。本轮（让站点只剩一层：外壳、第二个 Tool、首页、Mantine 的退场）的登记、判据与票表在
-`docs/drafts/one-layer-site.md`（**已归档**，末尾有收口一段：七张票怎么落的、多出来的三件事、四条例外）——它继承的就是试点那一轮验证过的纪律（先解绑、证明能红、再搬）。
+**长期并存两套组件库**。本站只维护一套由 shadcn 生成的 Primitive。迁移已经结束，取舍见
+`docs/adr/0018-one-component-layer.md`。

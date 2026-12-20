@@ -22,385 +22,91 @@ Next.js site made of single-purpose browser tools.
 
 ## Commands
 
-| Command                                    | Purpose                                            |
-| ------------------------------------------ | -------------------------------------------------- |
-| `pnpm dev`                                 | run the site via `turbo run dev`                   |
-| `pnpm start`                               | serve the production build                         |
-| `pnpm build`                               | production build                                   |
-| `pnpm lint`                                | `oxlint --type-aware --deny-warnings` per package  |
-| `pnpm lint:fix`                            | same, with `--fix`                                 |
-| `pnpm typecheck`                           | `tsc --noEmit` per package                         |
-| `pnpm test`                                | run Vitest via `turbo run test`                    |
-| `pnpm e2e`                                 | the browser gate below, via `turbo run e2e`        |
-| `pnpm instruments`                         | owned touch-target run, default or selection       |
-| `pnpm fmt`                                 | format the repo with Oxfmt                         |
-| `pnpm fmt:check`                           | check formatting without writing                   |
-| `pnpm check:readme`                        | check the two READMEs against each other           |
-| `pnpm check:docs`                          | check the instruments' manifest both ways          |
-| `pnpm check:docs --falsify`                | prove the manifest check can fail                  |
-| `pnpm check:comment-pointers`              | every pointer a comment carries resolves           |
-| `pnpm check:comment-pointers --falsify`    | prove the pointer check can fail                   |
-| `pnpm check:instrument-comments`           | enforce ADR-0022's rule on the instruments         |
-| `pnpm check:instrument-comments --falsify` | prove the check can fail                           |
-| `pnpm check:primitive-comments`            | the generated Primitive layer carries no comment   |
-| `pnpm check:primitive-comments --falsify`  | prove the check can fail                           |
-| `pnpm check:banned-calls`                  | the source rules no linter can express             |
-| `pnpm check:banned-calls --falsify`        | prove the source rules can fail                    |
-| `pnpm census:comments`                     | report comment mass per surface; not in the gate   |
-| `pnpm gate`                                | the CI chain locally (`--full` adds build and e2e) |
+Use `pnpm dev` for development and `pnpm build` then `pnpm start` for manual UI
+checks. Run `pnpm fmt` after builds or generation. Root scripts delegate to
+Turborepo except repo-wide tooling. See `package.json` for commands.
 
-**The two instruments** live in `apps/web/scripts/` (`node:` plus CDP, against
-the Chromium `instrument-browser.mjs` starts — the launcher measures nothing and
-takes `@playwright/test`; the shared `cdp.mjs` takes none and the owned run's
-`instruments.mjs` takes `concurrently`).
-`pnpm --filter @toolbox/web fingerprint capture|compare` (`ui-fingerprint.mjs`)
-snapshots every page at five widths in both colour schemes and diffs two
-snapshots; it stays local. `pnpm --filter @toolbox/web touch-targets`
-(`touch-targets.mjs`) measures every `.touch-target` control's hit area and
-checks the controls and regions each page declares. **CI runs that one**, with
-its falsification mode, as the Hit areas step in `.github/workflows/ci.yml` —
-after the gate, on the build the gate already drove, with the browser the gate
-pinned. What it can fail on is in the instruments' module
-(`apps/web/docs/design/instruments.md#touch-targets`), and how to run or edit
-either instrument — including starting the browser with
-`pnpm --filter @toolbox/web instrument-browser` — is in the model-invoked
-`instruments` skill (`.agents/skills/instruments/SKILL.md`). `pnpm instruments`
-is the owned touch-target run: one fresh production build, then `server`,
-`browser` and `check` in one terminal, running the default sweep or passing the
-selection after the root `--` (`--falsify`, `--quiet`, repeatable
-`--claim <name>` and `--case <width|x>`) unchanged to `touch-targets`;
-positional URLs and unknown arguments are refused. Its rules are in
-`apps/web/docs/design/instruments.md#instruments` and its code map is in that
-skill's `references/instruments-run.md`.
-
-`pnpm e2e` is the other half, and it **is** a `turbo` task: `@playwright/test`
-against a production build, in `apps/web/e2e/`, never on `dev`. **The gate's
-`webServer` is the one owner of that build** (`apps/web/playwright.config.ts`):
-it runs `next build && next start` with the gate's own environment. The `e2e`
-task does **not** depend on `build` in `turbo.json`. It needs its browser once
-per machine — `pnpm --filter @toolbox/web exec playwright install chromium`; on
-a slow link
-`PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright` turns
-ten minutes into one.
+- `pnpm gate` runs format, docs and source checks including falsifications,
+  type-aware Oxlint (warnings fail), types and Vitest. It runs on pre-push. Run
+  it by hand if hooks were bypassed.
+- `pnpm gate --full` adds build and E2E. Playwright owns its production build
+  and server. Use a free `PW_PORT` per worktree to avoid silent reuse.
+- `pnpm instruments` owns a fresh build, browser and server for hit areas. CI
+  runs hit areas and falsification separately. For selection, fingerprints,
+  measurements or script changes load `.agents/skills/instruments/SKILL.md`.
 
 ## Layout
 
-- `apps/web` — the only App, arranged the way Next.js documents for a project
-  that uses `src` (see “Project structure and organization” in the installed
-  `next` package's docs). `src/app` is the routing tree plus this project's own
-  site-level files there (`globals.css` — the layer order, the document's
-  typography, and the handful of rules that are geometry rather than decoration
-  — the tests for the icon check, and `css-properties.d.ts`, which types a `--*`
-  custom property on `style` so no call site needs a cast).
-- The rest of `src` is ours, and the rule for it is **who owns it**: code a
-  route or a Tool owns lives with it — a Tool's whole implementation is
-  `src/tools/<slug>/` (`core/` pure and tested, `worker/`, `hooks/`, `meta.ts`,
-  `README.md`), and the Tool Registry is `src/tools/registry.ts` with its
-  `ToolMeta` in `src/tools/types.ts`; code no single route owns goes to
-  `src/components/<name>/<name>.tsx`, `src/hooks/<name>/<name>.ts`, or
-  `src/lib/` for helpers that are not UI.
-- `apps/web/src/server/` — the App's server-only layer, and **the only code that
-  runs only on the server**: every file imports `server-only`, it is the only
-  thing that talks to the image store, and it is the only reader of that store's
-  environment (`BLOB_FAKE`, `BLOB_INVENTORY_TOKEN`; the store id and the
-  platform's short-lived OIDC token are read by the SDK itself). It returns
-  minimal data (a pathname and a content type; an object's pathname, size and
-  upload time for the inventory — never an SDK object) and states its
-  authorisation as the origin check, the content checks, and the bearer token
-  the inventory requires **only when that token is configured**. The route
-  handlers under `src/app/api/images/` are thin wrappers that hold no
-  `process.env` read and no storage call. `SITE_URL` and `NEXT_PUBLIC_BLOB_HOST`
-  keep the readers they already have (`src/lib/site.ts`, the Tool's
-  `core/blob-host.ts`): this layer owns the store's configuration, not every
-  environment value in the App. The decision that created it is
-  `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`.
-- Directory name equals file name, kebab-case, and no barrel files: every import
-  names the file it wants.
-- **Ownership is the threshold here, not the number of consumers** — Conventions
-  names the one place consumer count decides (`packages/*`).
-- `packages/tsconfig` — the only Package: shared TypeScript config, no runtime
-  code.
-- **A runner's config sits at the package root; the code it configures lives in
-  the directory it names.** `apps/web/playwright.config.ts` configures
-  `apps/web/e2e/`, `apps/web/vitest.config.ts` configures the `__tests__/`
-  directories under `src/`. Which tier a browser check belongs to is a rule of
-  its own, in Conventions below.
-- **Docs are repo-level or App-level by the ownership rule above.** At the root:
-  `docs/adr/` — decisions worth not re-litigating — `docs/agents/` — how agents
-  file issues and read these docs — and `CONTEXT.md`, the vocabulary. Inside the
-  App: `apps/web/docs/design.md` — the entry to the design doc set, with one
-  module per rule area under `apps/web/docs/design/` — and
-  `apps/web/docs/adding-a-tool.md` — the contract for the thing this repo does
-  most: what a Tool has to pass, which files it touches, where its code lives,
-  and the order the work happens in.
+- One Tool lives in `apps/web/src/tools/<slug>/` including metadata and pure
+  core. Register in `src/tools/registry.ts`. For new Tools follow
+  `apps/web/docs/adding-a-tool.md`.
+- Keep route-owned code with its route. Shared UI and hooks live under
+  `src/components/<name>/<name>.tsx` and `src/hooks/<name>/<name>.ts`, helpers
+  under `src/lib/`. Use kebab-case, direct imports and no barrels. Generated
+  Primitives follow their generator. Move code to `packages/*` only for a second
+  workspace consumer.
+- Only `apps/web/src/server/` talks to the image store or reads its private
+  configuration. Import `server-only` there. Keep route handlers thin and
+  preserve the checks in
+  `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md`. Server-only
+  values stay out of client bundles. Track build inputs in `turbo.json`.
 
 ## Conventions
 
-- **Root scripts only delegate.** Root `package.json` runs `turbo run <task>`;
-  the actual task commands live in each package. Never put task logic in the
-  root. The exception is repo-level tooling that belongs to no package: `fmt`
-  and `fmt:check` run Oxfmt across the whole repository, `check:readme` runs
-  `scripts/check-readme-parity.mjs` across its two READMEs, and `gate` runs
-  `scripts/gate.mjs` — the CI chain for the whole repository; none has a package
-  to live in, and none gains parallelism or caching as a task.
-- **A Tool is not a Package.** No `packages/<tool-name>`. Shared code moves to
-  `packages/*` when a second consumer reuses it, and Tool metadata lives beside
-  its implementation.
-- **Toolchain is Oxlint + Oxfmt.** There is no ESLint, Prettier or Biome
-  anywhere; do not add configuration for them. Lint config is a root baseline
-  (`.oxlintrc.json`) plus small per-package files that `extends` it — only
-  `rules`, `plugins` and `overrides` are inheritable, so `env`, `settings` and
-  `ignorePatterns` stay per package.
-- **Type-aware linting runs from package scripts**
-  (`oxlint --type-aware --deny-warnings`), never from `lint-staged`, which runs
-  only `oxfmt` and a non-type-aware `oxlint --fix` on staged files. **A warning
-  is a failure**: `suspicious` is a warn category, so without `--deny-warnings`
-  a rule still prints and the run still exits 0 — which is how `no-shadow`
-  reported a shadowed helper in `image-header.ts` and nothing stopped it.
-- **Types are checked by `tsc`**, not by Oxlint's `--type-check` (still
-  experimental).
-- **Tests are Vitest unit tests in a `__tests__` directory beside the code they
-  cover, named `*.test.ts`.** They run in a Node environment with no Next or
-  DOM, and `@/*` resolves through `apps/web/vitest.config.ts`; see
-  `docs/adr/0003-vitest-for-unit-tests.md`. `vite` is a required peer of
-  `vitest`, so the two are versioned together in the catalog.
-- **Browser checks split by what they claim, not by tool.** An **instrument**
-  (`apps/web/scripts/`, `node:` plus CDP, connecting to a Chrome — one you
-  started, or the one the CI step starts for the hit areas) measures the
-  rendered page and prints numbers — geometry, computed style, whether anything
-  moved — and it **reaches the state it measures** itself where a region only
-  exists there: dropping a file, pressing the page's own action. Reaching a
-  state is not asserting it, so what the site _does_ — the bytes that come out,
-  the names they carry, the requests it makes — stays the gate's. A **gate**
-  (`apps/web/e2e/`, `@playwright/test`) asserts what the site does and blocks a
-  PR, on every change, against the production build. A claim about how something
-  is drawn goes in `scripts/`; a claim about what it does goes in `e2e/`; when
-  it could be either, `scripts/` wins, because geometry wants pixels rather than
-  an expectation. Both words are defined in `CONTEXT.md` and the reasoning is in
-  `docs/adr/0012-playwright-for-the-browser-gate.md`. The instrument that
-  carries a threshold — the hit areas — runs in CI as well; the one whose
-  "before" is a file a person saved stays local. **The directories are named for
-  the tier, not for the tool, and neither is a `tests/`**: the unit tests are
-  already `__tests__/*.test.ts` beside the code they cover, so a third name
-  would say nothing about which runner runs what.
-- **CI is the eight steps in `.github/workflows/ci.yml`, and `pnpm gate` is that
-  chain locally** — format, the document checks and the source rules with their
-  falsification runs, lint, types, tests, then `--full` adds `build` and `e2e`;
-  the hit-area instrument stays CI's step because it needs a server and a
-  Chrome. **The `e2e` step's own build is the one its server serves**
-  (`apps/web/playwright.config.ts`'s `webServer`), so the `build` step before it
-  is the tree's build check rather than a cache the gate reads — the gate must
-  not serve a build made outside its environment. The pre-push hook runs
-  `pnpm gate`, and a commit that bypasses the hooks with `--no-verify` is
-  finished when the same chain has passed by hand — not before.
-- **The README is one document in two languages.** `README.md` is the English
-  original and the one GitHub shows; `README.zh-CN.md` is its Chinese
-  translation. `pnpm check:readme` (`scripts/check-readme-parity.mjs`) compares
-  the heading structure, every language-tagged code block verbatim, and the
-  links and inline code spans — the parts a translation has no licence to change
-  — because a translation that quietly stops tracking the original is invisible
-  in review.
-- **Server-only values** such as `SITE_URL` are read in server components and
-  route metadata, never inlined into client code. `SITE_URL` is declared in the
-  build task's `env` _and_ `.env*` is in its `inputs`, so a changed `.env.local`
-  cannot be served a cached build with a stale origin.
-- **Catalog versions.** The catalog holds versions shared by more than one
-  package plus the repo toolchain; single-consumer dependencies use literal
-  ranges in their own `package.json`. `typescript` and `oxlint-tsgolint` are
-  pinned exactly because tsgolint tracks one TypeScript release, and
-  `server-only` is pinned exactly because it has one release (`0.0.1`): `^0.0.1`
-  would allow no other version, so a caret there would be a range in name only.
-- Commits are English, conventional commits.
-- **UI work follows the design doc set.** Start at `apps/web/docs/design.md`,
-  change the file that owns the rule, run `apps/web/docs/design/checklist.md`
-  before merging, and update the owning file in the same commit as the change.
-  The visual language comes from the `minimalist-ui` protocol, the gates from
-  `design-taste-frontend`.
-- **Visitor-facing copy reads as an instruction.** A sentence a visitor reads
-  stays as short as its one fact allows; where there is an action it uses the
-  imperative, where there is none it states the fact; it uses direct wording
-  with no conversational filler. The rule and its examples live in
-  `apps/web/docs/design/copy.md`.
-- **Before writing or editing any comment, load the `code-comments` skill.** A
-  comment states one mechanism, and every other kind of knowledge has a home.
-  Code says what the program does, the docs say why it is shaped that way, the
-  agent rules say what may not be done; a rationale, a rule or a restatement
-  moves to one of those homes, and the line keeps one sentence and a pointer
-  written from the repository root. The model is
-  `docs/adr/0023-a-comment-carries-one-mechanism-and-knowledge-has-a-home.md`;
-  the test is the model-invoked `code-comments` skill.
-- **Nothing is loaded from a third party.** The CSP in `apps/web/next.config.ts`
-  allows `img-src 'self'` and `font-src 'self'`, so images, fonts and icons are
-  all self-hosted or built at build time. See
-  `docs/adr/0005-no-outbound-requests.md`.
+- Use Oxlint and Oxfmt. Keep type-aware lint in package scripts and type checks
+  in tsc. Catalog shared versions and repo tooling, use literal ranges for
+  single consumers. Keep TypeScript, oxlint-tsgolint and server-only pinned.
+- Runner configs live at package roots. Vitest tests live beside the code in
+  `__tests__/*.test.ts` and run in Node. Browser behaviour belongs in
+  `apps/web/e2e/`, rendered geometry and ambiguous cases in `apps/web/scripts/`
+  (ADR-0012). An instrument can reach the state it measures.
+- Keep both root READMEs in sync. Use conventional commits in English.
+- Before writing or editing comments load
+  `.agents/skills/code-comments/SKILL.md`. Keep one mechanism per comment and
+  use root-relative pointers (ADR-0023).
+- Keep durable knowledge in one place. Update the owning rule when behaviour
+  changes. Record a decision only when losing its rationale risks repeating a
+  mistake. Put task plans, transcripts, timings and run evidence in the issue or
+  PR. Keep scratch files in the OS temp directory.
 
 ## UX/UI
 
+- Start at `apps/web/docs/design.md`. Read the relevant module and the Tool's
+  `rules.md`. Update the owner in the same commit and run
+  `apps/web/docs/design/checklist.md` before merging. Follow the copy module for
+  visitor text. Self-host all assets (ADR-0005).
 - **shadcn comes first.** Before any UI page, control or interaction work, load
   the `shadcn` skill (`.agents/skills/shadcn/SKILL.md`) and check the official
   shadcn registry. In ordinary work, build with the official `components/ui`
   Primitives and the skill's composition guidance; use its `search` / `add` /
   `docs` flows through this machine's wrapper, and never hand-edit a generated
   Primitive. Blocks are composition references, not Primitives; community
-  registries are not "official".
-- **Hand-drawn is the recorded exception.** Draw a control or surface yourself
-  only when (a) no official component covers the behaviour or structure, (b) the
-  official component conflicts with a recorded site rule — the warm monochrome
-  language, hairlines, radii, 44px hit areas, native semantics, or self-hosted
-  assets — (c) it is page shell, layout or non-interactive semantics rather than
-  a control, or (d) it must run outside React, must not take focus, or carries
-  editor-owning geometry. Record the reason in the owning design doc or the
-  Tool's `rules.md`; no per-change approval is needed — the normal PR review is
-  the gate.
-- **Not retroactive.** This applies to new or changed UI. Existing hand-drawn
-  surfaces stay until a change touches them; then re-evaluate them under this
-  rule.
-- Full explanation and exception records live in
-  `apps/web/docs/design/components.md`; the design doc set remains the owning
-  source for the visual language and measurements.
+  registries are not "official". For hand-drawn exceptions and their required
+  record follow `apps/web/docs/design/components.md`.
 
 ## Gotchas
 
-Traps that cost an hour to find the first time and that no check can see.
-
-- **Verify UI against the production build** (`pnpm build && pnpm start`),
-  because `next dev` holds back hydration until its HMR origin is accepted, so
-  the page renders and then ignores every click. `apps/web/docs/design/log.md`
-  carries the method, the evidence and what is still unverified.
-- **A fixture that measures size has to be incompressible.** An index multiplied
-  by a constant is periodic and compresses to nothing — a 3000×3000 "noise" PNG
-  came out at 206 KB — so quality and file-size assertions pass on an image that
-  has neither. Print the fixture's own size before trusting the measurement.
-- **Wait for the state that receives the next step, not for an absence.**
-  Polling for a transient control to disappear succeeds before React has
-  rendered it at all, which reads as an empty result; wait for the control to go
-  disabled and then enabled again. A keystroke needs its receiver too: after a
-  menu press or close, wait for the caret, or for the focused row, before
-  typing, because a character typed into the gap lands where the previous state
-  left it; `e2e/rich-text-editor.spec.ts` reddened `main` on this and now waits
-  on `caretBlock`.
-- **A scratch file goes in the OS temporary directory.** A spec draft, an issue
-  body, a PR body, a log — anything that is not part of the change — goes there,
-  never in the repository or its parent; a PR body reaches the tracker with
-  `gh pr create --body-file <temp path>`. The reason is that the parent
-  directory is outside what `git status` can report, so no check will ever find
-  a leftover. Ticket worktrees are not scratch files; they live at the short
-  sibling root in `docs/agents/spec-run-brief.md`.
-- **A write-confined session's preset is not a worktree collision.** It cannot
-  write outside the workspace: the formatter fails with `spawn EPERM` once per
-  file, and a captured native command is denied its pipe. Only a person can set
-  the preset to `danger-full-access` — ask once, before the first command. The
-  pre-flight exits 2 with one sentence naming it; the gate's steps then get the
-  pinned package manager first on `PATH` and a temp inside the ignored
-  `.turbo/`. `--probe` answers in one call.
-- **On Windows, the pnpm store lock needs the workspace's Low integrity label.**
-  The harness's `pnpm` subprocesses run at low integrity, so a lock directory
-  without that label can fail with `ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK` /
-  `Failed to open the store operation lock` / `拒绝访问 (os error 5)` even in a
-  `danger-full-access` session. Repair
-  `%LOCALAPPDATA%\pnpm-store-operation-locks` once with
-  `icacls "$env:LOCALAPPDATA\pnpm-store-operation-locks" /setintegritylevel "(OI)(CI)Low" /T`,
-  then retry. Give `%TEMP%` the same label
-  (`icacls "$env:TEMP" /setintegritylevel "(OI)(CI)Low"`): without it,
-  low-integrity tools fail with `EPERM` on `mkdtemp` or `TS5033` in temp
-  worktrees. Two worktrees running `pnpm` at once still need serializing; the
-  package script from `apps/web` is the same task without Turbo's extra pnpm.
-- **`next build` rewrites `apps/web/CLAUDE.md`**, the agent-rules block Next
-  re-adds itself. Run `pnpm fmt` after a build so the tree reads clean.
-- **A build that dies spawning a worker** —
-  `node process exited before we could connect`, exit code `0xc0000142` — is a
-  Turbopack flake on this machine. Retry once before treating it as a
-  regression.
-- **Oxfmt runs on two threads.** Its default 24 hit `Zone Allocation failed` /
-  `Worker exited unexpectedly` in `fmt:check` on a loaded machine; `--threads=2`
-  passed the same files, and `RAYON_NUM_THREADS` did not bind. Keep the flag in
-  the root `fmt` and `fmt:check` scripts — the format step is the gate's first
-  step.
-- **The gate's `webServer` builds the tree when it starts, so an edit made while
-  that build runs reddens it.** The failure names the build and does not
-  reproduce: `[WebServer] Failed to type check.` then
-  `Error: Process from config.webServer was not able to start.` Finish the edit
-  before starting the gate; a `webServer` failure that a direct `pnpm typecheck`
-  and `pnpm build` cannot reproduce is that race, not a regression.
-- **Build large fixtures in a page that is not the one under test.** Generating
-  a 13.7 MB PNG and then uploading it from that same page wedged the renderer
-  twice; a fresh page took the same file in 9 ms. The mechanism is unknown, so
-  the habit is the rule: build in one page, upload in another.
-- **A control can pass keyboard QA and be dead to the mouse.** `.touch-target`
-  grows a hit area with a pseudo-element, and a pseudo-element's clicks belong
-  to the element it is generated on: put the class on the element that owns the
-  click — a `<button>`, an `<a>`, a `<label for>` — never on a wrapper that only
-  renders one. A key never hits a pseudo-element, so the keyboard keeps working
-  and the bug survives a Space-key QA pass; `e2e/interaction.spec.ts` presses at
-  coordinates for this reason, and it has been watched fail on it. The same
-  overlay also masks an inner element a platform control needs: on
-  `input[type=range]` it sits above the browser's own thumb, and
-  `pointer-events: none` is the repair. Both halves, with the measurements, are
-  in `apps/web/docs/design/components.md`.
-- **`shadcn add` works only through this machine's wrapper.** The registry host
-  is SNI-blocked here, so the bare CLI dies in the TLS handshake (`ECONNRESET`)
-  with nothing in the error to act on. `C:\Users\29634\.local\bin\shadcn` —
-  outside version control, and a premise of
-  `docs/adr/0016-the-component-layer-is-shadcn-ui-again.md` — points the CLI at
-  a local proxy and calls the real shim; `SHADCN_WRAPPER_INFO=1` prints what it
-  resolved. The site does not depend on it — the Primitive layer is vendored in
-  `apps/web/src/components/ui/` — so what it still decides is the next Primitive
-  (`docs/adr/0018-one-component-layer.md`). Run `pnpm fmt` after a generation: a
-  regenerated file arrives in the registry's own formatting.
-- **A pull request that conflicts with `main` gets no CI run at all.** A
-  `pull_request` workflow runs against the merge commit GitHub builds for the
-  PR, and a conflicting PR has none: the checks list stays empty and the silence
-  reads like a workflow that never triggered. Rebase onto `main` — or merge it
-  in — and the run appears; until then the local checks are the only evidence,
-  and a reviewer sees an untested diff.
-- **`page.mouse.click` drops coordinates outside the viewport without a word.**
-  `boundingBox()` is viewport-relative and does not scroll, so a row measured
-  below the fold produces a click that lands nowhere — which reads as a missing
-  handler rather than a missing scroll. Measure _after_
-  `scrollIntoViewIfNeeded()`, and assert the point is inside
-  `page.viewportSize()` so the failure is loud (`e2e/tool-page.ts`).
-- **`--` reaches the command inside, not past it.** Under pnpm 12
-  `pnpm start -- -p 3111` gives `next` a `-p` it reads as a project directory
-  and exits; write `pnpm start -p 3111`, or `pnpm exec next start -p 3111` when
-  the command is generated rather than typed. The gate's task has the same trap
-  and echoes it: `pnpm --filter @toolbox/web e2e -- -g "<name>"` runs
-  `playwright test "--" "-g" …`, the separator arriving as an argument like the
-  rest. Run one case through the package's own executor instead —
-  `PW_PORT=<port> pnpm --filter @toolbox/web exec playwright test -g "<name>"`.
+- Verify UI on production. Dev HMR can delay hydration and swallow clicks.
+  Finish edits before Playwright builds. With pnpm 12 use `pnpm start -p 3111`
+  or `pnpm --filter @toolbox/web exec playwright test -g "<name>"` without an
+  extra `--`. For browser setup see `apps/web/AGENTS.md`.
+- Wait for the receiving state or focus before typing. Scroll before measuring
+  click coordinates and check the viewport. Test real clicks. Put
+  `.touch-target` on the click owner and keep overlays off native range thumbs.
+  Use incompressible fixtures for size tests, verify their byte size and build
+  large fixtures on a separate page.
+- For gate failures use `pnpm gate --probe` to check temp writes and child
+  output capture. The gate puts the pinned package manager first on PATH and
+  uses ignored `.turbo/` temp space. For Windows locks, build failures and
+  worktree collisions see `apps/web/AGENTS.md`.
 
 ## Agent skills
 
-### Issue tracker
-
-Issues and specs live as GitHub issues, driven by the `gh` CLI (it infers the
-repo from `git remote`). See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-The five canonical triage roles map 1:1 to `needs-triage`, `needs-info`,
-`ready-for-agent`, `ready-for-human`, `wontfix`. See
-`docs/agents/triage-labels.md`.
-
-### Implementer dispatch
-
-A background implementer's protocol — worktree base, checks, landing, the single
-report — is `docs/agents/implementer-brief.md`.
-
-### Review dispatch
-
-A review axis's protocol — read-only, one diff dump, the standards sources, the
-single report — is `docs/agents/review-brief.md`.
-
-### Spec run
-
-A spec run's protocol — the frontier in one message, the trees, the gate, the
-finish — is `docs/agents/spec-run-brief.md`.
-
-### Domain docs
-
-Single-context: `CONTEXT.md` at the repo root plus `docs/adr/`. See
-`docs/agents/domain.md`.
-
-`docs/agents/design-notes.md` records each design tree a session settled — the
-branches closed, still open and rejected, with the reason — and is read before
-proposing a design in an area where a tree was already settled.
+- For vocabulary, ADRs and documentation ownership see `docs/agents/domain.md`.
+  Before reopening a design decision search the index in
+  `docs/agents/design-notes.md` for the relevant area.
+- For GitHub issues and triage see `docs/agents/issue-tracker.md` and
+  `docs/agents/triage-labels.md`.
+- For a spec run, implementation dispatch or review read the matching brief in
+  `docs/agents/` (`spec-run-brief.md`, `implementer-brief.md` or
+  `review-brief.md`).

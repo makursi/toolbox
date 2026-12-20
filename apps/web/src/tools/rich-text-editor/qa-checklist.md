@@ -558,13 +558,7 @@ machine here re-runs it.
 
 ## Last pass against the real store
 
-- **2026-12-02**: one photograph, uploaded from the production deployment. The
-  object landed as `4d868376-cca9-4ca6-b7c8-206865181d43.webp`, 190,784 bytes,
-  under `p2icda4rzjizidyt.public.blob.vercel-storage.com` — the write route's
-  UUID name, the normalised `.webp` bytes, and the host `NEXT_PUBLIC_BLOB_HOST`
-  names. The picture was seen on the page, a reload kept it, and the exported
-  Markdown carried that absolute URL. Not covered by this pass: 替换, 取消上传,
-  a dropped connection, a second browser or a phone, and the inventory route.
-  The environment, the numbers and the one trap met on the way (a hand-added
-  `BLOB_STORE_ID` blocking the store's own connection) are in
-  `apps/web/docs/design/log.md`.
+On 2026-12-02 a production upload, page reload and Markdown export passed
+against the real store. Replacement, cancellation, interrupted connections,
+other browsers, phones and inventory remain outside that pass. See
+`apps/web/docs/design/log.md` for the environment setup issue.

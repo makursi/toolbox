@@ -348,7 +348,7 @@
   `取消` 用的两个按钮类名串同 Image Converter，改那个 Tool 不在本规格的范围内。
 - **把 `ImageSize` / `PaperSize` / `Size`
   合并成一个别名**：它们看起来同形，却是三个领域——存储的像素、页面的点、方向交换用的宽高对；合并会让调用点失去的正是这层区别。
-- **把 `docs/agents/design-notes.md`
+- **把 `docs/agents/design-history.md`
   当成规则来源**：它是 #201 要求提交的带日期设计树记录，产品决定的来由在那里，但约束以本文件与站点文档为准。
 
 ## 封面

@@ -94,4 +94,4 @@
 - 输出设置为什么没有：`docs/adr/0010-no-output-settings.md`。
 - 封面是谁交来的、为何保留原色：`apps/web/docs/design/assets.md`；封面与站点标记一样不在仓库许可范围内（`meta.ts`
   的注释）。
-- 历次浏览器验证的证据：`apps/web/docs/design/log.md`（条目标注了归属与时间）。
+- 历次浏览器验证的证据：`apps/web/docs/design/log.md`（按日期或工单号查历史快照）。

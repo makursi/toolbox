@@ -22,7 +22,7 @@
   `md:mx-0` 左对齐、收起到 48px 图标栏时随 `<main>` 左缘左移。
 - **媒体工作台：1280px 及以上，封面生成器与图片裁切共用三栏**（#398、#399–#401；记录
   `Media workbench — side toolbars around a fitted work area`，2026-12-19，
-  `docs/agents/design-notes.md`）。共享件是
+  `docs/agents/design-history.md`）。共享件是
   `apps/web/src/components/media-workbench/media-workbench.tsx`：左工具栏（`<aside>`，可访问名 左侧工具栏）、**工作区**（中间
   `<section>`，可访问名 工作区）、右工具栏（`<aside>`，可访问名 右侧工具栏）。**两条栏等宽、定宽，工具内左右相同，数值按各工具的控件量出来**：图片裁切
   **272px**（`xl:w-[272px]`）、封面生成器

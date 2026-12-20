@@ -22,22 +22,22 @@ brief's. This file adds only the lead's half.
   `pnpm gate` with its own `PW_PORT`
   (`apps/web/AGENTS.md#running-two-worktrees-at-once`); the integration tree
   gates the tree each merge produced, and that is the run's sign-off.
-- **Merging and pushing are full-access operations**: the root `AGENTS.md`
-  gotcha names the action only a person can take; settle it before the merge,
-  not at it.
+- Confirm the scope of the user's authorization before publishing or merging.
+  Preserve unrelated local work and report any missing permissions.
 - **A refactor's dispatch says its evidence is the findings and the exit code**,
   not a coverage line that counts files. A ticket that asks for byte identity
   says which stream and which line must not move.
 
 ## The finish
 
+Follow only the steps authorized for this run. Leave unmerged work available for
+review. Limit cleanup to clean worktrees and merged branches created by this
+run. Inspect any leftover files before removing them.
+
 - **The pull request.** Open it from the integration branch, or mark the draft
   ready; its body names the spec, what closed each ticket, and `Closes #<n>` for
   every one of them.
 - **The merge.** Merge it; where no pull request exists, close each ticket with
   the tracker's `gh issue close <n> --comment "<merge commit>"`.
-- **The cleanup.** Remove every ticket worktree, delete its local branch and
-  whatever was pushed. If `git worktree remove` leaves an ignored directory
-  skeleton at the path, delete that path too; then put the integration tree on
-  `main`, delete the integration branch locally and on the remote, and
-  `git worktree prune`.
+- **Cleanup.** Use `git worktree remove` and `git branch -d` for eligible local
+  work. Preserve branches with unmerged commits.

@@ -15,13 +15,13 @@
 > centred 1212px shell, the 220px sidebar, the 32px gap, the fixed 960px content
 > and the fixed content-on-collapse — is replaced by the
 > **`Desktop shell — a flush sidebar and a full-width content area`** tree in
-> [`docs/agents/design-notes.md`](../agents/design-notes.md) (2026-12-16) and
-> spec [#358](https://github.com/makursi/toolbox/issues/358). The shell is flush
-> to the viewport from 1280px up: a full-width header, a 250px sidebar at the
-> left edge with no gap before a main area that fills the rest, a 64px collapsed
-> rail whose freed width widens that main area, full-width Category content with
-> 480–560px left-aligned Tool Cards, and Tool pages and the 404 keeping their
-> 960px column left-aligned at the main area's content edge
+> [`docs/agents/design-history.md`](../agents/design-history.md) (2026-12-16)
+> and spec [#358](https://github.com/makursi/toolbox/issues/358). The shell is
+> flush to the viewport from 1280px up: a full-width header, a 250px sidebar at
+> the left edge with no gap before a main area that fills the rest, a 64px
+> collapsed rail whose freed width widens that main area, full-width Category
+> content with 480–560px left-aligned Tool Cards, and Tool pages and the 404
+> keeping their 960px column left-aligned at the main area's content edge
 > (`apps/web/docs/design/layout.md`). The Category model and routes, sidebar
 > contents, collapse behaviour, shell note, footer removal and all other
 > decisions above stand.
@@ -29,8 +29,8 @@
 > **Amendment (2026-12-17, spec #363):** the desktop geometry in the 2026-12-16
 > amendment above and the narrow horizontal Category bar are replaced by the
 > **`shadcn Sidebar replaces the hand-drawn sidebar`** tree in
-> [`docs/agents/design-notes.md`](../agents/design-notes.md) (2026-12-17) and
-> spec [#363](https://github.com/makursi/toolbox/issues/363). From 768px the
+> [`docs/agents/design-history.md`](../agents/design-history.md) (2026-12-17)
+> and spec [#363](https://github.com/makursi/toolbox/issues/363). From 768px the
 > official Radix Sidebar is fixed at the viewport's left edge for the full
 > viewport height, 16rem expanded and 3rem collapsed; the header sits in the
 > main/inset column with a site Button trigger at its left, the shell note is in
@@ -58,7 +58,7 @@ left sidebar that lists the Categories, a Category page when one is chosen, and
 the Tools no longer stacked on one page. The stated requirement was
 extensibility and maintainability: adding or changing parts later should stay
 cheap. The settled tree is the `Global sidebar` section of
-`docs/agents/design-notes.md` (2026-12-16); the spec is #351.
+`docs/agents/design-history.md` (2026-12-16); the spec is #351.
 
 The site's constraints decided most of the shape. Every page is statically
 rendered; the content column is 960px; the Instruments and the gate read the

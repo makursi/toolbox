@@ -66,7 +66,7 @@ list. A PNG and a WebP are pages of the same document a JPEG is, with the same
 geometry rule, and an image beyond 40 M pixels is refused from its header with
 its own sentence. The whole path is real: the document is assembled by this
 repository, with no runtime PDF library. #200 adds the instruments; #201 records
-this checklist and commits the design tree at `docs/agents/design-notes.md`.
+this checklist and commits the design tree at `docs/agents/design-history.md`.
 
 Nothing is uploaded: files are read with the File API, their first bytes are
 sniffed, their headers give the page's dimensions and its EXIF turn, and the
@@ -499,5 +499,6 @@ invariants described above.
       button, and each handle reorders.
 
 The design tree that produced this Tool, including the decisions this README
-records, is committed at `docs/agents/design-notes.md`. The fingerprint baseline
-the instruments were compared against is a local file, not a repository one.
+records, is committed at `docs/agents/design-history.md`. The fingerprint
+baseline the instruments were compared against is a local file, not a repository
+one.

@@ -8,8 +8,9 @@ line number, because a line number rots on the next commit.
 
 ## Setup
 
-- Confirm the base: `git log --oneline -3` shows the integration tip; if it does
-  not, `git reset --hard <integration>`.
+- Check `git status --short` and compare HEAD with the assigned integration tip
+  before starting. If the base differs or the tree has unexpected changes,
+  preserve the checkout and resolve the discrepancy with the lead.
 - Read the ticket and its spec (`gh issue view <n>`), then the rules the root
   and App `AGENTS.md` name. Before writing, read the prior Tool's file map and
   its own `rules.md`, not its README end to end; read the manual QA checklist
@@ -22,16 +23,11 @@ line number, because a line number rots on the next commit.
 
 ## Checks
 
-- The checks run under full access; the root `AGENTS.md` Gotchas names the
-  preset to ask for and what `pnpm gate` sets. Ask once, before the first
-  command; `pnpm gate --probe` reports the answer in one call.
-- When a root Turbo task dies on the pnpm store lock, the lock directory lacks
-  the workspace's Low label; the root `AGENTS.md` Gotchas gives the one-time
-  repair. The package script run from `apps/web` is the same task without the
-  nested pnpm layer.
-- The gate with this worktree's own `PW_PORT`
-  (`PW_PORT=<port> pnpm exec playwright test <spec>`); `.next` must exist from
-  the build.
+- For environment failures use `pnpm gate --probe` and the troubleshooting
+  guidance in `apps/web/AGENTS.md`.
+- Run affected browser specs with a free `PW_PORT` using
+  `pnpm --filter @toolbox/web exec playwright test <spec>`. Playwright builds
+  and starts the production server.
 - Watch one new claim fail on purpose, restore it, rebuild, re-run.
 - `pnpm gate` before reporting when the change touches code; if the chain cannot
   be run, running the steps by hand and reporting them is a different sentence
@@ -49,9 +45,3 @@ line number, because a line number rots on the next commit.
   the unresolved list is exempt — and put the reasoning in the Tool's `rules.md`
   and the commit body rather than in the report, because the parent reads the
   report to review the work. A second copy by message is processed as new input.
-
-## What this file does not repeat
-
-The repo's rules — copy, hit areas, dependencies, no third-party requests — are
-in the root and App `AGENTS.md`, and an implementer reads them there. This file
-carries only the dispatch protocol.
