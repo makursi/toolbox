@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import { addedSummary } from "./core/counts";
 import { formatSpecs, imageFormats, type ImageFormat } from "./core/formats";
@@ -61,14 +62,15 @@ function ErrorList({
   rows: { id: string | number; name: string; message: string }[];
   title: string;
 }) {
+  const { t } = useLocale();
   return (
     <Alert className="mt-4" variant="destructive">
-      <AlertTitle>{title}</AlertTitle>
+      <AlertTitle>{t(title)}</AlertTitle>
       <div className="col-start-2 flex flex-col gap-1">
         {rows.map((row) => (
           <p className="text-sm leading-[1.45]" key={row.id}>
             <span className="font-medium">{row.name}</span>
-            {`: ${row.message}`}
+            {`: ${t(row.message)}`}
           </p>
         ))}
       </div>
@@ -77,6 +79,7 @@ function ErrorList({
 }
 
 export function ImageConverter() {
+  const { t } = useLocale();
   const { entries, refused, addFiles, remove, clearFiles } = useFileQueue();
   const { running, planned, outcomes, start, cancel, clear: clearResults } = useConversionBatch();
   const [enabled, setEnabled] = useState(initialEnabled);
@@ -131,7 +134,7 @@ export function ImageConverter() {
           `touch-targets.mjs` (`apps/web/docs/design/components.md`).
         */}
         <div data-slot="converter-add">
-          <h2 className="text-[18px] leading-[1.45] font-semibold">1. 添加图片</h2>
+          <h2 className="text-[18px] leading-[1.45] font-semibold">{t("1. 添加图片")}</h2>
 
           {/*
             No `accept` on purpose, and that is a rule rather than an omission: an
@@ -180,7 +183,7 @@ export function ImageConverter() {
                 onClick={() => fileInput.current?.click()}
                 variant="outline"
               >
-                选择文件
+                {t("选择文件")}{" "}
               </Button>
               {/*
                 The input is what actually takes a file: the button above only
@@ -191,7 +194,7 @@ export function ImageConverter() {
                 file twice would fire no change event at all.
               */}
               <input
-                aria-label="选择图片文件"
+                aria-label={t("选择图片文件")}
                 className="sr-only"
                 disabled={running}
                 multiple
@@ -215,7 +218,7 @@ export function ImageConverter() {
         {(summary !== null || refused.length > 0) && (
           <div className="mt-4 flex flex-col" data-slot="converter-files">
             <div className="flex items-center justify-between gap-4">
-              <p className="text-sm leading-[1.45] text-muted-foreground">{summary}</p>
+              <p className="text-sm leading-[1.45] text-muted-foreground">{t(summary)}</p>
               {/* Hidden while a Batch runs, the way 取消 only appears while one
                   does — a greyed control would owe the visitor a reason, and
                   the reason here is the one 取消 already names. */}
@@ -225,7 +228,7 @@ export function ImageConverter() {
                   onClick={clearAll}
                   variant="outline"
                 >
-                  清空
+                  {t("清空")}{" "}
                 </Button>
               )}
             </div>
@@ -253,7 +256,7 @@ export function ImageConverter() {
                   message: entry.message,
                   name: entry.name,
                 }))}
-                title="有文件没能加入"
+                title={t("有文件没能加入")}
               />
             )}
           </div>
@@ -264,7 +267,7 @@ export function ImageConverter() {
         {/* The second region this batch moved (#164): the heading and the five
             format cards. Same anchor contract as `converter-add`. */}
         <div data-slot="converter-formats">
-          <h2 className="text-[18px] leading-[1.45] font-semibold">2. 转换为</h2>
+          <h2 className="text-[18px] leading-[1.45] font-semibold">{t("2. 转换为")}</h2>
 
           <div className="mt-3 grid gap-4 lg:grid-cols-5">
             {imageFormats.map((format) => {
@@ -339,7 +342,7 @@ export function ImageConverter() {
             )
           }
         >
-          {entries.length > 0 ? `转换 ${entries.length} 个文件` : "转换"}
+          {t(entries.length > 0 ? `转换 ${entries.length} 个文件` : "转换")}
         </Button>
         {running && (
           <Button
@@ -347,13 +350,13 @@ export function ImageConverter() {
             onClick={cancel}
             variant="outline"
           >
-            取消
+            {t("取消")}{" "}
           </Button>
         )}
         {/* A greyed-out button with no reason is a dead end: say which of the
             conditions is unmet, next to the button that is waiting on it. */}
         {blocked !== null && (
-          <p className="text-sm leading-[1.45] text-muted-foreground">{blocked}</p>
+          <p className="text-sm leading-[1.45] text-muted-foreground">{t(blocked)}</p>
         )}
       </div>
 
@@ -361,7 +364,7 @@ export function ImageConverter() {
         {planned.length > 0 && (
           <div>
             <p className="text-sm leading-[1.45]">
-              已完成 {outcomes.length} / {planned.length}
+              {t("已完成")} {outcomes.length} / {planned.length}
             </p>
             {/*
               The site's own two values: a hover-surface track and an ink segment,
@@ -382,20 +385,20 @@ export function ImageConverter() {
               message: failure.message,
               name: failure.conversion.outputName,
             }))}
-            title="有转换失败"
+            title={t("有转换失败")}
           />
         )}
 
         {succeeded.length > 0 && (
           <div className="mt-8 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="text-[18px] leading-[1.45] font-semibold">3. 下载</h2>
+              <h2 className="text-[18px] leading-[1.45] font-semibold">{t("3. 下载")}</h2>
               <Button
                 className={`touch-target ${SECONDARY_ACTION}`}
                 onClick={() => saveBlob(zipConversions(succeeded), "converted-images.zip")}
                 variant="outline"
               >
-                打包成 ZIP 下载
+                {t("打包成 ZIP 下载")}{" "}
               </Button>
             </div>
 
@@ -430,6 +433,7 @@ export function ImageConverter() {
 }
 
 function DownloadLink({ outcome }: { outcome: Extract<Outcome, { ok: true }> }) {
+  const { t } = useLocale();
   const url = useObjectUrl(outcome.bytes, outcome.mime);
 
   /*
@@ -443,7 +447,7 @@ function DownloadLink({ outcome }: { outcome: Extract<Outcome, { ok: true }> }) 
       download={outcome.conversion.outputName}
       href={url}
     >
-      下载
+      {t("下载")}{" "}
     </a>
   );
 }

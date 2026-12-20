@@ -10,15 +10,16 @@ every Tool does its work in the page: the files you give it stay on your device.
 The rich-text editor is the one exception: the pictures you insert there are
 uploaded to this site's own store, so the exports still show them elsewhere
 ([decision record](docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md)).
-The site is published as 马库斯的大书箱; the repository and its packages are
-`toolbox` and `@toolbox/*`.
+The site is published as The Daydream Post / 白日梦邮报; the repository and its
+packages are `toolbox` and `@toolbox/*`.
 
-![The landing Category page at 1440px: the shadcn Sidebar fixed at the viewport's left edge for the full height, its six Categories expanded with the 本地运行 note at the bottom; the main column's header holds the sidebar trigger, the site name and the colour-scheme switch above two left-aligned Tool cards, with no footer](docs/assets/homepage.png)
+![The Daydream Post at 1440px, with a typographic Masthead, six Sections and five Tools](docs/assets/homepage.png)
 
-_The landing Category page at 1440px: the shadcn Sidebar runs the full height at
-the viewport's left edge, and the header with the sidebar trigger, the site name
-and the colour-scheme switch sits in the main column above the left-aligned Tool
-cards._
+The Front Page opens with the first Tool in the registry. Pick any illustration
+to open its Tool, or use the Sections index to browse a Category.
+
+The publication supports British English by default and Simplified Chinese, with
+a language switch beside the colour-scheme control.
 
 ## Status
 
@@ -168,7 +169,6 @@ plus the browser gate and the hit-area instrument. The pre-push hook runs
 
 There is no `LICENSE` file, so the code is all rights reserved by default.
 
-The supplied art is not covered by the repository's licence at all: forking this
-repo does not grant the right to reuse the site mark
-(`apps/web/assets/brand/makursi.png` and its three exports) or the Tool covers.
+The original supplied artwork remains separate from the code. The Noto Serif SC
+subset ships under the SIL Open Font License in `apps/web/public/fonts/OFL.txt`.
 See [`apps/web/docs/design/assets.md`](apps/web/docs/design/assets.md).

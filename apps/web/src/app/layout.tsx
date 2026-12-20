@@ -4,11 +4,14 @@ import type { ReactNode } from "react";
 
 import { SiteShell } from "@/components/site-shell/site-shell";
 import { colorSchemeScript } from "@/lib/color-scheme";
-import { sidebarStateScript } from "@/lib/sidebar-state";
+import { translate } from "@/lib/locale/locale";
+import { LocaleProvider } from "@/lib/locale/locale-provider";
+import { getLocale } from "@/lib/locale/server-locale";
 import { siteDescription, siteName, siteUrl, shareMetadata } from "@/lib/site";
 import { tokensCss } from "@/lib/tokens";
 
 import "./globals.css";
+import "./publication.css";
 
 // `next/font` downloads these at build time and serves them from this origin, so the
 // no-outbound-requests policy still holds (`docs/adr/0005-no-outbound-requests.md`).
@@ -19,17 +22,23 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: siteName,
-    template: `%s | ${siteName}`,
-  },
-  description: siteDescription,
-  ...shareMetadata(siteName, siteDescription),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const name = translate(locale, siteName);
+  const description = translate(locale, siteDescription);
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: name,
+      template: `%s | ${name}`,
+    },
+    description,
+    ...shareMetadata(name, description, locale),
+  };
+}
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = await getLocale();
   return (
     /*
      * `suppressHydrationWarning` silences the attribute mismatches the pre-paint
@@ -38,7 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
      */
     <html
       className={`${geistSans.variable} ${geistMono.variable}`}
-      lang="zh-CN"
+      lang={locale}
       suppressHydrationWarning
     >
       <head>
@@ -51,12 +60,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
          * `apps/web/src/lib/color-scheme.ts`.
          */}
         <script dangerouslySetInnerHTML={{ __html: colorSchemeScript() }} />
-        {/*
-         * The remembered sidebar state is applied before the first paint by the sidebar's
-         * own module, so the wide sidebar does not flash expanded
-         * (`apps/web/docs/design/layout.md`).
-         */}
-        <script dangerouslySetInnerHTML={{ __html: sidebarStateScript() }} />
         {/*
          * The site's values, published server-side from the single source in
          * `apps/web/src/lib/tokens.ts` so the properties are in the document before
@@ -71,7 +74,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
          * of ours rather than by the component layer's classes
          * (`apps/web/docs/design/components.md`).
          */}
-        <SiteShell>{children}</SiteShell>
+        <LocaleProvider initialLocale={locale}>
+          <SiteShell>{children}</SiteShell>
+        </LocaleProvider>
       </body>
     </html>
   );

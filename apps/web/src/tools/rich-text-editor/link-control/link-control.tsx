@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import { commandById } from "../core/commands";
 
@@ -31,6 +32,7 @@ export function LinkControl({
   /** Told when the field closes, so a row that exists only for it can leave. */
   onClosed?: () => void;
 }) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(initialOpen);
   const [href, setHref] = useState(() =>
     initialOpen ? (editor.getAttributes("link").href ?? "") : "",
@@ -89,7 +91,7 @@ export function LinkControl({
     >
       <PopoverTrigger asChild>
         <Button
-          aria-label={command.label}
+          aria-label={t(command.label)}
           className="touch-target size-11"
           size="icon"
           variant="ghost"
@@ -99,7 +101,7 @@ export function LinkControl({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 p-3">
         <form className="flex flex-col gap-3" onSubmit={apply}>
-          <Label htmlFor={fieldId}>链接地址</Label>
+          <Label htmlFor={fieldId}>{t("链接地址")}</Label>
           <Input
             id={fieldId}
             onChange={(event) => setHref(event.target.value)}
@@ -109,11 +111,11 @@ export function LinkControl({
           <div className="flex items-center justify-end gap-2">
             {pressed ? (
               <Button className="touch-target h-11" onClick={remove} type="button" variant="ghost">
-                移除
+                {t("移除")}{" "}
               </Button>
             ) : null}
             <Button className="touch-target h-11" type="submit">
-              应用
+              {t("应用")}{" "}
             </Button>
           </div>
         </form>

@@ -19,6 +19,7 @@ import { Switch as PrimitiveSwitch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useDesktopWorkbench } from "@/hooks/use-desktop-workbench/use-desktop-workbench";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import { CompositionCanvas } from "./composition-canvas/composition-canvas";
 import { matchesFont, type UploadedFont } from "./core/fonts";
@@ -80,6 +81,7 @@ function Field({
   label: string;
   labelClassName?: string;
 }) {
+  const { t } = useLocale();
   return (
     <div
       className={cn(
@@ -92,7 +94,7 @@ function Field({
         className={cn("xl:text-xs", align === "center" && "text-center", labelClassName)}
         htmlFor={htmlFor}
       >
-        {label}
+        {t(label)}
       </Label>
       {children}
     </div>
@@ -122,13 +124,14 @@ function UploadField({
   onPick: (file: File | null) => void | Promise<void>;
   pickLabel: string;
 }) {
+  const { t } = useLocale();
   const inputRef = useRef<HTMLInputElement | null>(null);
   return (
     <Field
       align={centered ? "center" : "start"}
       className={cn(labelHidden ? "xl:grid xl:grid-cols-1 xl:gap-1" : FIELD_ROW)}
       htmlFor={id}
-      label={label}
+      label={t(label)}
       labelClassName={labelHidden ? "xl:sr-only" : undefined}
     >
       <PrimitiveButton
@@ -137,7 +140,7 @@ function UploadField({
         type="button"
         variant="outline"
       >
-        {pickLabel}
+        {t(pickLabel)}
       </PrimitiveButton>
       <input
         accept={accept}
@@ -167,6 +170,7 @@ function UploadField({
 }
 
 export function CoverGenerator() {
+  const { t } = useLocale();
   const { composition, set, bgRefusal, uploadBackground, clearBackground } = useCoverComposition();
   const { iconSet, iconQuery, setIconQuery, results: iconResults } = useLucideIcons();
   const { fontRefusal, sysFonts, sysHint, uploadFont, fetchSystemFonts } = useCoverFonts();
@@ -254,7 +258,7 @@ export function CoverGenerator() {
                   layer switched at — its `md` is 992px, and Tailwind's `lg` is the
                   nearest whole breakpoint — and stack below it. */}
         <div className="grid gap-4 lg:grid-cols-2 xl:gap-2">
-          <Field htmlFor="cover-left-text" label="左侧文字">
+          <Field htmlFor="cover-left-text" label={t("左侧文字")}>
             <Input
               className="cover-field touch-target h-11"
               id="cover-left-text"
@@ -262,7 +266,7 @@ export function CoverGenerator() {
               value={composition.leftText}
             />
           </Field>
-          <Field htmlFor="cover-right-text" label="右侧文字">
+          <Field htmlFor="cover-right-text" label={t("右侧文字")}>
             <Input
               className="cover-field touch-target h-11"
               id="cover-right-text"
@@ -277,7 +281,7 @@ export function CoverGenerator() {
         <Field
           className="xl:grid xl:grid-cols-[44px_1fr] xl:items-center xl:gap-2"
           htmlFor="cover-weight"
-          label="字重"
+          label={t("字重")}
         >
           <input
             className="cover-field touch-target h-11 w-full accent-[var(--site-text)]"
@@ -307,7 +311,7 @@ export function CoverGenerator() {
               id="cover-icon-visible"
               onCheckedChange={(iconVisible) => set({ iconVisible })}
             />
-            <Label htmlFor="cover-icon-visible">显示图标</Label>
+            <Label htmlFor="cover-icon-visible">{t("显示图标")}</Label>
           </div>
           {/* 图标背景 comes with 显示图标 rather than with the icon batches:
                     they are the same two rows, and leaving one of them on the
@@ -322,16 +326,16 @@ export function CoverGenerator() {
               id="cover-icon-background"
               onCheckedChange={(iconBackground) => set({ iconBackground })}
             />
-            <Label htmlFor="cover-icon-background">图标背景</Label>
+            <Label htmlFor="cover-icon-background">{t("图标背景")}</Label>
           </div>
         </div>
         <UploadField
           accept="image/*"
           fileName={iconFileName}
           id="cover-icon-upload"
-          label="上传图标"
+          label={t("上传图标")}
           onPick={pickIcon}
-          pickLabel="选择图标"
+          pickLabel={t("选择图标")}
         />
         {/* The search is a synchronous filter over the bundled icon index, so
                   there is no debounce to preserve here — what the ticket's sentence
@@ -340,12 +344,12 @@ export function CoverGenerator() {
                   transition) before it asserts anything about a query that matches
                   nothing. Waiting for the absence of rows passes before the lazily
                   imported icon set has landed, which is the recorded failure mode. */}
-        <Field className={FIELD_ROW} htmlFor="cover-icon-search" label="搜索图标">
+        <Field className={FIELD_ROW} htmlFor="cover-icon-search" label={t("搜索图标")}>
           <Input
             className="cover-field touch-target h-11"
             id="cover-icon-search"
             onChange={(event) => setIconQuery(event.currentTarget.value)}
-            placeholder="例如 image"
+            placeholder={t("例如 image")}
             value={iconQuery}
           />
         </Field>
@@ -401,7 +405,7 @@ export function CoverGenerator() {
           iconResults.length === 0 && (
             // The search's own empty state, so it moves with the search field
             // rather than with the grid the icon picker takes.
-            <p className="text-sm text-muted-foreground">换个关键词。</p>
+            <p className="text-sm text-muted-foreground">{t("换个关键词。")}</p>
           )}
 
         <hr className="border-t border-[var(--site-hairline)] xl:hidden" />
@@ -427,12 +431,12 @@ export function CoverGenerator() {
             fileName={backgroundFileName}
             id="cover-background-image"
             inputClassName="cover-background-input"
-            label="背景图"
+            label={t("背景图")}
             onPick={pickBackground}
-            pickLabel="选择图片"
+            pickLabel={t("选择图片")}
           />
         </div>
-        {bgRefusal !== null && <p className="text-sm text-destructive">{bgRefusal}</p>}
+        {bgRefusal !== null && <p className="text-sm text-destructive">{t(bgRefusal)}</p>}
         {composition.backgroundImage !== null && (
           /* The last control on this page that the outgoing layer drew. Its
                    height is its own `h-11` rather than a 36px box with a 44px
@@ -444,7 +448,7 @@ export function CoverGenerator() {
             onClick={onClearBackground}
             variant="ghost"
           >
-            清除
+            {t("清除")}{" "}
           </PrimitiveButton>
         )}
 
@@ -455,30 +459,30 @@ export function CoverGenerator() {
               accept=".woff2,.woff,.ttf,.otf"
               fileName={fontFileName}
               id="cover-font-upload"
-              label="上传字体"
+              label={t("上传字体")}
               labelHidden
               onPick={pickFont}
-              pickLabel="选择字体"
+              pickLabel={t("选择字体")}
             />
           </div>
           {fontRefusal !== null && (
-            <p className="text-sm text-destructive xl:order-3 xl:col-span-2">{fontRefusal}</p>
+            <p className="text-sm text-destructive xl:order-3 xl:col-span-2">{t(fontRefusal)}</p>
           )}
           <PrimitiveButton
             className="touch-target h-11 self-start xl:order-2"
             onClick={() => void fetchSystemFonts()}
             variant="outline"
           >
-            获取系统字体
+            {t("获取系统字体")}{" "}
           </PrimitiveButton>
           {sysHint !== null && (
-            <p className="text-sm text-muted-foreground xl:order-4 xl:col-span-2">{sysHint}</p>
+            <p className="text-sm text-muted-foreground xl:order-4 xl:col-span-2">{t(sysHint)}</p>
           )}
         </div>
         {/* The picker is the registry's `Popover` + `Command`, with the
                   substring filter left to this Tool's pure `matchesFont`
                   (`apps/web/src/tools/cover-generator/rules.md`). */}
-        <Field className={FIELD_ROW} htmlFor="cover-font" label="系统字体">
+        <Field className={FIELD_ROW} htmlFor="cover-font" label={t("系统字体")}>
           <Popover onOpenChange={setFontPickerOpen} open={fontPickerOpen}>
             <PopoverAnchor asChild>
               <div className="relative">
@@ -500,7 +504,7 @@ export function CoverGenerator() {
                       setFontPickerOpen(true);
                     }
                   }}
-                  placeholder={sysFonts.length === 0 ? "先获取系统字体" : "选择字体"}
+                  placeholder={t(sysFonts.length === 0 ? "先获取系统字体" : "选择字体")}
                   readOnly
                   role="combobox"
                   value={chosenFont ?? ""}
@@ -527,12 +531,12 @@ export function CoverGenerator() {
               <Command shouldFilter={false}>
                 <CommandInput
                   onValueChange={setFontQuery}
-                  placeholder="搜索字体"
+                  placeholder={t("搜索字体")}
                   ref={fontSearchRef}
                   value={fontQuery}
                 />
                 <CommandList>
-                  <CommandEmpty>换个关键词。</CommandEmpty>
+                  <CommandEmpty>{t("换个关键词。")}</CommandEmpty>
                   {filteredFonts.map((family) => (
                     <CommandItem
                       key={family}
@@ -555,7 +559,7 @@ export function CoverGenerator() {
                     changes with the state and fits one line at the editor column's
                     320px (`apps/web/docs/design/components.md`). */}
           {fontReason !== null && (
-            <p className="text-sm text-muted-foreground xl:col-span-2">{fontReason}</p>
+            <p className="text-sm text-muted-foreground xl:col-span-2">{t(fontReason)}</p>
           )}
         </Field>
       </div>
@@ -574,7 +578,7 @@ export function CoverGenerator() {
         data-slot="cover-panel-style"
       >
         <div className="flex flex-col gap-6 xl:order-1 xl:col-span-2 xl:grid xl:grid-cols-4 xl:gap-2">
-          <Field htmlFor="cover-font-size" label="字体大小">
+          <Field htmlFor="cover-font-size" label={t("字体大小")}>
             <input
               className="cover-field touch-target h-11 w-full accent-[var(--site-text)]"
               id="cover-font-size"
@@ -592,7 +596,7 @@ export function CoverGenerator() {
               value={composition.fontSize}
             />
           </Field>
-          <Field htmlFor="cover-icon-size" label="图标大小">
+          <Field htmlFor="cover-icon-size" label={t("图标大小")}>
             <input
               className="cover-field touch-target h-11 w-full accent-[var(--site-text)]"
               id="cover-icon-size"
@@ -603,7 +607,7 @@ export function CoverGenerator() {
               value={composition.iconSize}
             />
           </Field>
-          <Field htmlFor="cover-icon-radius" label="图标圆角">
+          <Field htmlFor="cover-icon-radius" label={t("图标圆角")}>
             <input
               className="cover-field touch-target h-11 w-full accent-[var(--site-text)]"
               id="cover-icon-radius"
@@ -614,7 +618,7 @@ export function CoverGenerator() {
               value={composition.iconRadius}
             />
           </Field>
-          <Field htmlFor="cover-spacing" label="间距">
+          <Field htmlFor="cover-spacing" label={t("间距")}>
             <input
               className="cover-field touch-target h-11 w-full accent-[var(--site-text)]"
               id="cover-spacing"
@@ -633,12 +637,12 @@ export function CoverGenerator() {
             id="cover-proportional"
             onCheckedChange={(proportional) => set({ proportional })}
           />
-          <Label htmlFor="cover-proportional">等比缩放</Label>
+          <Label htmlFor="cover-proportional">{t("等比缩放")}</Label>
         </div>
 
         <hr className="border-t border-[var(--site-hairline)] xl:hidden" />
         <div className="flex flex-col gap-6 xl:order-4 xl:col-span-2 xl:grid xl:grid-cols-3 xl:gap-2">
-          <Field htmlFor="cover-background-opacity" label="背景不透明度">
+          <Field htmlFor="cover-background-opacity" label={t("背景不透明度")}>
             <input
               className="cover-field touch-target h-11 w-full accent-[var(--site-text)]"
               id="cover-background-opacity"
@@ -651,7 +655,7 @@ export function CoverGenerator() {
               value={Math.round(composition.backgroundOpacity * 100)}
             />
           </Field>
-          <Field htmlFor="cover-background-blur" label="背景模糊">
+          <Field htmlFor="cover-background-blur" label={t("背景模糊")}>
             <input
               className="cover-field touch-target h-11 w-full accent-[var(--site-text)]"
               disabled={composition.backgroundImage === null || composition.transparent}
@@ -664,10 +668,10 @@ export function CoverGenerator() {
               value={composition.backgroundBlur}
             />
             {backgroundReason !== null && (
-              <p className="text-sm text-[var(--site-dimmed)] xl:text-xs">{backgroundReason}</p>
+              <p className="text-sm text-[var(--site-dimmed)] xl:text-xs">{t(backgroundReason)}</p>
             )}
           </Field>
-          <Field htmlFor="cover-background-grayscale" label="背景灰度">
+          <Field htmlFor="cover-background-grayscale" label={t("背景灰度")}>
             <input
               className="cover-field touch-target h-11 w-full accent-[var(--site-text)]"
               disabled={composition.backgroundImage === null || composition.transparent}
@@ -680,7 +684,7 @@ export function CoverGenerator() {
               value={composition.backgroundGrayscale}
             />
             {backgroundReason !== null && (
-              <p className="text-sm text-[var(--site-dimmed)] xl:text-xs">{backgroundReason}</p>
+              <p className="text-sm text-[var(--site-dimmed)] xl:text-xs">{t(backgroundReason)}</p>
             )}
           </Field>
         </div>
@@ -691,13 +695,13 @@ export function CoverGenerator() {
             id="cover-color-sync"
             onCheckedChange={(colorSync) => set({ colorSync })}
           />
-          <Label htmlFor="cover-color-sync">颜色同步</Label>
+          <Label htmlFor="cover-color-sync">{t("颜色同步")}</Label>
         </div>
         {/* A colour field is the composed cover's own colour, not the
                   interface's, so the swatch may be any colour
                   (`apps/web/docs/design/colour.md`). */}
         <div className="flex flex-col gap-6 xl:order-5 xl:col-span-2 xl:grid xl:grid-cols-3 xl:gap-x-2 xl:gap-y-1">
-          <Field htmlFor="cover-text-color" label="文字颜色">
+          <Field htmlFor="cover-text-color" label={t("文字颜色")}>
             <input
               className="cover-field touch-target h-11 w-full"
               id="cover-text-color"
@@ -707,7 +711,7 @@ export function CoverGenerator() {
             />
           </Field>
           <div className="flex flex-col gap-2 xl:contents">
-            <Field htmlFor="cover-icon-color" label="图标颜色">
+            <Field htmlFor="cover-icon-color" label={t("图标颜色")}>
               <input
                 className="cover-field touch-target h-11 w-full"
                 disabled={composition.colorSync}
@@ -719,14 +723,14 @@ export function CoverGenerator() {
             </Field>
             {iconReason !== null && (
               <p className="text-sm text-[var(--site-dimmed)] xl:col-span-3 xl:text-xs">
-                {iconReason}
+                {t(iconReason)}
               </p>
             )}
           </div>
           <Field
             className="xl:col-start-3 xl:row-start-1"
             htmlFor="cover-background-color"
-            label="背景颜色"
+            label={t("背景颜色")}
           >
             <input
               className="cover-field touch-target h-11 w-full"
@@ -740,7 +744,7 @@ export function CoverGenerator() {
 
         <hr className="border-t border-[var(--site-hairline)] xl:hidden" />
         <ToggleGroup
-          aria-label="阴影范围"
+          aria-label={t("阴影范围")}
           className="w-full xl:order-7 xl:col-span-2"
           onValueChange={(value) => {
             const scope = SHADOW_SCOPES.find((one) => one === value);
@@ -752,14 +756,14 @@ export function CoverGenerator() {
         >
           {SHADOW_SCOPES.map((scope) => (
             <ToggleGroupItem className="touch-target flex-1 xl:h-11" key={scope} value={scope}>
-              {SHADOW_LABELS[scope]}
+              {t(SHADOW_LABELS[scope])}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         <Field
           className={cn("xl:order-8 xl:col-span-2", FIELD_ROW)}
           htmlFor="cover-shadow-color"
-          label="阴影颜色"
+          label={t("阴影颜色")}
         >
           <input
             className="cover-field touch-target h-11 w-full"
@@ -797,7 +801,7 @@ export function CoverGenerator() {
       >
         <div className={cn("flex flex-col gap-2", FIELD_ROW)}>
           <Label className="xl:text-xs" htmlFor="cover-filename">
-            文件名
+            {t("文件名")}{" "}
           </Label>
           {/* `h-11` (44px) rather than the registry's `h-9`: an `<input>` is a
                     replaced element, so it paints no `::after` at all — the class
@@ -809,7 +813,7 @@ export function CoverGenerator() {
             className="touch-target h-11"
             id="cover-filename"
             onChange={(event) => set({ filename: event.currentTarget.value })}
-            placeholder="默认按比例与文字生成"
+            placeholder={t("默认按比例与文字生成")}
             value={composition.filename}
           />
         </div>
@@ -824,13 +828,13 @@ export function CoverGenerator() {
             id="cover-transparent"
             onCheckedChange={(transparent) => set({ transparent })}
           />
-          <Label htmlFor="cover-transparent">背景透明（仅 PNG）</Label>
+          <Label htmlFor="cover-transparent">{t("背景透明（仅 PNG）")}</Label>
         </div>
         {/* The ratio row had no accessible name on the outgoing layer either —
                   a `SegmentedControl` is a group, and a group without a name is read
                   as one; naming it is a repair, not a regression. */}
         <ToggleGroup
-          aria-label="比例"
+          aria-label={t("比例")}
           className="w-full"
           onValueChange={(ratioId) => {
             if (ratioId !== "") set({ ratioId });
@@ -847,7 +851,7 @@ export function CoverGenerator() {
         </ToggleGroup>
         <div className={cn("flex flex-col gap-2", FIELD_ROW)}>
           <span className="text-sm leading-none font-medium xl:text-xs" id="cover-scale-label">
-            导出缩放
+            {t("导出缩放")}{" "}
           </span>
           <ToggleGroup
             aria-labelledby="cover-scale-label"
@@ -881,7 +885,7 @@ export function CoverGenerator() {
           disabled={exporting}
           onClick={exportCover}
         >
-          下载 {composition.ratioId}
+          {t("下载")} {composition.ratioId}
           {composition.exportScale > 1 ? ` @${composition.exportScale}x` : ""}
         </PrimitiveButton>
       </div>
@@ -952,7 +956,7 @@ export function CoverGenerator() {
 
   if (desktopWorkbench) {
     return (
-      <div className="mt-10 -mb-10 flex flex-1 flex-col gap-8 sm:mt-12 sm:-mb-16 [@media(min-width:1280px)_and_(min-height:900px)]:min-h-0">
+      <div className="cover-workbench-frame -mb-10 flex flex-1 flex-col gap-8 sm:-mb-16 [@media(min-width:1280px)_and_(min-height:900px)]:min-h-0">
         <div
           className="flex flex-1 flex-col [@media(min-width:1280px)_and_(min-height:900px)]:min-h-0"
           data-slot="cover-workbench"
@@ -973,7 +977,7 @@ export function CoverGenerator() {
             left={
               <div className="flex min-h-0 flex-1 flex-col gap-1">
                 <h2 className="text-base leading-none font-semibold" id="cover-content-heading">
-                  内容
+                  {t("内容")}{" "}
                 </h2>
                 {contentFields}
               </div>
@@ -983,13 +987,13 @@ export function CoverGenerator() {
               <div className="flex min-h-0 flex-1 flex-col gap-4">
                 <section aria-labelledby="cover-style-heading" className="flex flex-col gap-2">
                   <h2 className="text-base leading-none font-semibold" id="cover-style-heading">
-                    样式
+                    {t("样式")}{" "}
                   </h2>
                   {styleFields}
                 </section>
                 <section aria-labelledby="cover-export-heading" className="flex flex-col gap-2">
                   <h2 className="text-base leading-none font-semibold" id="cover-export-heading">
-                    导出
+                    {t("导出")}{" "}
                   </h2>
                   {exportFields}
                 </section>
@@ -1047,13 +1051,13 @@ export function CoverGenerator() {
             variant="line"
           >
             <TabsTrigger className="touch-target" data-slot="cover-tab" value="content">
-              内容
+              {t("内容")}{" "}
             </TabsTrigger>
             <TabsTrigger className="touch-target" data-slot="cover-tab" value="style">
-              样式
+              {t("样式")}{" "}
             </TabsTrigger>
             <TabsTrigger className="touch-target" data-slot="cover-tab" value="export">
-              导出
+              {t("导出")}{" "}
             </TabsTrigger>
           </TabsList>
 

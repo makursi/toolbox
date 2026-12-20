@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/react";
 
+import { translate, type Locale } from "@/lib/locale/locale";
 import { tokens, type Scheme } from "@/lib/tokens";
 
 import { TEXT_ALIGN_ATTRIBUTE, canonicalTextAlign, headingTakesAlignment } from "./align";
@@ -323,7 +324,7 @@ function renderBlock(node: JSONContent): string {
  * The complete document; a document with no heading still opens with `<title>无标题`,
  * the same sentence the empty title block paints.
  */
-export function htmlFromDocument(document: JSONContent): string {
+export function htmlFromDocument(document: JSONContent, locale: Locale = "zh-CN"): string {
   const title = documentTitle(document);
   const article = (document.content ?? [])
     .map(renderBlock)
@@ -332,11 +333,11 @@ export function htmlFromDocument(document: JSONContent): string {
 
   const lines = [
     "<!doctype html>",
-    '<html lang="zh-CN">',
+    `<html lang="${locale}">`,
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(title === "" ? "无标题" : title)}</title>`,
+    `<title>${escapeHtml(title === "" ? translate(locale, "无标题") : title)}</title>`,
     "<style>",
     STYLESHEET,
     "</style>",

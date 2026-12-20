@@ -4,6 +4,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/locale/locale-provider";
 import { pageGeometry, type Paper } from "@/tools/image-to-pdf/core/geometry";
 import {
   orderHandleLabel,
@@ -41,6 +42,7 @@ export function PageRow({
   disabled: boolean;
   onRemove: () => void;
 }) {
+  const { t } = useLocale();
   // The browser's decode already applies the EXIF turn, so the miniature's
   // picture is upright; the geometry is laid out for the turned dimensions, and
   // the two agree on the aspect ratio.
@@ -62,7 +64,7 @@ export function PageRow({
     useSortable({
       id: entry.id,
       disabled,
-      attributes: { roleDescription: orderRoleDescription },
+      attributes: { roleDescription: t(orderRoleDescription) },
     });
 
   // Geometry's origin is the page's lower-left corner; CSS positions from the
@@ -98,7 +100,7 @@ export function PageRow({
       <Button
         {...attributes}
         {...listeners}
-        aria-label={orderHandleLabel}
+        aria-label={t(orderHandleLabel)}
         className="touch-target size-11 shrink-0 touch-none p-0 text-muted-foreground"
         disabled={disabled}
         ref={setActivatorNodeRef}
@@ -108,7 +110,7 @@ export function PageRow({
       </Button>
 
       <span className="w-11 shrink-0 text-sm leading-[1.45] text-muted-foreground">
-        {`第 ${String(index + 1)} 页`}
+        {t(`第 ${String(index + 1)} 页`)}
       </span>
 
       {/*
@@ -140,7 +142,7 @@ export function PageRow({
         icon is decoration, so the accessible name is the word.
       */}
       <Button
-        aria-label={removeLabel}
+        aria-label={t(removeLabel)}
         className="touch-target size-11 shrink-0 p-0"
         disabled={disabled}
         onClick={onRemove}

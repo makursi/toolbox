@@ -1,6 +1,7 @@
 "use client";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import { ratioHeading, ratioLabels } from "../core/hints";
 import { arrowChoice } from "../core/keyboard";
@@ -16,10 +17,11 @@ export function RatioRow({
   disabled?: boolean;
   onRatioChange: (ratio: Ratio) => void;
 }) {
+  const { t } = useLocale();
   return (
     <section className="flex flex-col gap-2" data-slot="cropper-ratios">
       <h2 className="text-[18px] leading-[1.45] font-semibold" id="cropper-ratio-heading">
-        {ratioHeading}
+        {t(ratioHeading)}
       </h2>
       <ToggleGroup
         aria-labelledby="cropper-ratio-heading"
@@ -49,7 +51,7 @@ export function RatioRow({
             key={choice}
             value={choice}
           >
-            {ratioLabels[choice]}
+            {t(ratioLabels[choice])}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

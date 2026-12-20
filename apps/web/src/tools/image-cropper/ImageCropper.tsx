@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDesktopWorkbench } from "@/hooks/use-desktop-workbench/use-desktop-workbench";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import { CircleAvatar } from "./circle-avatar/circle-avatar";
 import { applyRatio, cropOf, orientView, resetView, type CropView } from "./core/crop-view";
@@ -47,6 +48,7 @@ const SECONDARY_ACTION =
   "h-[42px] border-input bg-card px-[22px] text-base leading-4 font-semibold hover:bg-secondary dark:bg-card dark:hover:bg-secondary";
 
 export function ImageCropper() {
+  const { t } = useLocale();
   const input = useRef<HTMLInputElement | null>(null);
   const { picture, reading, message, importFiles, remove } = usePictureImport();
   const [dragging, setDragging] = useState(false);
@@ -222,16 +224,16 @@ export function ImageCropper() {
         onClick={choose}
         variant="outline"
       >
-        {pickLabel}
+        {t(pickLabel)}
       </Button>
-      <p className="text-sm leading-[1.45] text-muted-foreground">{dropHint}</p>
+      <p className="text-sm leading-[1.45] text-muted-foreground">{t(dropHint)}</p>
     </div>
   );
 
   const messageLine = (
     <div aria-live="polite" className="flex min-h-5 flex-col gap-1" data-slot="cropper-message">
       {reading ? (
-        <p className="text-sm leading-[1.45] text-muted-foreground">{readingLabel}</p>
+        <p className="text-sm leading-[1.45] text-muted-foreground">{t(readingLabel)}</p>
       ) : (
         message !== null && (
           <p
@@ -241,7 +243,7 @@ export function ImageCropper() {
                 : "text-sm leading-[1.45] text-muted-foreground"
             }
           >
-            {message.text}
+            {t(message.text)}
           </p>
         )
       )}
@@ -266,13 +268,13 @@ export function ImageCropper() {
 
   const exportHeadingElement = (
     <h2 className="text-[18px] leading-[1.45] font-semibold" id="cropper-export-heading">
-      {exportHeading}
+      {t(exportHeading)}
     </h2>
   );
 
   const widthField = (
     <div className="flex flex-col gap-2">
-      <Label htmlFor="cropper-export-width">{widthLabel}</Label>
+      <Label htmlFor="cropper-export-width">{t(widthLabel)}</Label>
       <Input
         aria-describedby={
           widthProblem === null
@@ -291,7 +293,7 @@ export function ImageCropper() {
         value={widthInput}
       />
       <p className="text-sm leading-[1.45] text-muted-foreground" id="cropper-export-width-hint">
-        {widthHint}
+        {t(widthHint)}
       </p>
     </div>
   );
@@ -305,7 +307,7 @@ export function ImageCropper() {
         type="button"
         variant="ghost"
       >
-        {resetCropLabel}
+        {t(resetCropLabel)}
       </Button>
     </div>
   );
@@ -342,7 +344,7 @@ export function ImageCropper() {
   const hiddenInput = (
     // One hidden input with no `accept` or `multiple`, cleared after every pick (`apps/web/src/tools/image-cropper/rules.md`).
     <input
-      aria-label="选择图片文件"
+      aria-label={t("选择图片文件")}
       className="sr-only"
       onChange={(event) => {
         const file = event.currentTarget.files?.[0];
@@ -364,7 +366,7 @@ export function ImageCropper() {
           <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
             <p className="min-w-0 truncate text-base font-medium">{picture.name}</p>
             <p className="shrink-0 text-sm text-muted-foreground">
-              {originalSize(picture.width, picture.height)}
+              {t(originalSize(picture.width, picture.height))}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -373,14 +375,14 @@ export function ImageCropper() {
               onClick={choose}
               variant="ghost"
             >
-              {changePictureLabel}
+              {t(changePictureLabel)}
             </Button>
             <Button
               className="touch-target px-2 text-sm font-semibold"
               onClick={discard}
               variant="ghost"
             >
-              {removeLabel}
+              {t(removeLabel)}
             </Button>
           </div>
         </>
@@ -391,19 +393,19 @@ export function ImageCropper() {
   const desktopResult = (
     <div className="flex flex-col gap-2" data-slot="cropper-result">
       {empty ? (
-        <p className="text-sm leading-[1.45] text-muted-foreground">{needPicture}</p>
+        <p className="text-sm leading-[1.45] text-muted-foreground">{t(needPicture)}</p>
       ) : widthProblem === null ? null : (
         <p
           className="text-sm leading-[1.45] text-muted-foreground"
           id="cropper-export-width-reason"
         >
-          {widthProblem}
+          {t(widthProblem)}
         </p>
       )}
 
       <div aria-live="polite" className="flex min-h-5 flex-col gap-1">
         {status === "failed" && (
-          <p className="text-sm leading-[1.45] text-destructive">{exportFailed}</p>
+          <p className="text-sm leading-[1.45] text-destructive">{t(exportFailed)}</p>
         )}
         {status === "done" && result !== null && <ResultLine result={result} />}
       </div>
@@ -421,23 +423,23 @@ export function ImageCropper() {
           disabled={!canExport}
           onClick={startExport}
         >
-          {exporting ? exportingLabel : exportLabel}
+          {t(exporting ? exportingLabel : exportLabel)}
         </Button>
         {picture === null ? (
-          <p className="text-sm leading-[1.45] text-muted-foreground">{needPicture}</p>
+          <p className="text-sm leading-[1.45] text-muted-foreground">{t(needPicture)}</p>
         ) : widthProblem === null ? null : (
           <p
             className="text-sm leading-[1.45] text-muted-foreground"
             id="cropper-export-width-reason"
           >
-            {widthProblem}
+            {t(widthProblem)}
           </p>
         )}
       </div>
 
       <div aria-live="polite" className="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1">
         {status === "failed" && (
-          <p className="text-sm leading-[1.45] text-destructive">{exportFailed}</p>
+          <p className="text-sm leading-[1.45] text-destructive">{t(exportFailed)}</p>
         )}
         {status === "done" && result !== null && <ResultLine result={result} />}
       </div>
@@ -497,7 +499,7 @@ export function ImageCropper() {
                         disabled={!canExport}
                         onClick={startExport}
                       >
-                        {exporting ? exportingLabel : exportLabel}
+                        {t(exporting ? exportingLabel : exportLabel)}
                       </Button>
                     </div>
                     {desktopResult}
@@ -565,19 +567,20 @@ export function ImageCropper() {
 }
 
 function ResultLine({ result }: { result: ExportResult }) {
+  const { t } = useLocale();
   const url = useObjectUrl(result.blob, result.blob.type);
 
   return (
     <>
       <p className="min-w-0 text-sm leading-[1.45]">
-        {generatedLine(result.name, result.width, result.height, result.bytes)}
+        {t(generatedLine(result.name, result.width, result.height, result.bytes))}
       </p>
       <a
         className="touch-target self-start text-sm leading-[1.45] font-semibold text-foreground hover:underline"
         download={result.name}
         href={url}
       >
-        {downloadLabel}
+        {t(downloadLabel)}
       </a>
     </>
   );

@@ -552,7 +552,7 @@ test.describe("the cover generator", () => {
   test.describe("on the desktop workbench", () => {
     for (const width of [1280, 1440] as const) {
       for (const sidebar of ["expanded", "collapsed"] as const) {
-        test(`the whole Tool fits ${width}×900 with the sidebar ${sidebar}, with all three groups on the two toolbars`, async ({
+        test(`the whole Tool fits ${width}×900 with legacy sidebar preference ${sidebar}, with all three groups on the two toolbars`, async ({
           page,
         }) => {
           await page.setViewportSize({ width, height: 900 });
@@ -560,11 +560,7 @@ test.describe("the cover generator", () => {
             window.localStorage.setItem("toolbox-sidebar", state);
           }, sidebar);
           await open(page, COVER_PATH);
-          await expect(page.locator("html")).toHaveAttribute("data-sidebar", sidebar);
-          await expect(page.locator('[data-slot="site-sidebar-trigger"]')).toHaveAttribute(
-            "aria-expanded",
-            sidebar === "expanded" ? "true" : "false",
-          );
+          await expect(page.locator("html")).not.toHaveAttribute("data-sidebar", sidebar);
           await expect(page.getByRole("tab")).toHaveCount(0);
 
           const left = page.getByRole("complementary", { name: "左侧工具栏", exact: true });

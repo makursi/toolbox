@@ -7,35 +7,13 @@
   `shadcn`
   skill（`.agents/skills/shadcn/SKILL.md`），查官方 registry；日常开发用官方
   `components/ui` 的 Primitive 和 skill 的组合指导，`search` / `add` / `docs`
-  通过本机 wrapper 走，生成的 Primitive 不手改（确需改动按本模块「注册表发来的 Primitive 可以带记录过的改动」一条）。**只有下列情况才手绘**：① 官方组件没有覆盖所需行为或结构；② 官方组件与已记录的站点规则冲突（暖单色、发丝线、圆角、44px 命中区、原生语义、自托管资源）；③ 页面外壳、布局或非交互语义元素，而不是控件；④ 必须运行在 React 树之外、不能抢焦点或归编辑器自己的几何。每条手绘的理由写在拥有它的设计文档或该 Tool 的
+  通过本机 wrapper 走，生成的 Primitive 不手改（确需改动按本模块「注册表发来的 Primitive 可以带记录过的改动」一条）。**只有下列情况才手绘**：① 官方组件没有覆盖所需行为或结构；② 官方组件与已记录的站点规则冲突（报纸配色、发丝线、圆角、44px 命中区、原生语义、自托管资源）；③ 页面外壳、布局或非交互语义元素，而不是控件；④ 必须运行在 React 树之外、不能抢焦点或归编辑器自己的几何。每条手绘的理由写在拥有它的设计文档或该 Tool 的
   `rules.md`，不需要逐次 owner 批准，正常 PR 审阅就是关卡。**只向前生效**：现有手绘表面不追溯迁移，某次工作真正踏到时再按本规则重估。默认优先并不推翻
   `docs/adr/0018-one-component-layer.md` 的「错误工具的 Primitive 不硬用」或
   `docs/agents/design-history.md` 的
   `The editor's menus against the shadcn registry`；记录下来的约束优先。官方 blocks 只作组合参考，不整块照搬；社区 registry 不算官方。
-- **卡片**：一张发丝边框的容器，新层写法是
-  `rounded-lg border border-border bg-background p-5`（容器圆角 8px、发丝线取
-  `--site-hairline`、内边距 20px），外加一个 `lift`
-  类，hover 时把阴影提到 4% 不透明度、过渡 200ms。**20px 不是 24px**：旧层的
-  `p="lg"` 是 `1.25rem`，`components.md`
-  以前把它写成 24px，是文档错了而不是值错了；`#163`
-  把卡片搬到新层时按量到的 20px 写。**背景是画布色（`bg-background`）而不是表面色**：旧层的
-  `Paper`
-  默认就画画布，卡片与页面同色、只靠发丝线分开——搬过去时保住了这个事实，而不是顺手换成
-  `bg-card`。
-  **没有阴影是设计本身，不是漏写的样式**——「给卡片加个阴影」是后来者最容易"顺手修"的地方，所以特意写在这里。
-- **卡片在窄屏上的形状**：封面在宽屏上在左侧（220×165），在窄屏上**移到文字下方**且**高度封顶 180px**（多余的裁掉），标题同时从 18px 升到 20px。理由：手机上封面占满屏宽会把标题挤到下面、又把卡片拉得很长，而直接隐藏封面等于把这张图在手机上删掉。换序由一对工具类完成：标里是
-  `[封面, 文字]`，`flex-col-reverse md:flex-row`（`md` 是 48rem，与旧层的 `sm`
-  是同一个 768；`sm:` 是 640，用错就多出 128px 的错位带，见
-  `apps/web/docs/design/layout.md`）。**768px 以上的分类页网格里卡片仍是这一张**（#360 的规则在 #365 随侧栏断点搬到
-  `md`）：最小宽 480px 由网格的 `minmax`
-  给，最大宽 560px 写在整张卡的链接上（`md:max-w-[560px]`），所以点击区与卡片同宽，内部解剖不变（见
-  `apps/web/docs/design/layout.md`）。
-- **圆角**：容器 8px、控件 4px。一套体系两个值；**药丸形主按钮被否决**——放在方正的卡片里，它读起来像装饰。新层读的是同一套：`--radius-md`
-  = 4px（注册表组装控件时用的名字）、`--radius-lg` / `--radius-xl` =
-  8px（容器用的名字），理由与取舍见
-  `apps/web/docs/design/colour.md`。**样式表里不留旧层的圆角变量**：卡片封面框那条规则原先读
-  `var(--mantine-radius-sm)`，`#163` 把它改成元素上的
-  `rounded-md`（同一个 4px），因为规则要比它引用的库活得久。
+- **工具告示**是一个原生链接，用 Next
+  Link 导航。新闻标题、插图与故事正文同属一个链接，键盘聚焦时整栏有轮廓。报头和多栏框线属于页面布局，插图不接收焦点。版面方角，常规控件圆角 2px。
 - **按钮**：主按钮用 `ink`
   调色板（浅色接近黑、深色接近白），对比色是**算出来的**（17.33:1）。注册表的
   `default` 变体就是 `bg-primary` /
@@ -56,10 +34,7 @@
   `docs/adr/0009-phosphor-icons-through-iconify.md`。
 - **折叠控件（disclosure）**：目前没有在用。要不要折叠是每个工具自己的决定，按工具级规则进工具自己的文档（`docs/adr/0014-tool-scoped-rules-live-with-the-tool.md`）；image-converter 的「高级选项」2026-09-18 已删，见它的
   `rules.md`。
-- **Tool 页没有返回入口**：旧的「返回首页」一行（图标 + 文字）已随 #354 删掉，`ToolPage`
-  从标题开始，导航由分类外壳承担；页头的 wordmark 仍指向 `/`（`/`
-  现在是到落地分类的重定向，见
-  `apps/web/docs/design/layout.md`）。404 页也不加这一行（它已经有一个主按钮）。
+- **工具页**通过报头回到头版。
 - **配色开关**：页头右侧，带
   `.touch-target`（页头的两个控件都靠它撑到 44×44）。**只有图标，没有可见文字**：浅色下是月亮、深色下是太阳，写的都是**将要切到的模式**。名字给读屏（「切换到深色」/「切换到浅色」），用
   `sr-only` 文字写在图标旁边，两套都在 DOM 里、由样式表切换（见
@@ -68,30 +43,7 @@
   是 32，都比它高，而页头的高度由旁边那个 28px 标记决定，所以一个更高的按钮会把页头撑开。这些数字写成工具类，覆盖注册表变体里的对应项（`cn`
   的同族合并会让后者输）。
 - **输入控件**：发丝边框；占位符与标签的对比度都按它们实际所在的表面测过；聚焦环取 ink 色。
-- **404 页**（`apps/web/src/app/not-found.tsx`）：三个东西，不多不少 —— 发生了什么、为什么可能发生、一个出口。**内置 404 是英文、没有样式、也没有回去的路**，所以这一页要自己画。用它自己的排版站起来（同一套 960px 内容列、`h1`、dimmed 说明、出口是一个主按钮）；**404 不是工具页，任何宽度都保留
-  `min(960, 主区域宽)`
-  的列（#395 起工具页在 1280px 以上已满宽），768px 以上这列仍由 `md:mx-0`
-  左对齐到主区域左内容缘（`<main>`
-  左缘 + 共享的 16px），宽度保持 960px（主区域更窄时随它收窄）、不拉伸，收起到 48px 图标栏时随
-  `<main>` 左缘左移**（#361、#395，见
-  `apps/web/docs/design/layout.md`）；**不放超大数字、不放插画、不列「你可能想找」的链接清单**
-  —— 一个工具不多的站点没有那么多去处可推荐。**出口是 `asChild` 下的
-  `next/link`**：Primitive 自己的元素是 `<button>`，`asChild`
-  把它的属性交给那个链接，渲染出来仍是
-  `<a href="/">`，所以关掉 JavaScript 也回得去，而页面保持 Server
-  Component。旧层写的是
-  `component="a"`（字符串让 Mantine 渲染成真锚点），当时的理由是
-  `component={Link}` 会把一个**函数**交给 Client
-  Component、构建会拒绝；`asChild`
-  交出去的是一个**元素**，那条理由不再成立，所以这里用 `Link`——lint 的
-  `no-html-link-for-pages`
-  是被满足而不是被压掉。搬过来的数字全部量过：40px/64px 的上下内边距、10px 的堆叠间距、34px 标题在 1.3 行上、560px 宽度的 16px
-  dimmed 说明在 1.55 行上、出口 42px 高、22px 横向内边距、上方 16px、16px 字——**那个 1px 透明边框也在**，旧层的按钮带它，少了它出口会窄 2px。**它是外壳的一部分，所以两个量具都读它**（2026-10-06，#161）：容器带
-  `data-slot="not-found"`，在 `ui-fingerprint.mjs` 的 `PAGES`
-  里按页声明（在那之前这一页在任何量具里都没有声明）；出口按钮带
-  `.touch-target`，是这一页唯一自带的可点控件，由 `touch-targets.mjs`
-  在两个指针、两套配色下量它的命中区域——**没有这个类它同时从点名与测量里消失**，而这一页当时正是这样（`named-controls`
-  会因为找不到「回到首页」而变红，这是它该有的行为，不是可以省掉的一步）。
+- **404** 以朱红 404 标记、缺页标题和简短说明居中排版，提供「回到首页」链接。
 - **禁用的控件必须说明原因**：灰掉的按钮或输入框旁边要写清缺的是哪一步，而不是让人猜、也不是只把话藏进一个 tooltip。这些句子来自工具自己的纯文案层（先例：image-converter 的
   `core/hints.ts`），有单测；而且必须**随状态变化**，一句通用的"请完成上面的步骤"等于没说。
   **说话的方式是记下来的形状，不是各处的即兴**：句子挂在控件自己身上——`title`
@@ -280,68 +232,6 @@
   `Loading`
   可访问名，这一处是**写明的偏差**：那个名字既不是本站的语言，也不是状态句实际说的事，而一个在旁边那句 live 状态句前自报名字的 spinner 会把同一件事读两遍；每个调用点都把字形标成装饰、让句子去说，所以内建的名字在任何调用点都是死标记。`data-slot="spinner"`
   要一起保住：它是每个 Primitive 都带的锚点，重新生成后组件靠它保持自己的名字。
-- **`sidebar.tsx`、`sheet.tsx` 与 `use-mobile` 是官方 Radix
-  Sidebar 的前置引入**（2026-12-17，#364）：通过本机 wrapper 的
-  `shadcn add sidebar` 生成官方 Radix 版的 `sidebar.tsx`，以及它要求的
-  `sheet.tsx`、`tooltip.tsx`、`skeleton.tsx` 与
-  `use-mobile`。这一票没有页面使用它们，手绘侧栏照旧；#365 起 `SiteSidebar`
-  才用官方 Sidebar 替换手绘侧栏。`sidebar.tsx` 从 `lucide-react` 取用的
-  `PanelLeftIcon` 换成本站 Phosphor 字面量
-  `icon-[ph--sidebar-simple-bold]`，`sheet.tsx` 的 `XIcon` 换成
-  `icon-[ph--x-bold]`；两处都带 `icon`、`size-4` 与
-  `aria-hidden`，颜色跟随所在文字，并且不引入 `lucide-react`。`use-mobile.ts`
-  按本仓「目录名等于文件名」的规则落在
-  `src/hooks/use-mobile/use-mobile.ts`，`sidebar.tsx`
-  的 import 随之改写；`sidebar.tsx`
-  自带的注释全部删掉（生成的 Primitive 层不带注释，见
-  `docs/adr/0023-a-comment-carries-one-mechanism-and-knowledge-has-a-home.md`）。`tooltip.tsx`
-  与 `skeleton.tsx`
-  原样保留，依赖集合不变（`radix-ui`、`cn`、`class-variance-authority`
-  本来就在）。为了过本仓的 `--deny-warnings` lint：`use-mobile.ts` 的
-  `useState` + effect 改成
-  `useSyncExternalStore(subscribe, isMobile, isMobileOnServer)`（官方写法在 effect 里同步
-  `setState`，`react(set-state-in-effect)`
-  是错误；导出名、768px 断点、`matchMedia` 的 change 订阅与服务端 `false`
-  都不变）；`sidebar.tsx` 的 `toggleSidebar` 两个回调参数由 `open` 改名
-  `value`（`no-shadow`），三处 `style` 的 `as React.CSSProperties`
-  断言删掉（`apps/web/src/app/css-properties.d.ts` 已给 `--*`
-  键加了索引签名），`SidebarMenuSkeleton` 的随机宽度写成固定的
-  `70%`（`react(purity)` 不接受渲染期里的 `Math.random`）。
-  **#365 在同一个文件上的站点偏差**：`SidebarProvider` 不再写 `sidebar_state`
-  cookie、也不再注册 `Ctrl/Cmd+B` 监听（状态归
-  `apps/web/src/lib/sidebar-state.ts` 的
-  `toolbox-sidebar`）。**#366 接上移动 Sheet 并删掉生成件里的英文占位与隐藏关闭钮**：移动分支的
-  `SheetTitle` / `SheetDescription` 与关闭控件的可访问名改读必填的 `mobileTitle`
-  / `mobileDescription` /
-  `mobileCloseLabel`（没有默认值，站点文案「分类侧栏」「选择要浏览的分类。」「关闭分类侧栏」只住在
-  `SiteSidebar`），`SheetContent` 把调用点传入的 `className`
-  一起合进类名（`border-sidebar-border` 因此在移动分支也落在 `border-r`
-  上，发丝线不在窄屏退回 `currentColor`），并传 `showCloseButton={false}` 且去掉
-  `[&>button]:hidden`，改由组件自己渲染一枚带 `aria-label`、`.touch-target` 的
-  `SheetClose`「关闭分类侧栏」——它在 Sheet 顶部独占一行（行高 44px），排在六条分类之前；官方生成的那句
-  `Close` 与标题、说明的英文都不再进入DOM。站点触发不用生成的
-  `SidebarTrigger`（它的英文名与 lucide 图标不是本站的语言），而用本站 Button 调官方
-  `useSidebar()` 的 `toggleSidebar`。菜单行在调用点带 `.touch-target` 与
-  `min-h-11`，收起态加
-  `group-data-[collapsible=icon]:overflow-visible`，否则官方行自己的
-  `overflow-hidden` 会把 44px 遮罩裁成 32px（实测 31×43）；外壳注记在
-  `SidebarFooter` 里，官方 `SidebarContent` 是唯一的滚动区。`sidebar.tsx` 的
-  `data-slot` 由调用点按外壳锚点覆盖（`site-nav` / `site-nav-link` / `site-main`
-  / `page-shell`）。
-- **Sidebar 的主题名字映射到本站 token**（2026-12-17，#364）：生成器会往
-  `globals.css` 追加 `:root` / `.dark` 两组 `--sidebar-*`
-  原始色值（含纯白）；本站不引入第二套色板，色值仍只在
-  `apps/web/src/lib/tokens.ts`，名字仍只在 `globals.css` 的 `@theme inline`
-  一个块里映射：`--color-sidebar` →
-  `var(--site-canvas)`，`--color-sidebar-foreground` →
-  `var(--site-text)`，`--color-sidebar-primary` →
-  `var(--site-text)`，`--color-sidebar-primary-foreground` →
-  `var(--site-canvas)`，`--color-sidebar-accent` →
-  `var(--site-surface-hover)`，`--color-sidebar-accent-foreground` →
-  `var(--site-text)`，`--color-sidebar-border` →
-  `var(--site-hairline)`，`--color-sidebar-ring` →
-  `var(--site-text)`。`shadcn add` 追加的那两块 raw 色值连同它们引用的
-  `--sidebar-*` 变量一起删掉。
 - **`button.tsx`、`separator.tsx`、`input.tsx`
   没有被覆盖**（2026-12-17，#364）：`shadcn add sidebar`
   把这三个已安装的 Primitive 列成 overwrite；逐文件 `--diff`
@@ -363,96 +253,17 @@
   挂在它身上（它就是处理点击的元素），而它本身只有 28×20——**在门槛之下，全靠那个遮罩撑到 43×43**。所以它是
   `carriers`
   里按选择器声明的那一类：文件名是运行期从来源名推出来的，量具写不下这个名字，而一个丢了类的链接会在一个像素都不动的情况下从报告里消失。
-- **页头**（`src/components/site-header/site-header.tsx`）：在 `<main>`
-  的第一行（#365），一行——最左是站点 Button 的侧栏触发（`data-slot="site-sidebar-trigger"`、`.touch-target`、`size-7`、可访问名「切换分类侧栏」、`aria-expanded`
-  在桌面跟 `useSidebar()` 的 `open`、在窄屏跟
-  `openMobile`（Sheet 的开关）、Phosphor `sidebar-simple`
-  图标；每个宽度都渲染，#366 起窄屏也有它），然后是同一个指向 `/`
-  的链接里放着 28px 的标记（见
-  `apps/web/docs/design/assets.md`）与 16px/1.55 的字重 600 的站点名，两者相距 8px；右侧是配色开关（`data-slot="theme-toggle"`）。**标记是装饰性的**（`alt=""`）：旁边的站点名已经说了它是什么，读屏把两个都念出来就是把站名说两遍。**高度 61px，上限 80px**，不吸顶：内容这么少，一条粘住的横条只会收走注意力而付不出回报。上下各 16px、下面一条发丝线；内层（`site-header-inner`）在 768px 以下仍是 960px 内容列，768px 起随
-  `<main>`
-  铺满（`md:max-w-none`），触发在内容盒左缘、wordmark 随之，配色开关在右缘（#365）——高度与内距是量出来的（旧层的
-  `py="md"`、`Container size="md"`、`--mantine-color-default-border`，后者解析出来正是
-  `--site-hairline`，所以发丝线是搬家而不是重新挑色；768px 起的 `<main>`
-  内铺满见
-  `apps/web/docs/design/layout.md`）。**这条「不吸顶」是站点外壳的规则，不是「任何行都不许吸顶」**：一条每次击键都要用的工具行可以把自己钉在视口顶端（rich-text-editor 的画布上方那一行，#252），只要它不盖住正在写的字——那是三个固定浮层把行的下沿当作视口上沿、光标由
-  `scroll-padding-top` 留在行下面换来的；页头没有这个需要，工具行有。
-  **wordmark 链接自己带
-  `.touch-target`**：可访问名就是站点名「马库斯的大书箱」，命中区量具在每条路由上按这个名字点它（`apps/web/docs/design/instruments.md`）。
-- **分类导航**：`SiteSidebar`
-  （`src/components/site-sidebar/site-sidebar.tsx`）是官方 Radix Sidebar 的
-  `Sidebar`（`collapsible="icon"`，移动分支就是官方 Sheet）加 `SidebarContent` /
-  `SidebarGroup` / `SidebarMenu` / `SidebarMenuItem` / `SidebarMenuButton`
-  （`asChild`，链接用 `next/link`）/
-  `SidebarFooter`。768px 以上侧栏固定在视口左缘、占满视口高，展开 16rem、收起 3rem（#365，`apps/web/docs/design/layout.md`）。外层挂
-  `data-slot="site-nav"`，`<nav aria-label="分类">` 里六条链接各带
-  `data-slot="site-nav-link"` 与 `data-sidebar="menu-button"`；六条就是
-  `src/tools/categories.ts` 的定义顺序：Phosphor
-  bold 的字面量图标（`aria-hidden`）加分类名。**不列 Tool 名、不显示计数、没有可见的「分类」标题**。每个链接自己带
-  `.touch-target`、`min-h-11`（44px）与 1px 透明边框；链接始终以分类名为可访问名（`aria-label`），收起时再补同样内容的
-  `title`，活动项带
-  `aria-current="page"`：分类页是页面自己的分类，Tool 页是 Tool 的
-  `meta.category`，404 没有。**选中态不用颜色**：透明边框换成墨色发丝边框、字重加到
-  `font-semibold`、底色换成次表面色，和纸宽那一行的选中态同一套；颜色仍然只表达错误。**折叠状态归侧栏**：
-  `apps/web/src/lib/sidebar-state.ts` 用 `toolbox-sidebar` 存 `expanded` /
-  `collapsed`，根布局 `<head>` 的脚本在首屏前写 `<html data-sidebar>`（首访是
-  `expanded`；`<html>` 的 `suppressHydrationWarning` 因此也覆盖它），`SiteShell`
-  用 `useSyncExternalStore` 把同一个状态交给 `SidebarProvider` 的受控 `open` /
-  `onOpenChange`；样式在 768px 以上按 `[data-sidebar="collapsed"]`
-  做首屏前的导轨，水合后官方 `data-collapsible`
-  样式接手，所以窄屏既不会闪、也没有图标栏。不采用 `sidebar_state` cookie 与
-  `Ctrl/Cmd+B`（#365）；唯一的折叠开关是页头那枚站点 Button（见上），侧栏没有第二枚开关，也没有 edge
-  rail。**收起后**侧栏是 48px 图标栏，链接只剩图标（标签
-  `display:none`，`aria-label` 与 `title` 仍是分类名）， `aria-current`
-  照旧，点击直接去分类页；官方菜单行的 `overflow-hidden` 在收起态被
-  `group-data-[collapsible=icon]:overflow-visible` 覆盖，让 `.touch-target`
-  的 44px 遮罩不被裁（实测过 31×43）。**768px 以下**官方 Sidebar 渲染成页头触发的移动 Sheet：链接的
-  `onClick` 在窄屏先 `setOpenMobile(false)` 再把导航交给
-  `next/link`，所以选中分类先收起 Sheet 再进入目标页；Sheet 的
-  `data-mobile="true"` 容器带本地化的
-  `SheetTitle`「分类侧栏」、`SheetDescription`
-  「选择要浏览的分类。」和顶部那枚 44px 的
-  `SheetClose`「关闭分类侧栏」，六条链接、图标、名字、`aria-current`
-  与 44px 行和桌面共用同一份内容。**桌面记住的 `collapsed`
-  不影响窄屏**：`SiteSidebar` 把 `collapsed` 算成
-  `state === "collapsed" && !isMobile` 再交给
-  `ShellNote`，Sheet 里的分类名、`aria-label`、注记整句都照常可读，也没有
-  `title`；`state` 与 `openMobile` 是 `SidebarProvider`
-  的两个状态，移动 Sheet 的开关不落盘、不碰 `<html data-sidebar>`、不写
-  `sidebar_state` cookie。旧的横向 `SiteNav`
-  （`src/components/site-nav/site-nav.tsx`）随横栏一起删掉（#366）。
-- **外壳注记**（`src/components/shell-note/shell-note.tsx`）：原页脚的那一行，在官方
-  `SidebarFooter` 里贴侧栏底部（#365），768px 以下就在移动 Sheet 的同一个
-  `SidebarFooter` 底部（#366）；旧 `SiteNav` 里那份不带 `.touch-target`
-  的 hidden 副本随横栏删掉，默认（Sheet 关闭）的窄屏视图里没有它；指纹也只在 768px 及以上声明
-  `shell-note`
-  这类侧栏锚点（#367，`apps/web/docs/design/instruments.md`）。它是一枚
-  `<p data-slot="shell-note" role="note">`，**不是 `<footer>`、也没有
-  `contentinfo` landmark**；`role="note"`
-  不是 landmark，而段落本身带不了可访问名，这个角色让整句能成为注记的可访问名。默认句是站点级的「本地运行」标记——bold 的
-  `shield-check`
-  字形（`icon-[ph--shield-check-bold]`，14px，与文字相距 6px，装饰性、`aria-hidden`）在前，后面是「本地运行」；富文本编辑器那一页在同一个位置换成它的例外（文档在本机，插入的图片上传到本站。）与另一枚 bold 的
-  `cloud-arrow-up` 字形（`icon-[ph--cloud-arrow-up-bold]`）。路由用
-  `usePathname`
-  在客户端组件里读：布局拿不到 pathname，而它在路由的静态渲染时已经解析，所以第一次绘制就是正确的那一句。**排版**：**12px、1.4 行高、dimmed**，发丝上边框，`bg-background`，`px-3 py-4`，没有药丸；注记
-  `shrink-0` 在 `SidebarContent` 之后、官方 `SidebarFooter` 里，`SidebarContent`
-  是唯一的滚动区，不透明底色盖住滚到它下面的分类内容，所以注记贴侧栏和视口底边。它自己带
-  `.touch-target`（#365），44px 命中区覆盖注记（收起时宽 48、高约 50）。展开时显示图标与整句，可见的句子与图标都
-  `aria-hidden`，整句由注记的 `aria-label`
-  给出；收起时可见文字隐藏（`display:none`），只剩居中的图标，可访问名仍是整句，`title`
-  也写成整句，展开时去掉 `title`；首屏前的 `[data-sidebar="collapsed"]`
-  样式也隐藏标签与内边距。窄屏移动 Sheet 里 `SiteSidebar` 传下来的 `collapsed`
-  同样被 `!isMobile` 关掉，所以不管桌面存储是什么，注记都显示整句、没有
-  `title`。例外只写在那一条路由上，不写进全站，理由见
-  `docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md` 与
-  `docs/adr/0025-a-global-sidebar-and-category-pages.md`。**不复述导航**（页头与分类导航已经各有一份），不放第二组链接，不放版权年份。
+- **报头和栏目**由 `SiteHeader`
+  组合。六个同级目的地都可直接到达，使用带「分类」名称的原生 nav 与链接，当前栏目用
+  `aria-current="page"`、朱红和下划线标明。没有弹出子菜单，不需要菜单键盘模型。报头属于页面布局，配色开关仍使用 Button。
+- **语言开关**位于配色开关左侧。默认英国英语，只在 English 与简体中文间切换。编辑器在页面内显示图片上传提示。
 - **锚点：`data-slot`**（`apps/web/src`
   里的自有组件，2026-10-05，#114）：凡是指纹要量的区域，都在自有组件上盖一个
   `data-slot="<名字>"`——页面外壳与 `<main>`（`page-shell` /
   `site-main`）、页头与它的内层（`site-header` /
-  `site-header-inner`）、侧栏触发与配色开关（`site-sidebar-trigger` /
-  `theme-toggle`）、侧栏区域与六条分类链接（`site-nav` /
-  `site-nav-link`）、外壳注记（`shell-note`）、工具卡片及其封面框 / 标题 / 描述、工具页外壳（`tool-page`）、image-converter 的格式卡与三个区（`converter-add`
+  `site-header-inner`）、配色开关（`theme-toggle`）、头版（`front-page`）、栏目与六条分类链接（`site-nav`
+  /
+  `site-nav-link`）、语言开关（`language-toggle`）、工具卡片及其封面框 / 标题 / 描述、工具页外壳（`tool-page`）、image-converter 的格式卡与三个区（`converter-add`
   / `converter-formats` /
   `converter-files`，2026-10-06 的 #164 与 #165）、它的一行文件与一行输出（`file-row`
   / `output-row`，可重复，与分类页的 Tool
@@ -461,7 +272,7 @@
   `category-empty`，#352）。它是一个**锚点，不是样式、也不是行为**：加不加它，画出来的东西一个像素都不变（#114 前后、指纹未改动的 123 项读数全等）。词汇取的是新组件层自己的约定（它给每个组件盖
   `data-slot`），所以迁移时两边说的是同一种话、不需要翻译表。名字要在
   `apps/web/scripts/ui-fingerprint.mjs` 的 `PAGES`
-  里**按页声明**：命中 0 个就是失败，因为一个什么都没命中的选择器守不住任何东西，而「什么都没动」和「什么都没量」否则印出来是同一句话。三条只在桌面侧栏与打开的 Sheet 里才有的锚点（`site-nav`、`site-nav-link`、`shell-note`）只从 768px 起声明，低于这一档的默认视图不要求它们（#367，`apps/web/docs/design/instruments.md`）。没被声明的
+  里**按页声明**：命中 0 个就是失败，因为一个什么都没命中的选择器守不住任何东西，而「什么都没动」和「什么都没量」否则印出来是同一句话。报头、栏目和语言开关在所有宽度都声明。没被声明的
   `data-slot`
   仍然会出现在大纲里，所以漏声明表现为一处差异而不是静默。理由、证据与它换来的东西见
   `apps/web/docs/design/log.md` 第二十三轮。

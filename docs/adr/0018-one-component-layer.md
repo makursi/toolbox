@@ -1,5 +1,8 @@
 # One component layer, and the design language is the site's own
 
+> Partly superseded by [ADR-0026](0026-the-front-page-and-masthead.md) for the
+> publication design and navigation.
+
 This supersedes [ADR-0016](0016-the-component-layer-is-shadcn-ui-again.md). That
 decision moved one page onto a vendored layer and called the result a stage with
 an exit condition: the old layer off the pilot page, the Instruments re-derived

@@ -2,6 +2,8 @@ import { cn } from "cn";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { translate } from "@/lib/locale/locale";
+import { getLocale } from "@/lib/locale/server-locale";
 import { shareMetadata } from "@/lib/site";
 import type { ToolMeta } from "@/tools/types";
 
@@ -15,15 +17,18 @@ import type { ToolMeta } from "@/tools/types";
  * A Tool page's metadata, with the site identity spread back in: a page's `metadata`
  * replaces the fields it inherits whole (`apps/web/docs/adding-a-tool.md`).
  */
-export function toolMetadata(meta: ToolMeta): Metadata {
+export async function toolMetadata(meta: ToolMeta): Promise<Metadata> {
+  const locale = await getLocale();
+  const title = translate(locale, meta.title);
+  const description = translate(locale, meta.description);
   return {
-    title: meta.title,
-    description: meta.description,
-    ...shareMetadata(meta.title, meta.description),
+    title,
+    description,
+    ...shareMetadata(title, description, locale),
   };
 }
 
-export function ToolPage({
+export async function ToolPage({
   meta,
   children,
   fill = false,
@@ -32,16 +37,24 @@ export function ToolPage({
   children: ReactNode;
   fill?: boolean;
 }) {
+  const locale = await getLocale();
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-[960px] px-4 py-10 sm:py-16 md:mx-0 xl:max-w-none",
+        "mx-auto w-full max-w-[960px] px-4 pt-5 pb-10 sm:pb-16 xl:max-w-none",
         fill && "flex flex-1 flex-col",
       )}
       data-slot="tool-page"
     >
       <div className="reveal flex flex-col gap-2.5">
-        <h1 className="text-[34px] leading-[1.3] font-semibold">{meta.title}</h1>
+        <h1 className="publication-title text-[34px] leading-[1.3]">
+          {translate(locale, meta.title)}
+        </h1>
+        {meta.slug === "rich-text-editor" && (
+          <p role="note" className="text-sm text-muted-foreground">
+            {translate(locale, "插入的图片上传到本站。")}
+          </p>
+        )}
       </div>
 
       {children}

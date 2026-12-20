@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import { conversionCommands, type CommandId } from "../core/commands";
 import { CONVERT_LABEL } from "../core/copy";
@@ -27,6 +28,7 @@ const MENU_CLASS =
   "max-h-[var(--radix-popper-available-height)] overflow-y-auto overscroll-contain";
 
 export function ConvertControl({ editor }: { editor: Editor }) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
   /** Whether this close was a row being applied: a commit leaves the canvas focused. */
@@ -60,7 +62,7 @@ export function ConvertControl({ editor }: { editor: Editor }) {
       <PopoverTrigger asChild>
         <Button
           aria-haspopup="menu"
-          aria-label={CONVERT_LABEL}
+          aria-label={t(CONVERT_LABEL)}
           className="touch-target size-11"
           ref={trigger}
           size="icon"
@@ -102,7 +104,7 @@ export function ConvertControl({ editor }: { editor: Editor }) {
       >
         <ValueMenuList
           className={MENU_CLASS}
-          label={CONVERT_LABEL}
+          label={t(CONVERT_LABEL)}
           onSelect={apply}
           rows={conversionCommands().map((command) => ({
             active: command.id === active,

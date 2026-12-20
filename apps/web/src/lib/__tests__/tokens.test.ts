@@ -42,6 +42,7 @@ const pairings: readonly Pairing[] = [
   { about: "body text on the page", floor: AA_TEXT, on: "text", over: "canvas" },
   { about: "body text in a card", floor: AA_TEXT, on: "text", over: "surface" },
   { about: "body text on a hovered surface", floor: AA_TEXT, on: "text", over: "surfaceHover" },
+  { about: "masthead on paper", floor: AA_TEXT, on: "vermilion", over: "canvas" },
   { about: "muted text on the page", floor: AA_TEXT, on: "dimmed", over: "canvas" },
   { about: "muted text in a card", floor: AA_TEXT, on: "dimmed", over: "surface" },
   { about: "muted text on a hovered surface", floor: AA_TEXT, on: "dimmed", over: "surfaceHover" },

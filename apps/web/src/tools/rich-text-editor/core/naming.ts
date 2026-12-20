@@ -1,5 +1,7 @@
 import type { JSONContent } from "@tiptap/react";
 
+import { translate, type Locale } from "@/lib/locale/locale";
+
 import { documentTitle } from "./document";
 
 /**
@@ -54,10 +56,15 @@ function safeTitle(title: string): string {
  * The name an exported file carries: `<title>-<date>.<extension>`, with 文档 in
  * the title's place when there is none.
  */
-export function exportFileName(document: JSONContent, format: ExportFormat, date: Date): string {
+export function exportFileName(
+  document: JSONContent,
+  format: ExportFormat,
+  date: Date,
+  locale: Locale = "zh-CN",
+): string {
   const title = safeTitle(documentTitle(document));
 
-  return `${title === "" ? FALLBACK_TITLE : title}-${dateStamp(date)}.${EXTENSIONS[format]}`;
+  return `${title === "" ? translate(locale, FALLBACK_TITLE) : title}-${dateStamp(date)}.${EXTENSIONS[format]}`;
 }
 
 /**
@@ -74,8 +81,13 @@ function imageExtension(mime: string): string {
  * The name 下载图片 gives the file it writes: the image's own alt text, 图片 when it
  * has none, with the export rule's date and extension.
  */
-export function imageFileName(alt: string, mime: string, date: Date): string {
+export function imageFileName(
+  alt: string,
+  mime: string,
+  date: Date,
+  locale: Locale = "zh-CN",
+): string {
   const title = safeTitle(alt);
 
-  return `${title === "" ? "图片" : title}-${dateStamp(date)}.${imageExtension(mime)}`;
+  return `${title === "" ? translate(locale, "图片") : title}-${dateStamp(date)}.${imageExtension(mime)}`;
 }

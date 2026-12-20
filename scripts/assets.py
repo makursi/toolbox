@@ -50,8 +50,7 @@ WEB = REPO / "apps" / "web"
 PUBLIC = WEB / "public"
 ASSETS = WEB / "assets"
 
-#: The card's frame is 4:3 and at least 1320x990; this refuses at write time and
-#: `apps/web/src/lib/cover-frame.ts` at read time
+#: The photographic cover preset requires a 4:3 crop of at least 1320x990
 #: (`apps/web/docs/design/assets.md`).
 MIN_SIZE = (1320, 990)
 #: The card's own shape, which the output is measured against whatever `--ratio` is.
@@ -78,9 +77,7 @@ def parse_slug(text: str) -> str:
 def centred_crop(size: tuple[int, int], ratio: tuple[int, int]) -> tuple[int, int, int, int]:
     """The largest box of `ratio` inside `size`, centred.
 
-    The derived side is floored with `//`, matching `centredFrame` in
-    `apps/web/src/lib/cover-frame.ts`: a rounded side would exceed the ratio, so
-    the box written here is the box that assertion measures.
+    Floor the derived side to keep the crop inside the source.
     """
     width, height = size
     rw, rh = ratio

@@ -1,5 +1,5 @@
 /**
- * The site's design tokens: a warm monochrome in one engine-agnostic module, and the
+ * The site's design tokens: newspaper ink and paper in one engine-agnostic module, and the
  * single source for every colour value this site uses. The values, the ratios they were
  * chosen against and the pairings they are read in are `apps/web/docs/design/colour.md`'s.
  */
@@ -9,6 +9,7 @@ export type Scheme = "light" | "dark";
 /** Every name this module owns. Both schemes define every one of them. */
 export const tokenNames = [
   "canvas",
+  "vermilion",
   "surface",
   "surfaceHover",
   "text",
@@ -28,28 +29,30 @@ export type TokenName = (typeof tokenNames)[number];
  */
 export const tokens: Record<Scheme, Record<TokenName, string>> = {
   light: {
-    canvas: "#f7f6f3",
-    dimmed: "#6b6862",
-    error: "#c92a2a",
-    hairline: "#eaeaea",
+    vermilion: "#972f25",
+    canvas: "#f1eada",
+    dimmed: "#60584a",
+    error: "#a32321",
+    hairline: "#ada38e",
     highlight: "#e9d391",
     highlightInk: "#111111",
-    placeholder: "#75726a",
-    surface: "#fbfaf8",
-    surfaceHover: "#f2f1ed",
-    text: "#111111",
+    placeholder: "#675f51",
+    surface: "#faf5e9",
+    surfaceHover: "#eae1cf",
+    text: "#27251f",
   },
   dark: {
-    canvas: "#171614",
-    dimmed: "#a5a19a",
+    vermilion: "#ed9583",
+    canvas: "#1c1b18",
+    dimmed: "#b8ad98",
     error: "#ff8787",
-    hairline: "#313030",
+    hairline: "#655f53",
     highlight: "#544730",
     highlightInk: "#edebe8",
     placeholder: "#9a968e",
-    surface: "#1f1e1c",
-    surfaceHover: "#262523",
-    text: "#edebe8",
+    surface: "#25231f",
+    surfaceHover: "#302d26",
+    text: "#eee6d4",
   },
 };
 

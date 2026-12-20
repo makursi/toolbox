@@ -17,6 +17,7 @@ import {
 } from "@dnd-kit/sortable";
 import { useCallback, useMemo } from "react";
 
+import { useLocale } from "@/lib/locale/locale-provider";
 import type { Paper } from "@/tools/image-to-pdf/core/geometry";
 import {
   orderCancelled,
@@ -56,6 +57,7 @@ export function PageList({
   onRemove: (id: number) => void;
   onReorder: (activeId: number, overId: number) => void;
 }) {
+  const { t } = useLocale();
   /*
    * Both sensors on purpose. The pointer sensor is what a mouse and a finger
    * use; the keyboard sensor is the same capability for a visitor who cannot
@@ -81,7 +83,7 @@ export function PageList({
 
     return {
       onDragStart({ active }) {
-        return orderPickedUp(positionOf(active.id), total);
+        return t(orderPickedUp(positionOf(active.id), total));
       },
       // Lifting a row reports the row itself as `over` before anything moves.
       // Announcing "moved to position 1" at that moment would overwrite the
@@ -89,19 +91,21 @@ export function PageList({
       // is not a move; dnd-kit keeps the previous announcement.
       onDragOver({ active, over }) {
         if (over === null || over.id === active.id) return undefined;
-        return orderMoved(positionOf(active.id), positionOf(over.id), total);
+        return t(orderMoved(positionOf(active.id), positionOf(over.id), total));
       },
       onDragEnd({ active, over }) {
-        return orderDropped(
-          positionOf(active.id),
-          over === null ? positionOf(active.id) : positionOf(over.id),
+        return t(
+          orderDropped(
+            positionOf(active.id),
+            over === null ? positionOf(active.id) : positionOf(over.id),
+          ),
         );
       },
       onDragCancel() {
-        return orderCancelled;
+        return t(orderCancelled);
       },
     };
-  }, [pages.length, positionOf]);
+  }, [pages.length, positionOf, t]);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -118,7 +122,7 @@ export function PageList({
     <DndContext
       accessibility={{
         announcements,
-        screenReaderInstructions: { draggable: orderInstructions },
+        screenReaderInstructions: { draggable: t(orderInstructions) },
       }}
       collisionDetection={closestCenter}
       onDragEnd={handleDragEnd}

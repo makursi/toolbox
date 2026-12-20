@@ -5,6 +5,7 @@ import { useEditorState, type Editor } from "@tiptap/react";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { Separator } from "@/components/ui/separator";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import { CommandToggle } from "../command-toggle/command-toggle";
 import { ConvertControl } from "../convert-control/convert-control";
@@ -58,6 +59,7 @@ export function SelectionToolbar({
   /** The pinned row's wrapper: its bottom edge is the usable top of the viewport. */
   pinnedRow: RefObject<HTMLDivElement | null>;
 }) {
+  const { t } = useLocale();
   const state = useEditorCommandState(editor);
   const selection = useEditorState({
     editor,
@@ -120,7 +122,7 @@ export function SelectionToolbar({
 
   return (
     <div
-      aria-label={selection.empty ? LINK_ONLY_TOOLBAR_LABEL : SELECTION_TOOLBAR_LABEL}
+      aria-label={t(selection.empty ? LINK_ONLY_TOOLBAR_LABEL : SELECTION_TOOLBAR_LABEL)}
       /*
        * 452px of controls at the 44px floor cannot fit a 360px viewport, so the row
        * scrolls rather than shrinking a control or growing past the viewport

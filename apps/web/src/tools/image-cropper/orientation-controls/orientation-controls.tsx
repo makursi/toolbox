@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import {
   flipHorizontalLabel,
@@ -37,18 +38,19 @@ export function OrientationControls({
   disabled?: boolean;
   onAction: (action: OrientationAction) => void;
 }) {
+  const { t } = useLocale();
   return (
     <fieldset className="flex flex-col gap-3" data-slot="cropper-orientation">
-      <legend className="text-[18px] leading-[1.45] font-semibold">{orientationHeading}</legend>
+      <legend className="text-[18px] leading-[1.45] font-semibold">{t(orientationHeading)}</legend>
       <div className="flex items-center gap-2">
         {CONTROLS.map((control) => (
           <Button
-            aria-label={control.label}
+            aria-label={t(control.label)}
             className="touch-target size-11 p-0"
             disabled={disabled}
             key={control.action}
             onClick={() => onAction(control.action)}
-            title={control.label}
+            title={t(control.label)}
             type="button"
             variant="outline"
           >

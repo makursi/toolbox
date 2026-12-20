@@ -4,13 +4,12 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { coverFrameRefusal } from "@/lib/cover-frame";
 import { readImageSize } from "@/lib/image-header";
 import { tools } from "@/tools/registry";
 
 /**
  * Three ways an image can rot silently — a file under `public/` that nothing names, a
- * `cover` that names a file that is not there, and a `cover` too small for the card's 4:3
+ * `cover` that names a file that is not there, and a `cover` too small for the lead
  * frame — none of which a type check, lint or the build's exit code would see
  * (`apps/web/docs/design/assets.md`).
  *
@@ -98,7 +97,7 @@ describe("public assets", () => {
     }
   });
 
-  it("asserts every declared cover covers the card's 4:3 frame", () => {
+  it("provides readable photographs at the largest lead size", () => {
     let declared = 0;
 
     for (const tool of tools) {
@@ -107,11 +106,9 @@ describe("public assets", () => {
       declared += 1;
       const cover = tool.cover;
       const size = readImageSize(readFileSync(join(publicRoot, cover)));
-      const refusal = coverFrameRefusal(cover, size);
-
-      // The refusal is the failure message: it names the file, its size, the
-      // 4:3 frame the crop leaves and the 1320×990 the card needs.
-      expect(refusal, `${tool.title}: ${cover} does not fill the card's 4:3 frame`).toBeNull();
+      expect(size, cover).not.toBeNull();
+      expect(size?.width, cover).toBeGreaterThanOrEqual(640);
+      expect(size?.height, cover).toBeGreaterThanOrEqual(360);
     }
 
     // Without this, a registry with no covers would pass by having nothing to check.

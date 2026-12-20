@@ -4,6 +4,7 @@ import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import { UPLOAD_CANCEL_LABEL, UPLOAD_CHOOSE_LABEL } from "../core/copy";
 import { uploadBlockIdentity, uploadBlockState } from "../core/upload-block";
@@ -15,6 +16,7 @@ import { useUploadState } from "./upload-state";
  * map's (`apps/web/src/tools/rich-text-editor/rules.md`).
  */
 export function ImageUploadBlock({ node }: NodeViewProps) {
+  const { t } = useLocale();
   const { cancel, chooseAnotherFile, entries } = useUploadState();
   /*
    * The map is read with the node's identity, with `core/upload-block.ts` as the one
@@ -39,7 +41,7 @@ export function ImageUploadBlock({ node }: NodeViewProps) {
           state.kind === "refused" ? "text-destructive" : "text-muted-foreground"
         }`}
       >
-        {state.text}
+        {t(state.text)}
       </output>
       {state.kind === "busy" ? (
         <Button
@@ -47,7 +49,7 @@ export function ImageUploadBlock({ node }: NodeViewProps) {
           onClick={() => cancel(identity)}
           variant="ghost"
         >
-          {UPLOAD_CANCEL_LABEL}
+          {t(UPLOAD_CANCEL_LABEL)}
         </Button>
       ) : (
         <Button
@@ -55,7 +57,7 @@ export function ImageUploadBlock({ node }: NodeViewProps) {
           onClick={() => chooseAnotherFile(identity)}
           variant="ghost"
         >
-          {UPLOAD_CHOOSE_LABEL}
+          {t(UPLOAD_CHOOSE_LABEL)}
         </Button>
       )}
     </NodeViewWrapper>

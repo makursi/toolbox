@@ -1,5 +1,8 @@
 # A warm monochrome design language, in both colour schemes
 
+> Partly superseded by [ADR-0026](0026-the-front-page-and-masthead.md) for the
+> publication design and navigation.
+
 > **Partly superseded by ADR-0009**: the site now has an icon set (Phosphor,
 > through Iconify at build time), so the disclosure no longer uses the `+` / `−`
 > glyphs and the reason given below for having no icon library no longer

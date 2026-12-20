@@ -4,6 +4,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/locale/locale-provider";
 import { cn } from "@/lib/utils";
 
 import { firstEnabledRow, stepMenuFocus } from "./menu-focus";
@@ -64,6 +65,7 @@ export function ValueMenuList<Id extends string>({
   onSelect,
   rows,
 }: ValueMenuListProps<Id>) {
+  const { t } = useLocale();
   const menu = useRef<HTMLDivElement | null>(null);
 
   /*
@@ -90,7 +92,7 @@ export function ValueMenuList<Id extends string>({
 
   return (
     <div
-      aria-label={label}
+      aria-label={t(label)}
       className={cn(LIST_CLASS, className)}
       onKeyDown={onKeyDown}
       ref={menu}
@@ -107,7 +109,7 @@ export function ValueMenuList<Id extends string>({
           variant="ghost"
         >
           <span aria-hidden className={`icon ${row.icon} shrink-0`} />
-          <span className="truncate">{row.label}</span>
+          <span className="truncate">{t(row.label)}</span>
         </Button>
       ))}
     </div>

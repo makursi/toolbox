@@ -22,6 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import type { ImageRefusal } from "../core/admission";
 import {
@@ -69,6 +70,7 @@ export interface FileMenuProps {
 }
 
 export function FileMenu({ editor, onClear, onImageRefusal }: FileMenuProps) {
+  const { t, locale } = useLocale();
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -138,10 +140,11 @@ export function FileMenu({ editor, onClear, onImageRefusal }: FileMenuProps) {
    */
   const download = (format: ExportFormat) => {
     const json = editor.getJSON();
-    const contents = format === "markdown" ? markdownFromDocument(json) : htmlFromDocument(json);
+    const contents =
+      format === "markdown" ? markdownFromDocument(json) : htmlFromDocument(json, locale);
     const type = format === "markdown" ? "text/markdown;charset=utf-8" : "text/html;charset=utf-8";
 
-    downloadBlob(exportFileName(json, format, new Date()), new Blob([contents], { type }));
+    downloadBlob(exportFileName(json, format, new Date(), locale), new Blob([contents], { type }));
   };
 
   return (
@@ -153,13 +156,18 @@ export function FileMenu({ editor, onClear, onImageRefusal }: FileMenuProps) {
        */}
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button aria-label="文件" className="touch-target size-11" size="icon" variant="ghost">
+          <Button
+            aria-label={t("文件")}
+            className="touch-target size-11"
+            size="icon"
+            variant="ghost"
+          >
             <span aria-hidden className="icon icon-[ph--folder-simple-bold]" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          aria-label="文件"
+          aria-label={t("文件")}
           /*
            * The menu keeps the Tool's own name rather than the trigger's: the
            * registry names it from the trigger with `aria-labelledby`, which would
@@ -180,7 +188,7 @@ export function FileMenu({ editor, onClear, onImageRefusal }: FileMenuProps) {
               onSelect={() => fileInputRef.current?.click()}
             >
               <span aria-hidden className="icon icon-[ph--upload-simple-bold]" />
-              导入
+              {t("导入")}{" "}
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator className="my-1" />
@@ -194,7 +202,7 @@ export function FileMenu({ editor, onClear, onImageRefusal }: FileMenuProps) {
                 }}
               >
                 <span aria-hidden className={`icon ${item.icon}`} />
-                {item.label}
+                {t(item.label)}
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
@@ -202,7 +210,7 @@ export function FileMenu({ editor, onClear, onImageRefusal }: FileMenuProps) {
           <DropdownMenuGroup>
             <DropdownMenuItem className={MENU_ITEM_CLASS} onSelect={() => onClear()}>
               <span aria-hidden className="icon icon-[ph--trash-bold]" />
-              清空
+              {t("清空")}{" "}
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
@@ -215,7 +223,7 @@ export function FileMenu({ editor, onClear, onImageRefusal }: FileMenuProps) {
        */}
       <input
         accept={IMPORT_ACCEPT}
-        aria-label="导入 Markdown 或 HTML 文件"
+        aria-label={t("导入 Markdown 或 HTML 文件")}
         className="sr-only"
         onChange={chooseImportFile}
         ref={fileInputRef}
@@ -229,15 +237,15 @@ export function FileMenu({ editor, onClear, onImageRefusal }: FileMenuProps) {
       <AlertDialog onOpenChange={closeImportDialog} open={confirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{IMPORT_DIALOG_TITLE}</AlertDialogTitle>
-            <AlertDialogDescription>{IMPORT_DIALOG_DESCRIPTION}</AlertDialogDescription>
+            <AlertDialogTitle>{t(IMPORT_DIALOG_TITLE)}</AlertDialogTitle>
+            <AlertDialogDescription>{t(IMPORT_DIALOG_DESCRIPTION)}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="touch-target h-11">
-              {IMPORT_CANCEL_LABEL}
+              {t(IMPORT_CANCEL_LABEL)}
             </AlertDialogCancel>
             <AlertDialogAction className="touch-target h-11" onClick={confirmImport}>
-              {IMPORT_CONFIRM_LABEL}
+              {t(IMPORT_CONFIRM_LABEL)}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

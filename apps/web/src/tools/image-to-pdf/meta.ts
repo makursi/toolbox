@@ -1,18 +1,12 @@
 import type { ToolMeta } from "@/tools/types";
 
-/**
- * The Tool Registry entry for this Tool — see `apps/web/src/tools/registry.ts`.
- *
- * The description states the capability only (`apps/web/docs/adding-a-tool.md`).
- *
- * The cover is the owner's illustration of the site's mark character, cropped to
- * 4:3 here and not re-licensed by being here
- * (`apps/web/docs/design/assets.md`).
- */
 export const meta: ToolMeta = {
   slug: "image-to-pdf",
   title: "图片转 PDF",
   category: "convert",
-  cover: "/tools/image-to-pdf/cover.jpg",
+  cover: "/tools/image-to-pdf/story.jpg",
   description: "把图片按顺序合成一个 PDF，每页一张。",
+  headline: "维也纳照片装订成册",
+  story:
+    "维也纳调查结束，马库斯桌上堆着散落的照片。她将它们排好顺序，每张编入一页，合成一本 PDF，终于有空读小说了。",
 };

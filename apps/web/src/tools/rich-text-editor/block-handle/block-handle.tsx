@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
+import { useLocale } from "@/lib/locale/locale-provider";
 
 import { blockAlignment, type TextAlignment } from "../core/align";
 import {
@@ -180,6 +181,7 @@ export function BlockHandle({
   onClipboardResult,
   pinnedRow,
 }: BlockHandleProps) {
+  const { t, locale } = useLocale();
   const button = useRef<HTMLButtonElement | null>(null);
   const plusButton = useRef<HTMLButtonElement | null>(null);
   const [placement, setPlacement] = useState<BlockHandlePlacement>({
@@ -458,7 +460,7 @@ export function BlockHandle({
     if (menuBlock === null) return;
 
     committed.current = true;
-    runBlockOperation(editor, id, menuBlock.pos, { onClipboardResult });
+    runBlockOperation(editor, id, menuBlock.pos, { onClipboardResult, locale });
     showMenu(false);
   };
 
@@ -584,7 +586,7 @@ export function BlockHandle({
             <Button
               aria-expanded={insertOpen}
               aria-haspopup="menu"
-              aria-label={BLOCK_INSERT_LABEL}
+              aria-label={t(BLOCK_INSERT_LABEL)}
               className={HANDLE_CLASS}
               onClick={() => showInsert(!insertOpen)}
               ref={plusButton}
@@ -636,7 +638,7 @@ export function BlockHandle({
             <Button
               aria-expanded={open}
               aria-haspopup="menu"
-              aria-label={BLOCK_HANDLE_LABEL}
+              aria-label={t(BLOCK_HANDLE_LABEL)}
               className={HANDLE_CLASS}
               onClick={onClick}
               onPointerCancel={drag.onPointerCancel}
@@ -708,13 +710,13 @@ export function BlockHandle({
 
                       return reason === null ? null : (
                         <span id={`${reasonId}-${operation.id}`} key={operation.id}>
-                          {reason}
+                          {t(reason)}
                         </span>
                       );
                     })}
                   </div>
                   <div
-                    aria-label={BLOCK_MENU_LABEL}
+                    aria-label={t(BLOCK_MENU_LABEL)}
                     className="flex w-44 flex-col"
                     onKeyDown={onRootMenuKeyDown}
                     role="menu"
@@ -737,10 +739,10 @@ export function BlockHandle({
                             key={row.id}
                             onClick={() => applyBlockOperation(row.id)}
                             role="menuitem"
-                            title={reason ?? undefined}
+                            title={t(reason ?? undefined)}
                             variant="ghost"
                           >
-                            {row.label}
+                            {t(row.label)}
                           </Button>
                         );
                       }
@@ -766,12 +768,12 @@ export function BlockHandle({
                                 role="menuitem"
                                 variant="ghost"
                               >
-                                {row.label}
+                                {t(row.label)}
                               </Button>
                             </PopoverTrigger>
                             <PopoverContent align="start" className="w-72 p-3">
                               <form className="flex flex-col gap-3" onSubmit={applyLanguage}>
-                                <Label htmlFor={languageFieldId}>{CODE_LANGUAGE_LABEL}</Label>
+                                <Label htmlFor={languageFieldId}>{t(CODE_LANGUAGE_LABEL)}</Label>
                                 <Input
                                   id={languageFieldId}
                                   onChange={(event) => setLanguageDraft(event.target.value)}
@@ -779,7 +781,7 @@ export function BlockHandle({
                                 />
                                 <div className="flex items-center justify-end">
                                   <Button className="touch-target h-11" type="submit">
-                                    {CODE_LANGUAGE_APPLY_LABEL}
+                                    {t(CODE_LANGUAGE_APPLY_LABEL)}
                                   </Button>
                                 </div>
                               </form>
@@ -797,7 +799,7 @@ export function BlockHandle({
                         <Button
                           aria-expanded={submenu === row.id}
                           aria-haspopup="menu"
-                          aria-label={row.label}
+                          aria-label={t(row.label)}
                           className="touch-target h-11 w-full justify-start px-3 text-sm font-normal"
                           key={row.id}
                           onClick={() =>
@@ -807,7 +809,7 @@ export function BlockHandle({
                           role="menuitem"
                           variant="ghost"
                         >
-                          {row.label}
+                          {t(row.label)}
                         </Button>
                       );
                     })}
@@ -823,7 +825,7 @@ export function BlockHandle({
                   <div className="ml-1 w-40 border-l border-border pl-1">
                     {submenu === "convert" ? (
                       <ValueMenuList
-                        label={CONVERT_LABEL}
+                        label={t(CONVERT_LABEL)}
                         onExit={() => closeSubmenu("convert", true)}
                         onSelect={applyCommandToBlock}
                         rows={conversionCommands().map((command) => ({
@@ -835,7 +837,7 @@ export function BlockHandle({
                       />
                     ) : (
                       <ValueMenuList
-                        label={BLOCK_ALIGN_LABEL}
+                        label={t(BLOCK_ALIGN_LABEL)}
                         onExit={() => closeSubmenu("align", true)}
                         onSelect={applyAlignment}
                         rows={blockAlignRows(menuBlock.alignment ?? "left")}

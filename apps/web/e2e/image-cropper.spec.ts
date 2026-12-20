@@ -42,7 +42,7 @@ import { readPngHeader } from "./png-header";
  */
 
 const TITLE = "图片裁切";
-const SITE_NAME = "马库斯的大书箱";
+const SITE_NAME = "白日梦邮报";
 const DESCRIPTION = "裁切图片，调整比例与方向，导出 PNG、JPEG 或 WebP。";
 const PHOTO_WIDTH = 320;
 const PHOTO_HEIGHT = 200;
@@ -125,8 +125,10 @@ test("the media Category, the page title and the sitemap name the Tool", async (
   await expect(links).toHaveCount(2);
   await expect(links.nth(0)).toHaveAttribute("href", "/tools/cover-generator");
   await expect(links.nth(1)).toHaveAttribute("href", TOOL_PATH);
-  await expect(links.nth(1)).toContainText(TITLE);
-  await expect(links.nth(1)).toContainText(DESCRIPTION);
+  await expect(links.nth(1)).toContainText("百叶窗后发现线索");
+  await expect(links.nth(1)).toContainText(
+    "百叶窗后竟藏着一条线索！马库斯转正照片，选好裁切比例，剪去多余边角，只留下值得仔细阅读的那一部分。",
+  );
 
   const sitemap = await page.request.get("/sitemap.xml");
   expect(sitemap.ok()).toBe(true);

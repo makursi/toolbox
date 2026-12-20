@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { useLocale } from "@/lib/locale/locale-provider";
 import { refuseBackgroundImage } from "@/tools/cover-generator/core/failures";
 import { backgroundTooBig } from "@/tools/cover-generator/core/limits";
 import {
@@ -24,7 +25,11 @@ import { readAsDataUrl } from "@/tools/cover-generator/read-data-url";
  * so a dedicated hook would over-split.
  */
 export function useCoverComposition() {
-  const [composition, setComposition] = useState<Composition>(createDefaultComposition);
+  const { t } = useLocale();
+  const [composition, setComposition] = useState<Composition>(() => {
+    const initial = createDefaultComposition();
+    return { ...initial, leftText: t(initial.leftText), rightText: t(initial.rightText) };
+  });
   const [bgRefusal, setBgRefusal] = useState<string | null>(null);
 
   const set = (patch: Partial<Composition>) =>
