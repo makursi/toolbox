@@ -17,7 +17,9 @@ export function ThemeToggle() {
 
   return (
     <Button
-      className="touch-target size-11 rounded-none border-[var(--site-hairline)] bg-transparent px-2 text-sm leading-none font-semibold text-foreground hover:bg-secondary dark:bg-transparent dark:hover:bg-secondary"
+      className="touch-target rounded-[8px]"
+      size="icon-sm"
+      type="button"
       data-slot="theme-toggle"
       onClick={() => applyScheme(currentScheme() === "dark" ? "light" : "dark")}
       variant="outline"

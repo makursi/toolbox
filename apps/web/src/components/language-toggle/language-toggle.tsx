@@ -8,12 +8,14 @@ export function LanguageToggle() {
   const english = locale === "en-GB";
   return (
     <Button
-      className="touch-target min-h-11 rounded-none border-[var(--site-hairline)] bg-transparent px-2 text-xs font-semibold hover:bg-secondary"
+      className="touch-target rounded-[8px]"
+      size="sm"
       data-slot="language-toggle"
       onClick={() => setLocale(english ? "zh-CN" : "en-GB")}
       type="button"
       variant="outline"
     >
+      <span aria-hidden data-icon="inline-start" className="icon icon-[ph--translate-bold]" />
       <span lang={english ? "zh-CN" : "en-GB"}>{english ? "简体中文" : "English"}</span>
     </Button>
   );

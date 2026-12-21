@@ -266,20 +266,10 @@
     font-size: 16px;
   }
   .reading {
+    min-height: 44px;
     justify-self: end;
     gap: 14px;
     font-size: 13px;
-  }
-  .reading button {
-    color: inherit;
-    background: transparent;
-    border: 1px solid var(--site-hairline);
-  }
-  .reading button:hover {
-    background: var(--site-surface-hover);
-  }
-  .reading [aria-hidden] {
-    font-size: 18px;
   }
   .masthead nav {
     border-block: 1px solid;
@@ -387,7 +377,7 @@
     }
     .reading {
       font-size: 12px;
-      gap: 5px;
+      gap: 14px;
     }
     .edition .reading {
       flex-direction: row;

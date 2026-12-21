@@ -39,7 +39,8 @@
 **默认跟随操作系统**，而且是**活着的跟随**：访客没有选择时，开关上挂的
 `matchMedia`
 监听会跟着系统切换（macOS 与 Windows 都会按时间表切换深色），它写属性、**不写存储**——系统的当前答案不是访客的选择。页头右侧那个两态开关（`ThemeToggle`，带
-`.touch-target`；按钮自 #163 起是新层的 Primitive，框是量出来的 32×26、1px 发丝边框、表面色填充、4px 圆角、14px 字——为什么不是从注册表的档位里挑的，见
+`.touch-target`；按钮使用官方 shadcn
+Button 的 outline 变体，32×32px 可见尺寸、至少 44×44px 命中区域，见
 `apps/web/docs/design/components.md`）**只有图标**（浅色下是月亮、深色下是太阳），图标写的是**它将要切到的模式**。**一旦点过，就不再跟随系统**，直到清除站点数据——这是知情的取舍，见
 `docs/adr/0008-manual-colour-scheme-switch.md`；**旧键里的选择会重置一次**（不读
 `mantine-color-scheme-value`，否则库的名字会永远留在这个模块里），理由与取舍记在 ADR-0017。
