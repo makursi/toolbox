@@ -10,15 +10,13 @@ test("English is the default and the Chinese preference survives navigation and 
   await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
   await expect(page).toHaveTitle("The Daydream Post");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The Daydream Post");
-  await expect(
-    page.getByRole("heading", { name: "Photo format crisis at the Foundation" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Image Converter" })).toBeVisible();
   await expect(page.locator('[data-slot="shell-note"]')).toHaveCount(0);
   await expect(language).toHaveText("简体中文");
   await language.click();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(page).toHaveTitle("白日梦邮报");
-  await expect(page.getByRole("heading", { name: "基金会照片格式告急" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "图片格式转换" })).toBeVisible();
   await page
     .getByRole("navigation", { name: "分类" })
     .getByRole("link", { name: "媒体工具" })

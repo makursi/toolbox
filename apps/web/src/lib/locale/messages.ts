@@ -1,4 +1,18 @@
 export const messages: Readonly<Record<string, string>> = {
+  "编排首先围绕刊名与主题展开。马库斯分别调整两侧文字的内容与字重，检查标题和中心图案的关系。背景承担统一画面的作用，文字则保留足够的辨识度，使读者能够先看到主题，再进入细节。":
+    "The layout begins with the publication name and subject. Marcus adjusts the text and weight on either side, reviewing how the headings relate to the central graphic. The background holds the composition together, while legible lettering gives the subject priority over decorative detail.",
+  "同一主题在不同画幅中需要重新分配空间。她依次比较 1:1、4:3、16:9 与 21:9 的构图，检查文字、图案及留白之间的比例。比例切换提供了比较依据，最终取舍仍以封面的实际展示位置为准。":
+    "The same subject needs a different balance of space in each format. She compares compositions at 1:1, 4:3, 16:9 and 21:9, examining the relationship between lettering, graphic and open space. These alternatives provide a basis for comparison; the intended placement determines the final choice.",
+  "定稿前，马库斯将检查重点放回可读性与输出结果。确认画幅和文字位置后，封面导出为 PNG，作为独立图像进入排版素材清单。至此，刊物主题获得了可用于展示的视觉入口。":
+    "Before signing off the design, Marcus returns to legibility and output. With the dimensions and lettering positions confirmed, she exports a PNG and adds it to the layout materials. The publication now has a visual introduction ready for display.",
+  "原始记录包含现场观察、待核实事项与阅读摘录，三类材料在初稿中交错出现。马库斯先按主题划分段落，再以标题标明各部分内容。结构调整使信息来源与叙述顺序更易辨认，也为后续校订留下清晰的工作范围。":
+    "The source notes combine field observations, points requiring verification and reading extracts. Marcus separates them into sections and gives each a heading. This structure makes the sources and sequence easier to follow, while defining manageable areas for the next editorial pass.",
+  "涉及步骤与要点的内容改用列表呈现，需进一步核对的段落保留醒目标记。标记在这里承担的是编辑提示，而非事实认定。稿件是否可以对外发布，仍取决于材料本身的核实情况，而不是版面完成的程度。":
+    "Steps and key points become lists; passages needing further checks retain a highlight. These marks are editorial prompts rather than confirmation of a claim. Readiness for publication depends on verification of the material, not on how finished the page appears.",
+  "插图安排在对应记录附近，用于补充文字未能直接呈现的空间关系。马库斯调整图片尺寸，并检查图文是否相互呼应。编辑器将插入的图片上传至本站，导出文档引用图片地址，因此图像交付与文字交付需要一并考虑。":
+    "Illustrations sit beside the relevant accounts to show spatial relationships that prose alone may not convey. Marcus adjusts their size and reviews the connection between text and image. Inserted pictures are uploaded to this site, and exported documents reference their URLs, so image delivery forms part of the handover.",
+  "完成整理后，稿件可按用途导出为 Markdown 或 HTML。前者适合继续在文本工作流中编辑，后者保留网页文档结构。马库斯在交付前核对标题、段落顺序与插图链接，将排版结果作为下一轮编辑与发布的起点。":
+    "The edited manuscript can be exported as Markdown or HTML according to its destination. Markdown supports further work in a text-based workflow; HTML retains a web document structure. Before handover, Marcus checks headings, paragraph order and image links, preparing the result for its next stage of editing and publication.",
   白日梦邮报: "The Daydream Post",
   "一批单一用途的浏览器小工具。打开就能用。":
     "A collection of single-purpose browser tools, ready to use.",
@@ -25,21 +39,16 @@ export const messages: Readonly<Record<string, string>> = {
     "Combine images into one PDF, one image per page, in order.",
   "写一份带标题与段落的文档，排版后导出带走。":
     "Write, format and export a document with headings and paragraphs.",
-  基金会照片格式告急: "Photo format crisis at the Foundation",
-  新刊封面付印在即: "New cover goes to press",
-  百叶窗后发现线索: "A clue behind the blinds",
-  维也纳照片装订成册: "Vienna photos bound into a volume",
-  深夜手稿完成排版: "Midnight manuscript ready",
-  "基金会送来一叠格式各异的照片，PNG、JPEG 和 WebP 混在一起。马库斯将它们批量转成统一格式，终于能向霍夫曼女士交差了！":
-    "PNG, JPEG and WebP photos arrive in one pile. Marcus converts them all to one format and can finally report to Madam Hofmann.",
-  "邮报即将付印，马库斯为新刊挑选背景、排上标题与图案，又试了几种封面比例。“这下有人愿意翻开它了吗？”":
-    "Press time looms. Marcus picks a background, adds a title and graphic, and tries several cover ratios. “Would anyone open it now?”",
-  "百叶窗后竟藏着一条线索！马库斯转正照片，选好裁切比例，剪去多余边角，只留下值得仔细阅读的那一部分。":
-    "A clue behind the blinds! Marcus straightens the photograph, chooses a crop ratio and trims away the distracting edges.",
-  "维也纳调查结束，马库斯桌上堆着散落的照片。她将它们排好顺序，每张编入一页，合成一本 PDF，终于有空读小说了。":
-    "Loose photographs cover Marcus’s desk after Vienna. She sorts them into a single PDF, one per page. At last, time to read!",
-  "深夜，马库斯将奇闻写入笔记，补上标题与插图，标记重要线索。排好版后，她将稿件导出，准备寄给编辑部。":
-    "Marcus works late, adding headings, pictures and highlights to her notes. She formats the manuscript and exports it for the editor.",
+  "马库斯将分散的图像资料纳入同一交付流程。面对 PNG、JPEG、WebP、AVIF 与 BMP 等不同格式，她按用途选择转换目标，批量处理后集中下载，为后续排版准备素材。":
+    "Marcus brings a mixed image collection into a single delivery workflow. Working with PNG, JPEG, WebP, AVIF and BMP files, she selects output formats for their intended use, converts the images in batches and downloads the results for layout.",
+  "马库斯的刊物封面进入版式编排阶段。文字、图案与背景在同一画面中确定层次，方形与横向比例分别对应不同展示位置，完成后的设计以 PNG 图像交付。":
+    "Marcus moves her publication cover into layout. Text, a graphic and a background establish the visual hierarchy, while square and landscape formats serve different placements. The finished design is delivered as a PNG image.",
+  "马库斯在整理现场照片时，将画面范围与图像方向列为首轮校订重点。裁切保留与记录有关的主体，旋转与翻转调整构图，确认比例后导出 PNG、JPEG 或 WebP，供后续编排使用。":
+    "Marcus begins her review of field photographs with framing and orientation. Cropping retains the relevant subject; rotation and flipping adjust the composition. Once the proportions are settled, she exports PNG, JPEG or WebP images for layout.",
+  "马库斯将一组图像资料整理为可连续阅读的 PDF。图片在清单中的次序决定页序，每张图片独立成页，页面方向随原图调整，使分散的记录形成一份有序文档。":
+    "Marcus assembles a set of images into a PDF for sequential reading. Their order in the list determines the page sequence. Each image occupies its own page, with orientation following the source, bringing separate records into one ordered document.",
+  "马库斯的调查手稿进入编辑阶段。标题、段落、列表与插图被编入同一文档，重点内容通过标记建立阅读层次；稿件整理完成后，可导出为 Markdown 或 HTML，进入后续发布流程。":
+    "Marcus brings her investigation notes into editing. Headings, paragraphs, lists and illustrations form a single document, with highlights establishing a reading hierarchy. The completed manuscript can be exported as Markdown or HTML for publication.",
   "这个分类还没有工具。": "There are no tools in this section yet.",
   没有这个页面: "Page not found",
   "你打开的地址不在这里。可能是链接写错了，也可能是这个页面已经不存在了。":

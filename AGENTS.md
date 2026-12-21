@@ -102,6 +102,10 @@ Turborepo except repo-wide tooling. See `package.json` for commands.
 
 ## Agent skills
 
+- Before writing or translating Editorial Card copy, adding a Tool's publication
+  text, or changing a capability described there, load
+  `.agents/skills/marcus-editorial-copy/SKILL.md`. Its scope is this repository;
+  the copy centres on Marcus from Reverse: 1999 in a professional news style.
 - For vocabulary, ADRs and documentation ownership see `docs/agents/domain.md`.
   Before reopening a design decision search the index in
   `docs/agents/design-notes.md` for the relevant area.

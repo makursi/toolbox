@@ -1978,7 +1978,7 @@ const all = selector=>Array.from(document.querySelectorAll(selector),rect);
 const root=document.documentElement;
 const active=document.querySelector('nav [aria-current]');
 return JSON.stringify({
-width:root.clientWidth,scroll:root.scrollWidth,header:slot('site-header'),nav:slot('site-nav'),brand:rect(document.querySelector('.nameplate')),language:slot('language-toggle'),theme:slot('theme-toggle'),main:slot('site-main'),tool:slot('tool-page'),links:all('[data-slot=site-nav-link]'),active:active && getComputedStyle(active).textDecorationLine,cards:all('[data-slot=tool-card]'),lead:rect(document.querySelector('.lead')),covers:all('[data-slot=tool-card-cover]')
+width:root.clientWidth,scroll:root.scrollWidth,header:slot('site-header'),nav:slot('site-nav'),brand:rect(document.querySelector('.nameplate')),language:slot('language-toggle'),theme:slot('theme-toggle'),main:slot('site-main'),tool:slot('tool-page'),links:all('[data-slot=site-nav-link]'),active:active && getComputedStyle(active).textDecorationLine,frontDisplay:document.querySelector('[data-slot=front-page]') && getComputedStyle(document.querySelector('[data-slot=front-page]')).display,cards:all('[data-slot=tool-card]'),lead:rect(document.querySelector('.lead')),covers:all('[data-slot=tool-card-cover]')
 });
 })()`,
       ),
@@ -1996,6 +1996,7 @@ width:root.clientWidth,scroll:root.scrollWidth,header:slot('site-header'),nav:sl
         links,
         active,
         cards,
+        frontDisplay,
         lead,
         covers,
       } = reading;
@@ -2042,12 +2043,12 @@ width:root.clientWidth,scroll:root.scrollWidth,header:slot('site-header'),nav:sl
       ];
       if (ctx.page.name === "front") {
         checks.push([
-          cards.length === 5 &&
+          frontDisplay === "grid" &&
+            cards.length === 5 &&
             fits(lead) &&
-            (ctx.narrow
+            (ctx.shape.width < 1024
               ? cards.slice(1).every((box) => box.top >= lead.bottom - 1)
-              : cards.some((box) => box.right <= lead.left + 1) &&
-                cards.some((box) => box.left >= lead.right - 1)),
+              : cards.some((box) => box.left >= lead.right - 1)),
           "one lead and four supporting entries",
         ]);
       }

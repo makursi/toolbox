@@ -6,7 +6,6 @@ export const meta: ToolMeta = {
   category: "convert",
   cover: "/tools/image-to-pdf/story.jpg",
   description: "把图片按顺序合成一个 PDF，每页一张。",
-  headline: "维也纳照片装订成册",
   story:
-    "维也纳调查结束，马库斯桌上堆着散落的照片。她将它们排好顺序，每张编入一页，合成一本 PDF，终于有空读小说了。",
+    "马库斯将一组图像资料整理为可连续阅读的 PDF。图片在清单中的次序决定页序，每张图片独立成页，页面方向随原图调整，使分散的记录形成一份有序文档。",
 };

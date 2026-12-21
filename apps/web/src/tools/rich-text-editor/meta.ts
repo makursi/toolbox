@@ -5,8 +5,7 @@ export const meta: ToolMeta = {
   title: "富文本编辑器",
   category: "office",
   description: "写一份带标题与段落的文档，排版后导出带走。",
-  headline: "深夜手稿完成排版",
   story:
-    "深夜，马库斯将奇闻写入笔记，补上标题与插图，标记重要线索。排好版后，她将稿件导出，准备寄给编辑部。",
+    "马库斯的调查手稿进入编辑阶段。标题、段落、列表与插图被编入同一文档，重点内容通过标记建立阅读层次；稿件整理完成后，可导出为 Markdown 或 HTML，进入后续发布流程。",
   cover: "/tools/rich-text-editor/story.jpg",
 };

@@ -6,7 +6,6 @@ export const meta: ToolMeta = {
   category: "media",
   cover: "/tools/image-cropper/story.jpg",
   description: "裁切图片，调整比例与方向，导出 PNG、JPEG 或 WebP。",
-  headline: "百叶窗后发现线索",
   story:
-    "百叶窗后竟藏着一条线索！马库斯转正照片，选好裁切比例，剪去多余边角，只留下值得仔细阅读的那一部分。",
+    "马库斯在整理现场照片时，将画面范围与图像方向列为首轮校订重点。裁切保留与记录有关的主体，旋转与翻转调整构图，确认比例后导出 PNG、JPEG 或 WebP，供后续编排使用。",
 };

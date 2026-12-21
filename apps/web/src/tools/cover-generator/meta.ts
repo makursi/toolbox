@@ -6,7 +6,6 @@ export const meta: ToolMeta = {
   category: "media",
   cover: "/tools/cover-generator/story.jpg",
   description: "自由组合文字、图标与背景，导出 1:1、4:3、16:9、21:9 封面。",
-  headline: "新刊封面付印在即",
   story:
-    "邮报即将付印，马库斯为新刊挑选背景、排上标题与图案，又试了几种封面比例。“这下有人愿意翻开它了吗？”",
+    "马库斯的刊物封面进入版式编排阶段。文字、图案与背景在同一画面中确定层次，方形与横向比例分别对应不同展示位置，完成后的设计以 PNG 图像交付。",
 };

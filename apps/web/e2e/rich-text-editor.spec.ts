@@ -5111,7 +5111,7 @@ test("the Tool has a Category page card and a sitemap entry", async ({ page }) =
 
   const card = page.locator('a[href="/tools/rich-text-editor"]');
   await expect(card).toBeVisible();
-  await expect(card).toContainText("深夜手稿完成排版");
+  await expect(card).toContainText("富文本编辑器");
 
   const sitemap = await (await page.request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("/tools/rich-text-editor");

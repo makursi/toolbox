@@ -6,7 +6,6 @@ export const meta: ToolMeta = {
   category: "convert",
   cover: "/tools/image-converter/story.jpg",
   description: "在 PNG、JPEG、WebP、AVIF 与 BMP 之间批量互转。",
-  headline: "基金会照片格式告急",
   story:
-    "基金会送来一叠格式各异的照片，PNG、JPEG 和 WebP 混在一起。马库斯将它们批量转成统一格式，终于能向霍夫曼女士交差了！",
+    "马库斯将分散的图像资料纳入同一交付流程。面对 PNG、JPEG、WebP、AVIF 与 BMP 等不同格式，她按用途选择转换目标，批量处理后集中下载，为后续排版准备素材。",
 };

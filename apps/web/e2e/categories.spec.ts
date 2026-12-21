@@ -15,7 +15,7 @@ const CATEGORY_TOOLS = CATEGORIES.map((category) => ({
   ...category,
   tools: TOOLS.filter((tool) => tool.category === category.slug).map((tool) => ({
     path: tool.path,
-    headline: tool.headline,
+    title: tool.title,
     story: tool.story,
   })),
 }));
@@ -51,7 +51,7 @@ for (const category of CATEGORY_TOOLS) {
     await expect(links).toHaveCount(category.tools.length);
 
     for (const [index, tool] of category.tools.entries()) {
-      await expect(cards.nth(index)).toContainText(tool.headline);
+      await expect(cards.nth(index)).toContainText(tool.title);
       await expect(cards.nth(index)).toContainText(tool.story);
       await expect(links.nth(index)).toHaveAttribute("href", tool.path);
     }

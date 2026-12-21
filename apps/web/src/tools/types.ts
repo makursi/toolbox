@@ -13,7 +13,6 @@ export type ToolMeta = {
   title: string;
   /** One-line capability for page and sharing metadata. */
   description: string;
-  headline?: string;
   story?: string;
   /** The one Category this Tool is listed under; its Category page reads it. */
   category: CategorySlug;

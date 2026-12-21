@@ -15,9 +15,9 @@ test("the Front Page is a permanent address with one lead and every Tool", async
   await expect(main(page).getByText("打开工具", { exact: false })).toHaveCount(0);
   await expect(entries.first()).toHaveAttribute("href", TOOLS[0].path);
   for (const tool of TOOLS) {
-    const link = entries.filter({ hasText: tool.headline });
+    const link = entries.filter({ hasText: tool.title });
     await expect(link).toHaveAttribute("href", tool.path);
-    await expect(link.getByRole("heading", { level: 2 })).toHaveText(tool.headline);
+    await expect(link.getByRole("heading", { level: 2 })).toHaveText(tool.title);
     await expect(link).toContainText(tool.story);
     await expect(link.locator("img")).toHaveAttribute("src", tool.path + "/story.jpg");
   }
@@ -42,7 +42,7 @@ for (const width of [360, 390, 768, 1280]) {
       await expect(page).toHaveURL("/categories/convert");
       await expect(links.nth(1)).toHaveAttribute("aria-current", "page");
       await main(page)
-        .getByRole("link", { name: new RegExp(TOOLS[0].headline) })
+        .getByRole("link", { name: new RegExp(TOOLS[0].title) })
         .click();
       await expect(page).toHaveURL(TOOLS[0].path);
       await expect(links.nth(1)).toHaveAttribute("aria-current", "page");

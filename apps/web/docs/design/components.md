@@ -12,8 +12,11 @@
   `docs/adr/0018-one-component-layer.md` 的「错误工具的 Primitive 不硬用」或
   `docs/agents/design-history.md` 的
   `The editor's menus against the shadcn registry`；记录下来的约束优先。官方 blocks 只作组合参考，不整块照搬；社区 registry 不算官方。
-- **工具告示**是一个原生链接，用 Next
-  Link 导航。新闻标题、插图与故事正文同属一个链接，键盘聚焦时整栏有轮廓。报头和多栏框线属于页面布局，插图不接收焦点。版面方角，常规控件圆角 2px。
+- **编辑式卡片**由 `src/components/editorial-card/editorial-card.tsx`
+  提供。统一内容接口包含链接、标题、正文、可选分类与图片；支持 lead（16:9）、feature（3:2）、portrait（3:4）、square（1:1）、compact（16:9 小图）及 text（无图）六种变体，图片缺失时回退为文字。`ToolCard`
+  负责将工具元数据映射为翻译后的内容，首页和分类页复用这一层。首页当前五个工具使用五种有图变体，纯文字变体保留给真实文字内容。已查阅官方 shadcn
+  Card；其带背景、圆角与独立边框的容器不适合连续报纸分栏，沿用原生链接和语义布局的记录例外，不修改生成的 Primitive。卡片是一个原生链接，用 Next
+  Link 导航。工具名称、插图与故事正文同属一个链接，键盘聚焦时整栏有轮廓。报头和多栏框线属于页面布局，插图不接收焦点。版面方角，常规控件圆角 2px。
 - **按钮**：主按钮用 `ink`
   调色板（浅色接近黑、深色接近白），对比色是**算出来的**（17.33:1）。注册表的
   `default` 变体就是 `bg-primary` /
