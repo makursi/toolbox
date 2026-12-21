@@ -13,8 +13,8 @@ besides this spec.
 
 ### The page and the way in
 
-- [ ] **▣** `/tools/image-cropper` has the title `图片裁切 | 白日梦邮报`, the h1
-      `图片裁切` and the
+- [ ] **▣** `/tools/image-cropper` has the title `图片裁切 | 马库斯的大书箱`,
+      the h1 `图片裁切` and the
       description 裁切图片，调整比例与方向，导出 PNG、JPEG 或 WebP。; the media
       Category lists 封面生成器 first and 图片裁切 second with its description,
       and the sitemap lists the route.
@@ -248,10 +248,10 @@ items above:
   the three narrow sizes on a second, touch pass. Both entries declare
   `mediaWorkbench` with a 272px rail and `resultRow: true`, so
   `media-workbench`, `cropper-workbench` and `cropper-empty-workbench` read at
-  1280 × 900 and 1440 × 900, under the compact Masthead. Its `image-cropper`
-  entry names 换一张, 移除, the eight handles, the eight ratios, the four
-  orientation buttons, PNG, JPEG, WebP, 重置裁切, 导出裁切图片, 质量 and the
-  shell's controls after switching to JPEG
+  1280 × 900 and 1440 × 900, expanded and collapsed. Its `image-cropper` entry
+  names 换一张, 移除, the eight handles, the eight ratios, the four orientation
+  buttons, PNG, JPEG, WebP, 重置裁切, 导出裁切图片, 质量 and the shell's
+  controls after switching to JPEG
   through 导出格式; 导出宽度, 三分线 and 圆形头像 are declared carriers
   (`#cropper-export-width`, `#cropper-thirds-grid`, `#cropper-circle-avatar`),
   every one with `.touch-target`. Its `image-cropper-empty` entry has no file
@@ -264,19 +264,20 @@ items above:
   loaded page and `margin-top: 0` at 1024 × 900 on the empty page.
 
   The `media-workbench` Claim reads the three-column row, the two equal 272px
-  rails and the flexible centre filling the remaining width, the accessible
-  names 左侧工具栏 / 工作区 / 右侧工具栏, no page or rail scrollbar in either
-  direction, and the fitted media at its aspect ratio (width = min(available
-  width, available height × aspect); ±2px). Its `--falsify` entries narrow the
-  left rail to 200px, pin the centre, give the left rail a 200px height, make
-  the workbench 1200px tall, push the Cover preview to 150% or 1:1, cap the
-  cropper stage at 200px or force 1:1. `cropper-workbench` checks the loaded
+  rails holding while the centre grows 208px when the navigation collapses, the
+  accessible names 左侧工具栏 / 工作区 / 右侧工具栏, no page or rail scrollbar
+  in either direction, and the fitted media at its aspect ratio (width =
+  min(available width, available height × aspect); ±2px). Its `--falsify`
+  entries narrow the left rail to 200px, pin the centre, give the left rail a
+  200px height, make the workbench 1200px tall, push the Cover preview to 150%
+  or 1:1, cap the cropper stage at 200px or force 1:1, and inject only under
+  `data-sidebar="collapsed"`. `cropper-workbench` checks the loaded
   allocation: 常用比例, 旋转与翻转 and 三分线 in the left
   rail; 圆形头像 and 导出 in the right; file row and message left; the result
   feedback in the right rail and inside the viewport; stage, fit box, stage view
   and crop readout in the centre with the readout text matching. Its `--falsify`
   entries move 常用比例 out of the left rail, hide the readout, move the result
-  out, hide 圆形头像 and hide the result in the workbench.
+  out, hide 圆形头像 and hide the result only when collapsed.
   `cropper-empty-workbench` checks the empty entry: the centre's upload empty
   state with an enabled 选择图片 button, no stage or picture, and visible
   disabled controls inside both rails; its `--falsify` entries hide the left
@@ -380,9 +381,9 @@ reads `cropper-empty` once at 1280 × 900 light before the file is set.
       downloaded file opens in an image viewer, and the canvas stays within each
       browser's own limits. CI runs Chromium only.
 - [ ] **Both colour schemes and the breakpoints.** At 1280px and up — 1280×900
-      and 1440×900, under the compact Masthead — the shared three-column
-      workbench shows 左侧工具栏 (272px), the 工作区 with the stage and its
-      readout, and 右侧工具栏 (272px) with 圆形头像, 导出 and the result
+      and 1440×900, with the site sidebar expanded and collapsed — the shared
+      three-column workbench shows 左侧工具栏 (272px), the 工作区 with the stage
+      and its readout, and 右侧工具栏 (272px) with 圆形头像, 导出 and the result
       feedback. The whole page fits the viewport with no page or rail scrollbar;
       the stage is fitted by shrinking to its available width or height at the
       picture's aspect ratio and is never clipped, with no zoom control. Check

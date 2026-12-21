@@ -1,8 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
-import { useLocale } from "@/lib/locale/locale-provider";
-
 import { leftToolbarLabel, rightToolbarLabel, workspaceLabel } from "./labels";
 
 /**
@@ -20,7 +18,6 @@ export function MediaWorkbench({
   right: ReactNode;
   railClassName: string;
 }) {
-  const { t } = useLocale();
   return (
     <div
       className={cn(
@@ -30,7 +27,7 @@ export function MediaWorkbench({
       data-slot="media-workbench"
     >
       <aside
-        aria-label={t(leftToolbarLabel)}
+        aria-label={leftToolbarLabel}
         className={cn(
           "flex min-w-0 flex-col gap-8 xl:flex-none xl:shrink-0 xl:gap-4 xl:px-1.5",
           railClassName,
@@ -40,14 +37,14 @@ export function MediaWorkbench({
         {left}
       </aside>
       <section
-        aria-label={t(workspaceLabel)}
+        aria-label={workspaceLabel}
         className="order-first flex min-w-0 flex-col xl:order-none xl:min-h-0 xl:flex-1"
         data-slot="media-workbench-centre"
       >
         {centre}
       </section>
       <aside
-        aria-label={t(rightToolbarLabel)}
+        aria-label={rightToolbarLabel}
         className={cn(
           "flex min-w-0 flex-col gap-8 xl:flex-none xl:shrink-0 xl:gap-4 xl:px-1.5",
           railClassName,

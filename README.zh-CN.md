@@ -5,14 +5,13 @@
 [![CI](https://github.com/makursi/toolbox/actions/workflows/ci.yml/badge.svg)](https://github.com/makursi/toolbox/actions/workflows/ci.yml)
 
 一批单一用途的浏览器小工具，部署在
-[toolbox-woad.vercel.app](https://toolbox-woad.vercel.app)。不需要账号，每个 Tool 都在页面里干活，交给它的文件留在你的设备上。唯一的例外是富文本编辑器：你插入的图片会上传到本站自己的存储，导出的文件因此在别处也能显示（[决定记录](docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md)）。站点对外叫 The
-Daydream Post / 白日梦邮报；仓库与它的 packages 是 `toolbox` 与 `@toolbox/*`。
+[toolbox-woad.vercel.app](https://toolbox-woad.vercel.app)。不需要账号，每个 Tool 都在页面里干活，交给它的文件留在你的设备上。唯一的例外是富文本编辑器：你插入的图片会上传到本站自己的存储，导出的文件因此在别处也能显示（[决定记录](docs/adr/0021-the-rich-text-editor-uploads-its-pictures.md)）。站点对外叫「马库斯的大书箱」；仓库与它的 packages 是
+`toolbox` 与 `@toolbox/*`。
 
-![1440px 下的 The Daydream Post，报头下方排列六个栏目和五款工具](docs/assets/homepage.png)
+![1440px 的落地分类页：shadcn Sidebar 贴视口左缘、占满视口高，六条分类展开，底部是「本地运行」注记；主区域的页头里有侧栏触发、站点名与配色开关，下面是两张左对齐的 Tool 卡片，没有页脚](docs/assets/homepage.png)
 
-头版把注册表里的第一款工具放在头条。点击插图直接打开工具，或从报头下方的栏目浏览分类。
-
-站点默认英国英语，可在配色开关旁切换简体中文。
+_1440px 的落地分类页：shadcn
+Sidebar 贴视口左缘、占满视口高；主区域的页头带着侧栏触发、站点名与配色开关，下面是左对齐的 Tool 卡片。_
 
 ## 状态
 
@@ -150,6 +149,6 @@ hook 跑的是 `pnpm gate`——整条不需要构建的门禁链，不是其中
 
 仓库没有 `LICENSE` 文件，所以代码默认保留所有权利。
 
-原有外部素材的授权独立于代码。Noto Serif SC 字体子集随附 SIL 开源字体许可证，见
-`apps/web/public/fonts/OFL.txt`。资源说明见
+外部素材完全不在这份许可的范围内：fork 这个仓库不会连带得到站点标记（`apps/web/assets/brand/makursi.png`
+与它的三份导出）和工具封面的使用权。见
 [`apps/web/docs/design/assets.md`](apps/web/docs/design/assets.md)。

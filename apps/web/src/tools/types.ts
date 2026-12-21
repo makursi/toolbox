@@ -11,9 +11,8 @@ export type ToolMeta = {
   /** URL segment: the tool lives at `/tools/<slug>`. */
   slug: string;
   title: string;
-  /** One-line capability for page and sharing metadata. */
+  /** One line, shown on the Tool Card. */
   description: string;
-  story?: string;
   /** The one Category this Tool is listed under; its Category page reads it. */
   category: CategorySlug;
   /**

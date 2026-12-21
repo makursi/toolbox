@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { useLocale } from "@/lib/locale/locale-provider";
 
 import { formatSpecs } from "../core/formats";
 import type { QueuedFile } from "../hooks/use-file-queue/use-file-queue";
@@ -39,7 +38,6 @@ export function FileRow({
   entry: QueuedFile;
   onRemove: () => void;
 }) {
-  const { t } = useLocale();
   const thumbnail = useFileThumbnail(entry.file);
 
   return (
@@ -70,7 +68,7 @@ export function FileRow({
           whose icon spills — measured as `@32x28` where the outgoing layer's cross
           was 28x28, which is what the fingerprint caught. */}
       <Button
-        aria-label={t(`移除 ${entry.file.name}`)}
+        aria-label={`移除 ${entry.file.name}`}
         className="touch-target size-7 rounded-lg p-0 text-[16px] text-muted-foreground hover:bg-secondary dark:hover:bg-secondary"
         disabled={disabled}
         onClick={onRemove}

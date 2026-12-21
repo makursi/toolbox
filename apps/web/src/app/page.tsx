@@ -1,7 +1,7 @@
-import { tools } from "@/tools/registry";
+import { redirect } from "next/navigation";
 
-import { FrontPageLayout } from "./front-page";
+import { categoryPath, landingCategory } from "@/tools/categories";
 
-export default function FrontPage() {
-  return <FrontPageLayout tools={tools} />;
+export default function RootRedirect() {
+  redirect(categoryPath(landingCategory().slug));
 }

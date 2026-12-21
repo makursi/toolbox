@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Keeps `onFit` and `onHeight` current with an element's width and its own outer
@@ -38,14 +38,15 @@ function observeFit(
  * The height is the pane's own, for the things that have to sit clear of it.
  */
 export function useFitScale(ratioWidth: number) {
-  const [wrapper, wrapperRef] = useState<HTMLDivElement | null>(null);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [fit, setFit] = useState(1);
   const [paneHeight, setPaneHeight] = useState(0);
 
   useEffect(() => {
-    if (wrapper === null) return () => undefined;
-    return observeFit(wrapper, ratioWidth, setFit, setPaneHeight);
-  }, [ratioWidth, wrapper]);
+    const el = wrapperRef.current;
+    if (el === null) return () => undefined;
+    return observeFit(el, ratioWidth, setFit, setPaneHeight);
+  }, [ratioWidth]);
 
   return { fit, paneHeight, wrapperRef };
 }

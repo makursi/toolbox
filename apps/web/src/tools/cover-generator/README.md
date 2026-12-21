@@ -42,10 +42,10 @@ holds 样式 and then 导出. The two rails are equal and fixed at 288px each; t
 centre takes the remaining width. All three groups — no tabs — are mounted
 together and all routine controls are visible, laid out in compact grids (4-up,
 3-up and 2-up) with inline labels on the rails. At 1280×900 and 1440×900 with
-the compact Masthead the whole page fits the viewport, with no page or rail
-scrollbar; the preview takes the centre's width or height, whichever limits it,
-at the composition's aspect ratio. At 1280px wide and under 900px high the
-workbench stays and the page scrolls instead.
+the site sidebar expanded or collapsed the whole page fits the viewport, with no
+page or rail scrollbar; the preview takes the centre's width or height,
+whichever limits it, at the composition's aspect ratio. At 1280px wide and under
+900px high the workbench stays and the page scrolls instead.
 
 The icon result list is the one deliberate internal scroller: on desktop it is
 capped at 120px, scrolls with the wheel and the keyboard, hides its visible
@@ -76,11 +76,12 @@ zero console noise; the pure modules in `core/` are covered by `pnpm test`;
 everything browser-shaped is the checklist below.
 
 Since #400 the gate also drives the desktop workbench at 1280×900 and 1440×900
-under the compact Masthead: no tabs, all three groups on their toolbars, every
-routine control visible and in the viewport, the page at rest, the preview
-inside the centre at its aspect ratio, the icon list scrolling internally with
-its scrollbar hidden, and the short-height page-scroll fallback. The old
-one-section-at-a-time assertions now run at 1279×900, for the narrow layout.
+with the site sidebar expanded and collapsed: no tabs, all three groups on their
+toolbars, every routine control visible and in the viewport, the page at rest,
+the preview inside the centre at its aspect ratio, the icon list scrolling
+internally with its scrollbar hidden, and the short-height page-scroll fallback.
+The old one-section-at-a-time assertions now run at 1279×900, for the narrow
+layout.
 
 The touch specs (`#172`/`#175`) assert that a slider follows a finger drag
 without scrolling the page, and that a touch on the track — not the thumb —
@@ -90,8 +91,8 @@ one.
 
 The instruments cover the desktop workbench too: the `cover` entry declares
 `mediaWorkbench` (288px) and its desktop anchors, and `media-workbench`,
-`cover-workbench` and `cover-icon-results` run at 1280×900 and 1440×900 under
-the compact Masthead. `cover-workbench` checks the complete declared
+`cover-workbench` and `cover-icon-results` run at 1280×900 and 1440×900 in both
+site-sidebar states. `cover-workbench` checks the complete declared
 routine-control inventory — both text fields, weight, icon controls,
 background/font controls, every appearance/style control, colours, shadow,
 filename, transparency, ratio, export scale and download — each present once,
@@ -99,18 +100,20 @@ visible and inside its declared rail; the thresholds are in
 `apps/web/docs/design/instruments.md`. The fingerprint baseline is local:
 capture a new one with `pnpm --filter @toolbox/web fingerprint capture` when the
 page changes. `touch-targets` still measures the page's hit areas at seven
-widths in both schemes.
+widths in both schemes and, at 1280×900 and 1440×900, with the sidebar collapsed
+as well.
 
 ## Manual QA checklist
 
 - [ ] The route renders the ToolPage shell with the Tool's own heading and a
       16:9 canvas frame with the ratio badge.
-- [ ] The 媒体工具 Category page shows the Tool alongside 图片裁切 in its grid.
+- [ ] The 媒体工具 Category page shows the Tool as its only Tool Card, in the
+      grid (two columns from `sm` up; one cell is one Tool).
 - [ ] The page makes no outbound request and prints nothing to the console (the
       gate's converter spec stays green).
 - [ ] `touch-targets` measures the shell's controls — the wordmark, the
-      colour-scheme switch, and the six Categories at every width — at ≥44px at
-      seven widths in both schemes.
+      colour-scheme switch, the six Categories and the sidebar toggle at every
+      width — at ≥44px at seven widths in both schemes.
 
 ### Compose and export (#52, the composition tracer)
 
@@ -147,9 +150,9 @@ widths in both schemes.
 
 ### Desktop workbench (#398, #400)
 
-- [ ] At 1280×900 and 1440×900, under the compact Masthead, the whole page fits
-      the viewport with no page scrollbar and no scrollbar in either rail. At
-      1280×800 the three columns stay and the page scrolls.
+- [ ] At 1280×900 and 1440×900, with the site sidebar expanded and collapsed,
+      the whole page fits the viewport with no page scrollbar and no scrollbar
+      in either rail. At 1280×800 the three columns stay and the page scrolls.
 - [ ] From 1280px up the three columns are 内容 on the left, the 预览画布 in the
       centre, and 样式 then 导出 on the right. The rails are equal width — 288px
       each — and the centre takes the rest. No tab row or tab is on the page.
@@ -172,7 +175,7 @@ widths in both schemes.
 - [ ] No collapsible subsection exists today. If the recorded fit fallback is
       ever used for low-frequency advanced controls, opening it must not add a
       page or rail scrollbar and the workbench must still fit both target widths
-      under the compact Masthead.
+      in both sidebar states.
 
 ### Icons (#54)
 

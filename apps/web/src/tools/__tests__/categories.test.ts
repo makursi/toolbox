@@ -5,6 +5,7 @@ import {
   categoryBySlug,
   categoryOfTool,
   categoryPath,
+  landingCategory,
   toolsInCategory,
 } from "@/tools/categories";
 import { tools } from "@/tools/registry";
@@ -90,6 +91,20 @@ describe("Categories", () => {
       ["rich-text-editor", "office"],
     ]);
     expect(categoryOfTool("no-such-tool")).toBeUndefined();
+  });
+
+  it("lands on the first listed Category that holds a Tool, whatever the Tool order", () => {
+    expect(categoryPath(landingCategory().slug)).toBe("/categories/convert");
+    const officeFirst = [
+      ...tools.filter((tool) => tool.category === "office"),
+      ...tools.filter((tool) => tool.category !== "office"),
+    ];
+    expect(landingCategory(officeFirst).slug).toBe("convert");
+    expect(landingCategory(tools.filter((tool) => tool.category === "office")).slug).toBe("office");
+  });
+
+  it("lands on the first listed Category's empty page when every Category is empty", () => {
+    expect(categoryPath(landingCategory([]).slug)).toBe("/categories/dev");
   });
 
   it("returns no Category for an unknown slug", () => {

@@ -9,8 +9,6 @@ import { StarterKit } from "@tiptap/starter-kit";
 import { type DragEvent, useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { resolveLocale, translate } from "@/lib/locale/locale";
-import { useLocale } from "@/lib/locale/locale-provider";
 
 import { BlockHandle } from "./block-handle/block-handle";
 import type { ImageRefusal } from "./core/admission";
@@ -47,13 +45,6 @@ const BODY_PLACEHOLDER = "输入 `/` 插入内容";
 
 /** The accessible name of the editing surface; the gate finds the editor by it. */
 const EDITOR_LABEL = "文档内容";
-
-function editorText(text: string) {
-  return translate(
-    resolveLocale(typeof document === "undefined" ? undefined : document.documentElement.lang),
-    text,
-  );
-}
 
 /**
  * The live upload map at rest: no upload, so every block reads 未完成. One
@@ -185,7 +176,6 @@ function EditorSurface({
   onRetry,
   onClear,
 }: EditorSurfaceProps) {
-  const { t } = useLocale();
   /*
    * The link action's keyboard request: the address field is React's, so
    * `handleKeyDown` sees `Mod-K` before TipTap's keymap and hands React a counter,
@@ -303,7 +293,7 @@ function EditorSurface({
       TaskItem.configure({
         a11y: {
           checkboxLabel: (node, checked) =>
-            `${editorText(checked ? "已完成" : "未完成")}${editorText("图片") === "图片" ? "：" : ": "}${node.textContent || editorText("空任务")}`,
+            `${checked ? "已完成" : "未完成"}：${node.textContent || "空任务"}`,
         },
         nested: true,
       }),
@@ -341,12 +331,10 @@ function EditorSurface({
          * the placeholder again.
          */
         placeholder: ({ editor: current, node, pos }) => {
-          if (pos === 0 && node.type.name === "heading") return editorText(TITLE_PLACEHOLDER);
+          if (pos === 0 && node.type.name === "heading") return TITLE_PLACEHOLDER;
 
           const first = current.state.doc.firstChild;
-          return first?.type.name === "heading" && pos === first.nodeSize
-            ? editorText(BODY_PLACEHOLDER)
-            : "";
+          return first?.type.name === "heading" && pos === first.nodeSize ? BODY_PLACEHOLDER : "";
         },
         showOnlyCurrent: false,
       }),
@@ -373,7 +361,7 @@ function EditorSurface({
      * imported file goes through.
      */
     editorProps: {
-      attributes: { "aria-label": t(EDITOR_LABEL), class: EDITOR_CLASS },
+      attributes: { "aria-label": EDITOR_LABEL, class: EDITOR_CLASS },
       /*
        * The link action is the only story 9 command with no key; it runs before the
        * keymap so the `k` never reaches the document.
@@ -405,12 +393,6 @@ function EditorSurface({
         takeImageFiles(event.clipboardData, () => event.preventDefault()),
     },
   });
-
-  useEffect(() => {
-    if (editor === null) return;
-    editor.view.dom.setAttribute("aria-label", t(EDITOR_LABEL));
-    editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
-  }, [editor, t]);
 
   /*
    * Opening a draft written before the image store migrated holds its pictures as
@@ -563,7 +545,7 @@ function EditorSurface({
                * (`apps/web/src/tools/rich-text-editor/rules.md`).
                */
               <Alert className="mt-3" variant="destructive">
-                <AlertDescription>{t(notice)}</AlertDescription>
+                <AlertDescription>{notice}</AlertDescription>
               </Alert>
             )}
             {/*

@@ -1,7 +1,6 @@
 "use client";
 
 import { Toggle } from "@/components/ui/toggle";
-import { useLocale } from "@/lib/locale/locale-provider";
 
 import type { CommandSpec } from "../core/commands";
 
@@ -27,10 +26,9 @@ export function CommandToggle({
    */
   pressed: boolean | undefined;
 }) {
-  const { t } = useLocale();
   return (
     <Toggle
-      aria-label={t(command.label)}
+      aria-label={command.label}
       className={COMMAND_TOGGLE_CLASS}
       onPressedChange={onPressed}
       pressed={pressed === true}

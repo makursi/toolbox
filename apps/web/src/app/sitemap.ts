@@ -6,7 +6,6 @@ import { toolPath, tools } from "@/tools/registry";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    { url: siteUrl, changeFrequency: "monthly", priority: 1 },
     ...categories.map((category) => ({
       url: `${siteUrl}${categoryPath(category.slug)}`,
       changeFrequency: "monthly" as const,

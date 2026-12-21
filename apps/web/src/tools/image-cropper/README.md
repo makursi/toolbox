@@ -92,7 +92,9 @@ apps/web/e2e/
 The one asset this Tool ships:
 
 ```
-apps/web/public/tools/image-cropper/story.jpg    owner-provided story photograph, wired by meta.cover
+apps/web/public/tools/image-cropper/cover.jpg   1440x1080 JPEG (quality 88), 4:3, wired by meta.cover;
+                                                the owner's 1920x1080 source was centre-cropped once
+                                                and no source copy is kept
 ```
 
 Below 1280px the Tool keeps the pre-#399 single column: file row, message, stage
@@ -107,12 +109,12 @@ rails around a flexible centre. The left rail carries the file row,
 message, 常用比例, 旋转与翻转 and 三分线; the centre carries the stage and
 its 裁切框 width × height readout; the right rail carries 圆形头像, 导出 (width,
 format, quality, 重置裁切 and the export button) and the result feedback. At
-1280×900 and 1440×900 with the compact Masthead the whole Tool page fits the
-viewport with no page or rail scrollbar: the stage fits the centre box by
-shrinking at the picture's aspect ratio, with no zoom. At 1280px wide but under
-900px high the workbench stays and the page scrolls again. With no picture the
-desktop workbench keeps its three-column skeleton: the centre shows the upload
-empty state, both rails remain visible with their controls disabled, and
+1280×900 and 1440×900 with the site sidebar expanded or collapsed the whole Tool
+page fits the viewport with no page or rail scrollbar: the stage fits the centre
+box by shrinking at the picture's aspect ratio, with no zoom. At 1280px wide but
+under 900px high the workbench stays and the page scrolls again. With no picture
+the desktop workbench keeps its three-column skeleton: the centre shows the
+upload empty state, both rails remain visible with their controls disabled, and
 accepting a picture causes no layout jump because the empty left rail already
 reserves the file-row slot.
 

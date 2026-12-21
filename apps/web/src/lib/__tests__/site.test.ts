@@ -9,7 +9,7 @@ import { shareMetadata, siteDescription, siteName } from "@/lib/site";
  */
 describe("shareMetadata", () => {
   it("keeps the site identity on every page that has its own title", () => {
-    const { openGraph } = shareMetadata("图片格式转换", "在 PNG、JPEG 之间互转。", "zh-CN");
+    const { openGraph } = shareMetadata("图片格式转换", "在 PNG、JPEG 之间互转。");
 
     expect(openGraph).toMatchObject({
       type: "website",
@@ -21,7 +21,7 @@ describe("shareMetadata", () => {
   });
 
   it("gives a text-only card, since there is no share image", () => {
-    const { openGraph, twitter } = shareMetadata(siteName, siteDescription, "zh-CN");
+    const { openGraph, twitter } = shareMetadata(siteName, siteDescription);
 
     expect(openGraph).not.toHaveProperty("images");
     expect(twitter).toEqual({

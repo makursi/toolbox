@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useLocale } from "@/lib/locale/locale-provider";
 
 import { IMAGE_ACCEPT } from "../core/admission";
 import {
@@ -47,7 +46,6 @@ export interface ImagePanelProps {
 }
 
 export function ImagePanel({ editor, onReplaceImage, pinnedRow }: ImagePanelProps) {
-  const { t } = useLocale();
   const image = useSelectedImage(editor);
   const visible = image !== null;
 
@@ -140,7 +138,7 @@ export function ImagePanel({ editor, onReplaceImage, pinnedRow }: ImagePanelProp
 
   return (
     <section
-      aria-label={t(IMAGE_PANEL_LABEL)}
+      aria-label={IMAGE_PANEL_LABEL}
       className="flex max-w-[calc(100vw-1rem)] flex-wrap items-center gap-1.5 rounded-lg border border-border bg-background p-1.5 shadow-sm"
       ref={panelRef}
       style={{
@@ -160,7 +158,7 @@ export function ImagePanel({ editor, onReplaceImage, pinnedRow }: ImagePanelProp
         onClick={() => fileInput.current?.click()}
         variant="ghost"
       >
-        {t(IMAGE_REPLACE_LABEL)}
+        {IMAGE_REPLACE_LABEL}
       </Button>
       <input
         accept={IMAGE_ACCEPT}
@@ -187,21 +185,21 @@ export function ImagePanel({ editor, onReplaceImage, pinnedRow }: ImagePanelProp
       >
         <PopoverTrigger asChild>
           <Button className="touch-target h-11 shrink-0 px-3" variant="ghost">
-            {t(IMAGE_ALT_LABEL)}
+            {IMAGE_ALT_LABEL}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-72 p-3">
           <form className="flex flex-col gap-3" onSubmit={applyAlt}>
-            <Label htmlFor={altFieldId}>{t(IMAGE_ALT_LABEL)}</Label>
+            <Label htmlFor={altFieldId}>{IMAGE_ALT_LABEL}</Label>
             <Input
               id={altFieldId}
               onChange={(event) => setAltDraft(event.target.value)}
-              placeholder={t(IMAGE_ALT_PLACEHOLDER)}
+              placeholder={IMAGE_ALT_PLACEHOLDER}
               value={altDraft}
             />
             <div className="flex items-center justify-end">
               <Button className="touch-target h-11" type="submit">
-                {t(IMAGE_ALT_APPLY_LABEL)}
+                {IMAGE_ALT_APPLY_LABEL}
               </Button>
             </div>
           </form>
@@ -220,7 +218,7 @@ export function ImagePanel({ editor, onReplaceImage, pinnedRow }: ImagePanelProp
        * ignored, because this picture has no "no width" state.
        */}
       <ToggleGroup
-        aria-label={t(IMAGE_WIDTH_GROUP_LABEL)}
+        aria-label={IMAGE_WIDTH_GROUP_LABEL}
         className="shrink-0"
         onKeyDown={(event) => {
           const step =
@@ -264,7 +262,7 @@ export function ImagePanel({ editor, onReplaceImage, pinnedRow }: ImagePanelProp
       >
         {IMAGE_WIDTH_PRESETS.map((width) => (
           <ToggleGroupItem
-            aria-label={t(widthPresetLabel(width))}
+            aria-label={widthPresetLabel(width)}
             className="touch-target h-11 min-w-11 px-2 text-sm data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground"
             key={width}
             value={String(width)}
@@ -280,7 +278,7 @@ export function ImagePanel({ editor, onReplaceImage, pinnedRow }: ImagePanelProp
        * `remove` above owns the history group; this is its button.
        */}
       <Button className="touch-target h-11 shrink-0 px-3" onClick={remove} variant="ghost">
-        {t(IMAGE_DELETE_LABEL)}
+        {IMAGE_DELETE_LABEL}
       </Button>
     </section>
   );

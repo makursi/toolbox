@@ -8,7 +8,6 @@ import {
 } from "react";
 
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
-import { useLocale } from "@/lib/locale/locale-provider";
 
 import {
   HANDLES,
@@ -91,7 +90,6 @@ export function CropStage({
   view,
   onViewChange,
 }: CropStageProps) {
-  const { t } = useLocale();
   const url = useObjectUrl(file, mimeType(format));
   const stage = useRef<HTMLDivElement | null>(null);
   const frame = useRef<HTMLDivElement | null>(null);
@@ -243,7 +241,7 @@ export function CropStage({
       {/* The frame is a focusable application surface: its arrow keys move the frame, so the generic-div a11y rules cannot describe it. */}
       {/* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- see above. */}
       <div
-        aria-label={t(cropFrameLabel)}
+        aria-label={cropFrameLabel}
         className="absolute cursor-move rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
         data-slot="cropper-frame"
         onKeyDown={handleFrameKeyDown}
@@ -274,7 +272,7 @@ export function CropStage({
         {HANDLES.map((handle) => (
           <span className={`absolute ${HANDLE_PLACEMENT[handle]}`} key={handle}>
             <button
-              aria-label={t(HANDLE_LABELS[handle])}
+              aria-label={HANDLE_LABELS[handle]}
               className="touch-target block size-4 touch-none rounded-sm border-2 border-background bg-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
               data-handle={handle}
               onKeyDown={(event) => handleKeyDown(event, handle)}
@@ -309,7 +307,7 @@ export function CropStage({
       )}
 
       <p className="text-sm leading-[1.45] text-muted-foreground" data-slot="cropper-crop-readout">
-        {t(cropReadout(size.width, size.height))}
+        {cropReadout(size.width, size.height)}
       </p>
     </section>
   );

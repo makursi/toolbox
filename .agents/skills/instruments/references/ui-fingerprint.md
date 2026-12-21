@@ -7,14 +7,26 @@ the rules; this file carries the reasons beside the functions.
 
 ## Declaration
 
-### `SHELL_ANCHORS` and `DESKTOP_MIN_WIDTH`
+### `SHELL_ANCHORS`, `SIDEBAR_ANCHORS`, `SIDEBAR_DESKTOP_MIN_WIDTH`
 
-The seven shell anchors are present at every width. The instruments select
-Simplified Chinese explicitly so their declared control names stay stable across
-runs. The Masthead includes `site-header`, `site-header-inner` and
-`language-toggle`. The Sections index carries `site-nav` and six `site-nav-link`
-anchors. The page and main wrappers carry `page-shell` and `site-main`. Below
-768px the instrument uses mobile metrics.
+The seven names every page declares for the shell: `page-shell`, `site-main`,
+`site-header`, `site-header-inner`, `site-nav`, `site-nav-link`, `shell-note`.
+They are the shell the layout draws around a page. `site-header-inner` is the
+header's inner column, which follows the shell width; `site-nav` is the one
+navigation the layout draws, read as the official Sidebar's fixed container from
+768px (its `data-slot` overridden by the caller) (#365). `site-nav-link` is each
+of the six Category entries, anchored so the active entry's `aria-current` and
+computed selected treatment enter the reading; and `shell-note` is the shell
+note paragraph inside the sidebar footer (#356, `SidebarFooter` from #365),
+rendered only inside the desktop sidebar and the open mobile Sheet since #366.
+
+Below 768px (#366) the official Sidebar's mobile Sheet is closed in the default
+view — its desktop branch is hidden by CSS and its mobile branch renders nothing
+while closed — so `site-nav`, `site-nav-link` and `shell-note` do not match
+there. Those three are `SIDEBAR_ANCHORS`, and `SIDEBAR_DESKTOP_MIN_WIDTH` is
+768: the width from which they are declared. The open Sheet is not a fingerprint
+state; it is reached and measured by the gate and the hit-area instrument's
+`mobile-sheet` Claim.
 
 ### `PAGES`
 
@@ -42,8 +54,7 @@ The entries, and what each declaration is for:
 - **category-convert / category-media / category-office** — the Category pages
   that hold Tools: the shell, `category-page` and the four Tool Card anchors.
   The cards are the same Tool Card, so the anchors are the same names (#352).
-- **front** — `/` includes `front-page` and anchors for the Tool Cards, titles
-  and engravings.
+  `category-convert` is the landing Category page `/` resolves to (#354).
 - **tool** (Image Converter) — `tool-page` and `format-card`; `converter-add`
   and `converter-formats` were the two regions #164 moved, anchored so their
   geometry and computed styles are read before and after the move rather than
@@ -108,7 +119,12 @@ mean two things.
 
 `DESKTOP_WORKBENCH_WIDTH` is 1280: from there a page with `desktopAnchors`
 (today `cover` and `image-cropper`) uses that list instead of `page.anchors`.
-Every declared anchor must match at its measured width.
+The selected list is then filtered below `SIDEBAR_DESKTOP_MIN_WIDTH` (768) to
+drop the three `SIDEBAR_ANCHORS` (#367), because the resting narrow view carries
+no desktop sidebar and no open Sheet. A declaration is required to match
+wherever it is made: the page-level reading is taken at 1280, so it reads the
+desktop list and covers all seven shell anchors; every view state's `styles`
+read uses that width's list.
 
 ### `VIEWPORTS`, `SCHEMES`, `CAPTURE_POOL`, `PAGE_VIEW`, `viewKey`
 
@@ -248,7 +264,8 @@ What each tab does:
    `styles`; ask the "every anchor matched something" rule again per view state,
    over the selectors `anchorsForView` declares for that width. A declared
    anchor that is gone from a state that should carry it measured nothing about
-   it.
+   it; the three sidebar-only anchors are not declared below 768 in the first
+   place (#367).
 8. Print a `blob:` link as its scheme and nothing else. The Tool mints one per
    page load from freshly encoded bytes, so the URL carries a fresh UUID every
    time; comparing it would compare two random strings and make every capture of

@@ -54,19 +54,27 @@
   --color-accent-foreground: var(--site-text);
 
   --color-border: var(--site-hairline);
-  --color-input: var(--site-dimmed);
+  --color-input: var(--site-hairline);
   --color-ring: var(--site-text);
 
   --color-destructive: var(--site-error);
   --color-destructive-foreground: var(--site-canvas);
 
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 2px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
 
   --shadow-2xs: 0 0 #0000;
   --shadow-xs: 0 0 #0000;
+  --color-sidebar: var(--site-canvas);
+  --color-sidebar-foreground: var(--site-text);
+  --color-sidebar-primary: var(--site-text);
+  --color-sidebar-primary-foreground: var(--site-canvas);
+  --color-sidebar-accent: var(--site-surface-hover);
+  --color-sidebar-accent-foreground: var(--site-text);
+  --color-sidebar-border: var(--site-hairline);
+  --color-sidebar-ring: var(--site-text);
 }
 
 /*
@@ -224,8 +232,17 @@ input[type="range"].touch-target::after {
 @media (prefers-reduced-motion: reduce) {
   [data-slot="popover-content"],
   [data-slot="alert-dialog-content"],
-  [data-slot="alert-dialog-overlay"] {
+  [data-slot="alert-dialog-overlay"],
+  [data-slot="sheet-overlay"],
+  [data-slot="sidebar"][data-mobile="true"] {
     animation: none;
+  }
+
+  [data-slot="sidebar-gap"],
+  [data-slot="site-nav"],
+  [data-slot="sidebar"][data-mobile="true"],
+  [data-sidebar="menu-button"] {
+    transition: none;
   }
 }
 
@@ -350,6 +367,21 @@ input[type="range"].touch-target::after {
 }
 
 /*
+ * The Tool card's cover frame: its geometry lives here rather than in the card's `style`
+ * prop, because an inline declaration outranks every breakpoint, so only the responding
+ * width belongs in the component (`apps/web/docs/design/layout.md`).
+ */
+.cover-frame {
+  aspect-ratio: 4 / 3;
+  background-color: var(--site-surface);
+  border: 1px solid var(--site-hairline);
+  flex-shrink: 0;
+  max-height: 180px;
+  overflow: hidden;
+  position: relative;
+}
+
+/*
  * The colour-scheme switch: both icon-and-word pairs are in the markup and the
  * stylesheet decides which is live, so the server-rendered markup and the first client
  * render stay identical (`apps/web/docs/design/colour.md`).
@@ -362,6 +394,35 @@ input[type="range"].touch-target::after {
 .theme-toggle-dark,
 [data-color-scheme="dark"] .theme-toggle-light {
   display: none;
+}
+
+/*
+ * The pre-paint `data-sidebar` attribute gives the official Sidebar its collapsed geometry
+ * before hydration; its own `data-collapsible` rules take over afterwards
+ * (`apps/web/docs/design/layout.md`).
+ */
+@media (min-width: 48rem) {
+  [data-sidebar="collapsed"] [data-slot="sidebar-gap"],
+  [data-sidebar="collapsed"] [data-slot="site-nav"] {
+    width: var(--sidebar-width-icon);
+  }
+
+  [data-sidebar="collapsed"] .site-nav-label {
+    display: none;
+  }
+
+  [data-sidebar="collapsed"] .shell-note-label {
+    display: none;
+  }
+
+  [data-sidebar="collapsed"] [data-slot="shell-note"] {
+    padding-inline: 0;
+    text-align: center;
+  }
+
+  [data-sidebar="collapsed"] [data-slot="shell-note"] .icon {
+    margin-inline-end: 0;
+  }
 }
 
 /*

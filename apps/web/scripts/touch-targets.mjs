@@ -26,6 +26,8 @@ const CASES = [
 
 const NARROW_BELOW = 768;
 
+const SIDEBAR_FROM = 768;
+
 const POINTERS = [
   { label: "", touch: false },
   { label: " (touch)", narrowOnly: true, touch: true },
@@ -50,11 +52,39 @@ const CONVERT_MENU_NATURAL = CONVERT_MENU_ROWS * CONVERT_MENU_ROW_HEIGHT;
 
 const FORMAT_CARD_COUNT = 5;
 
-const SITE_NAME = "白日梦邮报";
+const SITE_NAME = "马库斯的大书箱";
 
 const CATEGORY_NAMES = ["开发工具", "转换工具", "媒体工具", "生活工具", "办公工具", "实用工具"];
 
-const SHELL_CONTROLS = ["切换到", "English", SITE_NAME, ...CATEGORY_NAMES];
+const CATEGORY_SLUGS = ["dev", "convert", "media", "life", "office", "utility"];
+
+const SIDEBAR_TOGGLE = "切换分类侧栏";
+
+const SHELL_CONTROLS = ["切换到", SITE_NAME, SIDEBAR_TOGGLE, ...CATEGORY_NAMES];
+
+const SHELL_SIDEBAR_WIDTH = 256;
+
+const SHELL_RAIL_WIDTH = 48;
+
+const SHELL_SHEET_WIDTH = 288;
+
+const SHELL_SHEET_TITLE = "分类侧栏";
+
+const SHELL_SHEET_DESCRIPTION = "选择要浏览的分类。";
+
+const SHELL_SHEET_CLOSE = "关闭分类侧栏";
+
+const SHELL_NOTE_MARK = "本地运行";
+
+const SHELL_NOTE_EDITOR = "文档在本机，插入的图片上传到本站。";
+
+const SHELL_NOTE_EDITOR_PATH = "/tools/rich-text-editor";
+
+const SHELL_CONTENT_PADDING = 16;
+
+const SHELL_HEADER_HEIGHT = 61;
+
+const TOOL_COLUMN_WIDTH = 960;
 
 const TOOL_WIDE_FROM = 1280;
 
@@ -62,8 +92,13 @@ const COVER_RAIL_WIDTH = 288;
 
 const CROPPER_RAIL_WIDTH = 272;
 
+const CATEGORY_CARD_MIN = 480;
+
+const CATEGORY_CARD_MAX = 560;
+
+const CATEGORY_CARD_GAP = 16;
+
 const PAGES = [
-  { controls: [...SHELL_CONTROLS], name: "front", outgoing: ["body"], path: "/" },
   {
     controls: [...SHELL_CONTROLS],
     name: "category-dev",
@@ -937,6 +972,7 @@ const MEDIA_WORKBENCH = (kind) => {
       scrollWidth: root.scrollWidth,
     },
     right: box(right),
+    sidebar: root.dataset.sidebar ?? null,
     slotCounts,
     slots,
     tabs: {
@@ -1428,6 +1464,189 @@ const FORMAT_ROW = `(() => {
   });
 })()`;
 
+const DESKTOP_SHELL = `(() => {
+  window.scrollTo(0, 0);
+  const round = (value) => Math.round(value * 100) / 100;
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const insetLeft = parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
+    const insetRight = parseFloat(style.paddingRight) + parseFloat(style.borderRightWidth);
+    return {
+      bottom: round(rect.bottom),
+      contentLeft: round(rect.left + insetLeft),
+      contentRight: round(rect.right - insetRight),
+      height: round(rect.height),
+      left: round(rect.left),
+      right: round(rect.right),
+      top: round(rect.top),
+      width: round(rect.width),
+    };
+  };
+  const header = document.querySelector('[data-slot="site-header"]');
+  if (header === null) return JSON.stringify({ missing: "the site header" });
+  const inner = document.querySelector('[data-slot="site-header-inner"]');
+  if (inner === null) return JSON.stringify({ missing: "the header inner row" });
+  const brand = inner.querySelector('a[href="/"]');
+  if (brand === null) return JSON.stringify({ missing: "the wordmark link" });
+  const trigger = inner.querySelector('[data-slot="site-sidebar-trigger"]');
+  if (trigger === null) return JSON.stringify({ missing: "the sidebar trigger" });
+  const themeToggle = inner.querySelector('[data-slot="theme-toggle"]');
+  if (themeToggle === null) return JSON.stringify({ missing: "the colour-scheme switch" });
+  const nav = document.querySelector('[data-slot="site-nav"]');
+  if (nav === null) return JSON.stringify({ missing: "the site navigation" });
+  const gap = document.querySelector('[data-slot="sidebar-gap"]');
+  if (gap === null) return JSON.stringify({ missing: "the sidebar gap" });
+  const footer = document.querySelector('[data-slot="sidebar-footer"]');
+  if (footer === null) return JSON.stringify({ missing: "the sidebar footer" });
+  const content = document.querySelector('[data-slot="sidebar-content"]');
+  if (content === null) return JSON.stringify({ missing: "the sidebar content" });
+  const main = document.querySelector('[data-slot="site-main"]');
+  if (main === null) return JSON.stringify({ missing: "the main area" });
+  const note = document.querySelector('[data-slot="shell-note"]');
+  const categoryPage = document.querySelector('[data-slot="category-page"]');
+  let category = null;
+  if (categoryPage !== null) {
+    const heading = categoryPage.querySelector('h1');
+    const empty = categoryPage.querySelector('[data-slot="category-empty"]');
+    const cards = [...categoryPage.querySelectorAll('[data-slot="tool-card"]')];
+    const firstLink = cards.length === 0 ? null : cards[0].parentElement;
+    const grid = firstLink === null ? null : firstLink.parentElement;
+    category = {
+      cards: cards.map((card) => box(card)),
+      columns:
+        grid === null
+          ? null
+          : getComputedStyle(grid)
+              .gridTemplateColumns.split(" ")
+              .filter((track) => track !== "").length,
+      empty: empty === null ? null : box(empty),
+      grid: grid === null ? null : box(grid),
+      heading: heading === null ? null : box(heading),
+      page: box(categoryPage),
+    };
+  }
+  const columnRoot = document.querySelector('[data-slot="tool-page"], [data-slot="not-found"]');
+  let column = null;
+  if (columnRoot !== null) {
+    const heading = columnRoot.querySelector("h1");
+    column = {
+      heading: heading === null ? null : box(heading),
+      root: box(columnRoot),
+    };
+  }
+  return JSON.stringify({
+    brand: box(brand),
+    category,
+    column,
+    contentOverflowY: getComputedStyle(content).overflowY,
+    footer: box(footer),
+    gap: box(gap),
+    header: { ...box(header), position: getComputedStyle(header).position },
+    inner: box(inner),
+    main: box(main),
+    nav: {
+      ...box(nav),
+      position: getComputedStyle(nav).position,
+    },
+    note: note === null ? null : box(note),
+    themeToggle: box(themeToggle),
+    trigger: box(trigger),
+    viewport: { height: window.innerHeight, width: document.documentElement.clientWidth },
+  });
+})()`;
+
+assertNoDanglingInterpolation("DESKTOP_SHELL", DESKTOP_SHELL);
+
+const MOBILE_SHEET = `(() => {
+  const round = (value) => Math.round(value * 100) / 100;
+  const shown = (el) => {
+    const style = getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+  };
+  const labelShown = (el) =>
+    el !== null &&
+    shown(el) &&
+    getComputedStyle(el).display !== 'none' &&
+    el.getBoundingClientRect().width > 0;
+  const box = (el) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      bottom: round(rect.bottom),
+      height: round(rect.height),
+      left: round(rect.left),
+      right: round(rect.right),
+      top: round(rect.top),
+      width: round(rect.width),
+    };
+  };
+  const sheet = document.querySelector('[data-mobile="true"]');
+  if (sheet === null) return JSON.stringify({ missing: "the mobile sidebar Sheet" });
+  const trigger = document.querySelector('[data-slot="site-sidebar-trigger"]');
+  if (trigger === null) return JSON.stringify({ missing: "the sidebar trigger" });
+  const overlay = document.querySelector('[data-slot="sheet-overlay"]');
+  if (overlay === null) return JSON.stringify({ missing: "the Sheet overlay" });
+  const close = sheet.querySelector('[data-slot="sheet-close"]');
+  if (close === null) return JSON.stringify({ missing: "the Sheet close control" });
+  const footer = sheet.querySelector('[data-slot="sidebar-footer"]');
+  if (footer === null) return JSON.stringify({ missing: "the Sheet footer" });
+  const note = footer.querySelector('[data-slot="shell-note"]');
+  if (note === null) return JSON.stringify({ missing: "the shell note" });
+  const content = sheet.querySelector('[data-slot="sidebar-content"]');
+  if (content === null) return JSON.stringify({ missing: "the Sheet content" });
+  const labelledBy = sheet.getAttribute('aria-labelledby');
+  const describedBy = sheet.getAttribute('aria-describedby');
+  const titleNode = labelledBy === null ? null : document.getElementById(labelledBy);
+  const descriptionNode = describedBy === null ? null : document.getElementById(describedBy);
+  const links = [...sheet.querySelectorAll('[data-slot="site-nav-link"]')];
+  const noteLabel = note.querySelector('.shell-note-label');
+  return JSON.stringify({
+    close: { ...box(close), label: close.getAttribute('aria-label'), visible: shown(close) },
+    contentOverflowY: getComputedStyle(content).overflowY,
+    description: descriptionNode === null ? null : (descriptionNode.textContent || '').trim(),
+    descriptionShown: descriptionNode !== null && shown(descriptionNode),
+    footer: box(footer),
+    links: links.map((link) => {
+      const label = link.querySelector('.site-nav-label');
+      return {
+        ...box(link),
+        current: link.getAttribute('aria-current'),
+        href: link.getAttribute('href'),
+        icon: link.querySelector('[aria-hidden="true"]') !== null,
+        label: link.getAttribute('aria-label'),
+        labelShown: labelShown(label),
+      };
+    }),
+    note: {
+      ...box(note),
+      label: note.getAttribute('aria-label'),
+      labelShown: labelShown(noteLabel),
+      visible: shown(note),
+    },
+    overlay: { ...box(overlay), position: getComputedStyle(overlay).position },
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    role: sheet.getAttribute('role'),
+    sheet: { ...box(sheet), position: getComputedStyle(sheet).position },
+    title: titleNode === null ? null : (titleNode.textContent || '').trim(),
+    titleShown: titleNode !== null && shown(titleNode),
+    triggerExpanded: trigger.getAttribute('aria-expanded'),
+    viewport: { height: window.innerHeight, width: document.documentElement.clientWidth },
+  });
+})()`;
+
+const MEASURE_MOBILE_SHEET = `(() => {
+  const label = ${LABEL};
+${WALK}
+  const sheet = document.querySelector('[data-mobile="true"]');
+  if (sheet === null) return JSON.stringify({ missing: "the mobile sidebar Sheet" });
+  return JSON.stringify({
+    controls: [...sheet.querySelectorAll('.touch-target')].map(read),
+  });
+})()`;
+
+assertNoDanglingInterpolation("MOBILE_SHEET", MOBILE_SHEET);
+assertNoDanglingInterpolation("MEASURE_MOBILE_SHEET", MEASURE_MOBILE_SHEET);
+
 let quiet = false;
 
 function report(line) {
@@ -1749,11 +1968,90 @@ async function clickOnce(client, selector) {
   })()`);
 }
 
+async function reachSidebarState(client, state) {
+  const current = await client.evaluate("document.documentElement.dataset.sidebar");
+  if (current === state) return true;
+
+  if ((await clickOnce(client, '[data-slot="site-sidebar-trigger"]')) !== true) return false;
+
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const next = await client.evaluate("document.documentElement.dataset.sidebar");
+    if (next === state) return true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return false;
+}
+
+async function measureCollapsedRail(client, allControls = false) {
+  if (!(await reachSidebarState(client, "collapsed"))) {
+    return { missing: SIDEBAR_TOGGLE };
+  }
+  await client.settle();
+
+  const measured = JSON.parse(await client.evaluate(MEASURE));
+
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand again` };
+  }
+  await client.settle();
+
+  return { controls: measured.controls.filter((control) => allControls || control.shell === true) };
+}
+
+async function measureDesktopShell(client) {
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand` };
+  }
+  await client.settle();
+  const expanded = JSON.parse(await client.evaluate(DESKTOP_SHELL));
+  if (expanded.missing !== undefined) return expanded;
+
+  if (!(await reachSidebarState(client, "collapsed"))) {
+    return { missing: SIDEBAR_TOGGLE };
+  }
+  await client.settle();
+  const collapsed = JSON.parse(await client.evaluate(DESKTOP_SHELL));
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand again` };
+  }
+  await client.settle();
+  if (collapsed.missing !== undefined) return collapsed;
+
+  return { collapsed, expanded };
+}
+
+async function measureInBothSidebarStates(client, read) {
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand` };
+  }
+  await client.settle();
+  const expanded = await read();
+  if (expanded.missing !== undefined) return expanded;
+
+  if (!(await reachSidebarState(client, "collapsed"))) {
+    return { missing: SIDEBAR_TOGGLE };
+  }
+  await client.settle();
+  const collapsed = await read();
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand again` };
+  }
+  await client.settle();
+  if (collapsed.missing !== undefined) return collapsed;
+
+  return { collapsed, expanded };
+}
+
 async function measureMediaWorkbench(client, descriptor) {
-  return JSON.parse(await client.evaluate(MEDIA_WORKBENCH(descriptor.kind)));
+  return measureInBothSidebarStates(client, async () =>
+    JSON.parse(await client.evaluate(MEDIA_WORKBENCH(descriptor.kind))),
+  );
 }
 
 async function measureCropperSkeletonLoad(client) {
+  if (!(await reachSidebarState(client, "expanded"))) {
+    return { missing: `${SIDEBAR_TOGGLE} could not expand` };
+  }
   await client.settle();
   const read = async () => JSON.parse(await client.evaluate(CROPPER_SKELETON));
   const before = await read();
@@ -1827,7 +2125,7 @@ async function readIconResultsState(client) {
 }
 
 async function measureIconResults(client) {
-  return readIconResultsState(client);
+  return measureInBothSidebarStates(client, () => readIconResultsState(client));
 }
 
 async function pollUntil(client, expression) {
@@ -1836,6 +2134,48 @@ async function pollUntil(client, expression) {
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
   return false;
+}
+
+async function measureMobileSheet(client) {
+  const scrollY = Math.round(await client.evaluate("window.scrollY"));
+
+  if ((await clickOnce(client, '[data-slot="site-sidebar-trigger"]')) !== true) {
+    return { missing: SIDEBAR_TOGGLE };
+  }
+
+  const opened = await pollUntil(
+    client,
+    `(() => {
+      const trigger = document.querySelector('[data-slot="site-sidebar-trigger"]');
+      return trigger !== null &&
+        trigger.getAttribute('aria-expanded') === 'true' &&
+        document.querySelector('[data-mobile="true"]') !== null;
+    })()`,
+  );
+  if (!opened) return { missing: `${SIDEBAR_TOGGLE} could not open the mobile Sheet` };
+  await client.settle();
+
+  const reading = JSON.parse(await client.evaluate(MOBILE_SHEET));
+  const controls = JSON.parse(await client.evaluate(MEASURE_MOBILE_SHEET));
+
+  if ((await clickOnce(client, '[data-mobile="true"] [data-slot="sheet-close"]')) !== true) {
+    return { missing: "the Sheet close control" };
+  }
+
+  const closed = await pollUntil(
+    client,
+    `(() => {
+      const trigger = document.querySelector('[data-slot="site-sidebar-trigger"]');
+      return trigger !== null &&
+        trigger.getAttribute('aria-expanded') === 'false' &&
+        document.querySelector('[data-mobile="true"]') === null;
+    })()`,
+  );
+  if (!closed) return { missing: `${SIDEBAR_TOGGLE} could not close the mobile Sheet` };
+  await client.settle();
+  await client.evaluate(`window.scrollTo(0, ${scrollY})`);
+
+  return { ...reading, controls: controls.controls ?? [] };
 }
 
 async function caretInFirstBlock(client, block) {
@@ -2812,6 +3152,7 @@ function judgeRowBox(box) {
 function context({ client, page, pointer, scheme, section, shape }) {
   const readings = new Map();
   const cache = new Map();
+  const wide = shape.width >= SIDEBAR_FROM;
   return {
     carriers: [...(page.carriers ?? []), ...(section?.carriers ?? [])],
     client,
@@ -2834,6 +3175,7 @@ function context({ client, page, pointer, scheme, section, shape }) {
     scheme,
     section,
     shape,
+    wide,
   };
 }
 
@@ -2954,7 +3296,6 @@ async function measureCropperGeometry(client) {
 }
 
 async function openPage(client, baseUrl, page) {
-  await client.send("Network.setCookie", { name: "toolbox-locale", value: "zh-CN", url: baseUrl });
   await client.navigate(`${baseUrl}${page.path}`);
   if (page.fileInput !== undefined) {
     const count = page.fileCount ?? 1;
@@ -2982,9 +3323,12 @@ async function openSection(client, page, section, shape) {
   if (section.tab !== null && !desktopCover) await selectTab(client, section.tab);
   await waitForControls(
     client,
-    [...page.controls, ...section.controls].filter(
-      (name) => !isCoverDesktopGroup(page, shape, name),
-    ),
+    [
+      ...page.controls.filter(
+        (name) => shape.width >= SIDEBAR_FROM || !CATEGORY_NAMES.includes(name),
+      ),
+      ...section.controls,
+    ].filter((name) => !isCoverDesktopGroup(page, shape, name)),
   );
 }
 
@@ -3274,12 +3618,15 @@ export {
   MEASURE,
   MEDIA_WORKBENCH,
   measureBlockMenus,
+  measureCollapsedRail,
   measureConvertMenu,
   measureCropperGeometry,
   measureCropperSkeletonLoad,
+  measureDesktopShell,
   measureFileMenu,
   measureIconResults,
   measureMediaWorkbench,
+  measureMobileSheet,
   measureRowFit,
   measureSlashMenu,
   measureTableControl,
@@ -3300,7 +3647,24 @@ export {
   selectRatio,
   selectTab,
   selectTextOnce,
+  SHELL_RAIL_WIDTH,
+  SHELL_HEADER_HEIGHT,
+  SHELL_NOTE_EDITOR,
+  SHELL_NOTE_EDITOR_PATH,
+  SHELL_NOTE_MARK,
+  SHELL_SHEET_CLOSE,
+  SHELL_SHEET_DESCRIPTION,
+  SHELL_SHEET_TITLE,
+  SHELL_SHEET_WIDTH,
+  SHELL_SIDEBAR_WIDTH,
+  SHELL_CONTENT_PADDING,
+  CATEGORY_NAMES,
+  CATEGORY_SLUGS,
+  TOOL_COLUMN_WIDTH,
   TOOL_WIDE_FROM,
+  CATEGORY_CARD_GAP,
+  CATEGORY_CARD_MAX,
+  CATEGORY_CARD_MIN,
   SLASH_MENU_CAP,
   SLASH_MENU_VIEWPORT_GUARD,
   SPAN_RESOLUTION,

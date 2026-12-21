@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { toolPath, tools } from "@/tools/registry";
 
 /**
- * The registry is what the Category pages, the Front Page, the sitemap and
+ * The registry is what the Category pages, the landing Category, the sitemap and
  * the routes all read, so a bad entry breaks several things at once. These tests
  * guard the shape of the list — they grow in value as Tools are added.
  */

@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useLocale } from "@/lib/locale/locale-provider";
 
 import { IMAGE_ACCEPT } from "../core/admission";
 import { commandById } from "../core/commands";
@@ -38,7 +37,6 @@ export interface ImageOpenRequest {
 const AT_THE_CARET: ImageDestination = { kind: "caret" };
 
 export function ImageInsert({ onFile, openRequest }: ImageInsertProps) {
-  const { t } = useLocale();
   const input = useRef<HTMLInputElement | null>(null);
   /** Where the file this open returns belongs; spent by the pick that answers it. */
   const destination = useRef<ImageDestination>(AT_THE_CARET);
@@ -71,7 +69,7 @@ export function ImageInsert({ onFile, openRequest }: ImageInsertProps) {
   return (
     <>
       <Button
-        aria-label={t(IMAGE_INSERT_LABEL)}
+        aria-label={IMAGE_INSERT_LABEL}
         className="touch-target size-11"
         onClick={() => {
           // The toolbar's own button inserts at the caret; only a request from a menu
@@ -86,7 +84,7 @@ export function ImageInsert({ onFile, openRequest }: ImageInsertProps) {
       </Button>
       <input
         accept={IMAGE_ACCEPT}
-        aria-label={t("插入图片文件")}
+        aria-label="插入图片文件"
         className="sr-only"
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];

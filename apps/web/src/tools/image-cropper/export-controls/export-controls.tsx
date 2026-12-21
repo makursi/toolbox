@@ -2,7 +2,6 @@
 
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useLocale } from "@/lib/locale/locale-provider";
 
 import {
   QUALITY_MAX,
@@ -28,12 +27,11 @@ export function ExportControls({
   onFormatChange: (format: ExportFormat) => void;
   onQualityChange: (quality: number) => void;
 }) {
-  const { t } = useLocale();
   return (
     <section className="flex flex-col gap-4" data-slot="cropper-export-controls">
       <div className="flex flex-col gap-2">
         <h3 className="text-[18px] leading-[1.45] font-semibold" id="cropper-format-heading">
-          {t(formatHeading)}
+          {formatHeading}
         </h3>
         <ToggleGroup
           aria-labelledby="cropper-format-heading"
@@ -67,9 +65,9 @@ export function ExportControls({
 
       {exportFormatSpecs[format].quality && (
         <div className="flex flex-col gap-2">
-          <Label htmlFor="cropper-quality">{t(qualityLabel)}</Label>
+          <Label htmlFor="cropper-quality">{qualityLabel}</Label>
           <input
-            aria-label={t(qualityLabel)}
+            aria-label={qualityLabel}
             className="touch-target h-11 w-full accent-[var(--site-text)]"
             disabled={disabled}
             id="cropper-quality"

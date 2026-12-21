@@ -5,7 +5,6 @@ import { Fragment, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { useLocale } from "@/lib/locale/locale-provider";
 
 import type { ImageRefusal } from "../core/admission";
 import { commandsInGroup, type CommandSpec } from "../core/commands";
@@ -53,7 +52,6 @@ export function EditorToolbar({
   imageRequest,
   onImportRefusal,
 }: EditorToolbarProps) {
-  const { t } = useLocale();
   const state = useEditorCommandState(editor);
   const historyReasonId = useId();
 
@@ -67,7 +65,7 @@ export function EditorToolbar({
      * content column's width (`apps/web/src/tools/rich-text-editor/rules.md`).
      */
     <div
-      aria-label={t("编辑器工具栏")}
+      aria-label="编辑器工具栏"
       className="mx-auto flex w-fit max-w-full items-center gap-2 rounded-lg border border-border bg-background p-1"
       data-slot="rich-text-toolbar"
       role="toolbar"
@@ -91,19 +89,19 @@ export function EditorToolbar({
             <Fragment key={command.id}>
               <Button
                 aria-describedby={describedBy}
-                aria-label={t(command.label)}
+                aria-label={command.label}
                 className="touch-target size-11 shrink-0"
                 disabled={disabled}
                 onClick={() => run(command)}
                 size="icon"
-                title={t(reason ?? undefined)}
+                title={reason ?? undefined}
                 variant="ghost"
               >
                 <span aria-hidden className={`icon ${command.icon}`} />
               </Button>
               {reason === null ? null : (
                 <span className="sr-only" id={describedBy}>
-                  {t(reason)}
+                  {reason}
                 </span>
               )}
             </Fragment>
@@ -135,11 +133,11 @@ export function EditorToolbar({
               saveStatus === "failed" ? "text-foreground" : "text-muted-foreground"
             }`}
           >
-            {t(SAVE_STATUS_TEXT[saveStatus])}
+            {SAVE_STATUS_TEXT[saveStatus]}
           </output>
           {saveStatus === "failed" ? (
             <Button className="touch-target h-11 px-2.5 text-xs" onClick={onRetry} variant="ghost">
-              {t(SAVE_RETRY_LABEL)}
+              {SAVE_RETRY_LABEL}
             </Button>
           ) : null}
         </div>

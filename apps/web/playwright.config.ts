@@ -42,21 +42,6 @@ export default defineConfig({
 
   use: {
     baseURL: BASE_URL,
-    storageState: {
-      cookies: [
-        {
-          name: "toolbox-locale",
-          value: "zh-CN",
-          domain: "127.0.0.1",
-          path: "/",
-          expires: -1,
-          httpOnly: false,
-          secure: false,
-          sameSite: "Lax",
-        },
-      ],
-      origins: [],
-    },
     viewport: { width: 1280, height: 900 },
     trace: "retain-on-failure",
   },

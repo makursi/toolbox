@@ -4,8 +4,6 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 
-import type { Locale } from "@/lib/locale/locale";
-
 import type { ExecutedBlockOperationId } from "../core/block";
 import { moveBlockIndex } from "../core/block";
 import { CODE_LANGUAGE_ATTRIBUTE } from "../core/code-language";
@@ -462,7 +460,6 @@ function deleteBlock(editor: Editor, pos: number): void {
  * settles asynchronously and can be refused.
  */
 export interface BlockOperationHandlers {
-  readonly locale?: Locale;
   /** The clipboard write settled: `true` written, `false` refused. */
   readonly onClipboardResult: (written: boolean) => void;
 }
@@ -600,7 +597,7 @@ const BLOCK_EXECUTORS: Record<
   duplicate: (editor, pos) => duplicateBlock(editor, pos),
   "copy-text": (editor, pos, handlers) => copyBlockText(editor, pos, handlers),
   "reset-format": (editor, pos) => resetBlockFormat(editor, pos),
-  "download-image": (editor, pos, handlers) => {
+  "download-image": (editor, pos) => {
     const source = blockAt(editor.state.doc, pos);
     if (source === null || source.node.type.name !== "image") return;
 
@@ -611,7 +608,7 @@ const BLOCK_EXECUTORS: Record<
      * A stored picture's bytes are fetched, so this action settles asynchronously; the row has no line
      * to report a failure on, and the focus move does not wait for the file.
      */
-    void downloadImageSource(alt, src, { locale: handlers.locale }).catch(() => {});
+    void downloadImageSource(alt, src).catch(() => {});
     editor.view.focus();
   },
   "clear-table": (editor, pos) => clearTableCells(editor, pos),

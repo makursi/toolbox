@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useLocale } from "@/lib/locale/locale-provider";
-
 import { exportSize } from "../../core/export-size";
 import { exportFormatSpecs, type ExportSettings } from "../../core/formats";
 import type { CropFrame } from "../../core/frame";
@@ -27,7 +25,6 @@ export type ExportResult = {
 export type ExportSource = { file: File; name: string; format: ImageFormat };
 
 export function useExport(output: OutputState) {
-  const { locale } = useLocale();
   const [status, setStatus] = useState<ExportStatus>("idle");
   const [result, setResult] = useState<ExportResult | null>(null);
   const running = useRef(false);
@@ -67,7 +64,7 @@ export function useExport(output: OutputState) {
         const blob = await encodeImage(bitmap, frame, size, settings, orientation, circle);
         if (generation.current !== runGeneration) return;
 
-        const name = outputName(source.name, exportFormatSpecs[settings.format].extension, locale);
+        const name = outputName(source.name, exportFormatSpecs[settings.format].extension);
         setResult({
           name,
           blob,
@@ -91,7 +88,7 @@ export function useExport(output: OutputState) {
         if (generation.current !== runGeneration) setStatus("idle");
       }
     },
-    [locale],
+    [],
   );
 
   const currentResult = result !== null && sameOutput(result.output, output) ? result : null;

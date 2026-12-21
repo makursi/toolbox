@@ -1,5 +1,3 @@
-import type { Locale } from "@/lib/locale/locale";
-
 import { imageDocumentSrc } from "../core/image";
 import { imageFileName } from "../core/naming";
 
@@ -72,7 +70,6 @@ export interface DownloadDependencies {
    * function that answers without a socket.
    */
   readonly fetch?: typeof fetch;
-  readonly locale?: Locale;
 }
 
 /** One image's download before the browser is handed it: the bytes and the name. */
@@ -105,7 +102,7 @@ export async function imageDownloadFile(
   if (parsed !== null) {
     return {
       blob: new Blob([parsed.bytes], { type: parsed.mime }),
-      fileName: imageFileName(alt, parsed.mime, new Date(), dependencies.locale),
+      fileName: imageFileName(alt, parsed.mime, new Date()),
     };
   }
 
@@ -144,7 +141,7 @@ export async function imageDownloadFile(
 
   return {
     blob: new Blob([bytes], { type: mime }),
-    fileName: imageFileName(alt, mime, new Date(), dependencies.locale),
+    fileName: imageFileName(alt, mime, new Date()),
   };
 }
 

@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ToolCard } from "@/components/tool-card/tool-card";
-import { translate } from "@/lib/locale/locale";
-import { getLocale } from "@/lib/locale/server-locale";
 import { siteDescription, shareMetadata } from "@/lib/site";
 import { categories, categoryBySlug, toolsInCategory } from "@/tools/categories";
 
@@ -25,13 +23,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const category = categoryFor(slug);
 
-  const locale = await getLocale();
-  const title = translate(locale, category.title);
-  const description = translate(locale, siteDescription);
   return {
-    title,
-    description,
-    ...shareMetadata(title, description, locale),
+    title: category.title,
+    description: siteDescription,
+    ...shareMetadata(category.title, siteDescription),
   };
 }
 
@@ -39,25 +34,24 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const category = categoryFor(slug);
   const tools = toolsInCategory(category.slug);
-  const locale = await getLocale();
 
   return (
-    <div className="section-page" data-slot="category-page">
+    <div
+      className="mx-auto w-full max-w-[960px] px-4 py-12 sm:py-24 md:max-w-none"
+      data-slot="category-page"
+    >
       <div className="flex flex-col gap-10 sm:gap-14">
         <header className="reveal">
-          <h1 className="leading-[1.3]">{translate(locale, category.title)}</h1>
+          <h1 className="text-[34px] leading-[1.3] font-semibold">{category.title}</h1>
         </header>
 
         <section className="reveal reveal-second">
           {tools.length === 0 ? (
-            <p
-              className="section-empty text-sm leading-[1.45] text-muted-foreground"
-              data-slot="category-empty"
-            >
-              {translate(locale, "这个分类还没有工具。")}
+            <p className="text-sm leading-[1.45] text-muted-foreground" data-slot="category-empty">
+              这个分类还没有工具。
             </p>
           ) : (
-            <div className="section-grid">
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(480px,1fr))]">
               {tools.map((tool) => (
                 <ToolCard key={tool.slug} tool={tool} />
               ))}

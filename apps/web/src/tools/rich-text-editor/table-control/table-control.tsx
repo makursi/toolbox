@@ -10,7 +10,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useLocale } from "@/lib/locale/locale-provider";
 
 import { commandById } from "../core/commands";
 import { TABLE_MENU_LABEL, TABLE_OPERATIONS, type TableOperationId } from "../core/table";
@@ -26,7 +25,6 @@ export interface TableControlProps {
 }
 
 export function TableControl({ editor }: TableControlProps) {
-  const { t } = useLocale();
   /*
    * Whether the menu is closing because one of its own actions ran: every action
    * chains `.focus()`, so a commit must not have the focus pulled back to the button.
@@ -47,7 +45,7 @@ export function TableControl({ editor }: TableControlProps) {
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
-          aria-label={t(command.label)}
+          aria-label={command.label}
           className="touch-target size-11"
           size="icon"
           variant="ghost"
@@ -57,7 +55,7 @@ export function TableControl({ editor }: TableControlProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        aria-label={t(TABLE_MENU_LABEL)}
+        aria-label={TABLE_MENU_LABEL}
         /*
          * The menu keeps the Tool's own name rather than the trigger's: the registry
          * names it from the trigger with `aria-labelledby`, which would also silence
@@ -82,7 +80,7 @@ export function TableControl({ editor }: TableControlProps) {
             key={operation.id}
             onSelect={() => run(operation.id)}
           >
-            {t(operation.label)}
+            {operation.label}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

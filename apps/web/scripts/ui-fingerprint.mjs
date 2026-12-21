@@ -12,19 +12,16 @@ const SHELL_ANCHORS = [
   "site-header-inner",
   "site-nav",
   "site-nav-link",
-  "language-toggle",
+  "shell-note",
 ];
 
-const DESKTOP_MIN_WIDTH = 768;
+const SIDEBAR_ANCHORS = new Set(["site-nav", "site-nav-link", "shell-note"]);
+
+const SIDEBAR_DESKTOP_MIN_WIDTH = 768;
 
 const DESKTOP_WORKBENCH_WIDTH = 1280;
 
 const PAGES = [
-  {
-    anchors: [...SHELL_ANCHORS, "front-page", "tool-card", "tool-card-title", "tool-card-cover"],
-    name: "front",
-    path: "/",
-  },
   {
     anchors: [...SHELL_ANCHORS, "category-page", "category-empty"],
     name: "category-dev",
@@ -222,7 +219,9 @@ const anchorsForView = (page, width) => {
     width >= DESKTOP_WORKBENCH_WIDTH && page.desktopAnchors !== undefined
       ? page.desktopAnchors
       : page.anchors;
-  return anchors;
+  return width >= SIDEBAR_DESKTOP_MIN_WIDTH
+    ? anchors
+    : anchors.filter((name) => !SIDEBAR_ANCHORS.has(name));
 };
 
 const VIEWPORTS = [360, 390, 768, 1024, 1280];
@@ -423,17 +422,12 @@ async function capture(baseUrl, outFile) {
         width,
         height: 900,
         deviceScaleFactor: 1,
-        mobile: width < DESKTOP_MIN_WIDTH,
+        mobile: width < SIDEBAR_DESKTOP_MIN_WIDTH,
       });
       await client.send("Emulation.setEmulatedMedia", {
         features: [{ name: "prefers-color-scheme", value: scheme }],
       });
 
-      await client.send("Network.setCookie", {
-        name: "toolbox-locale",
-        value: "zh-CN",
-        url: baseUrl,
-      });
       await client.navigate(url, {
         beforeHydration: async () => {
           await firstFrame(client, url);

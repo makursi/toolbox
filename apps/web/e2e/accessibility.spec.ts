@@ -30,7 +30,6 @@ import { open } from "./tool-page";
 const SCHEMES = ["light", "dark"] as const;
 
 const ROUTES = [
-  "/",
   "/categories/dev",
   "/categories/convert",
   "/categories/media",
@@ -98,16 +97,19 @@ for (const scheme of SCHEMES) {
 }
 
 for (const scheme of SCHEMES) {
-  test.describe(`the mobile Front Page in the ${scheme} scheme`, () => {
+  test.describe(`the open mobile Sheet in the ${scheme} scheme`, () => {
     test.use({ colorScheme: scheme, viewport: { width: 390, height: 900 } });
 
-    test("axe finds no violations on the mobile Front Page", async ({ page }) => {
-      await open(page, "/");
+    test("axe finds no violations with the Sheet open", async ({ page }) => {
+      await open(page, "/categories/convert");
       await expect(page.locator("html")).toHaveAttribute("data-color-scheme", scheme);
+
+      await page.getByRole("button", { name: "切换分类侧栏", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "分类侧栏", exact: true })).toBeVisible();
 
       const violations = await violationsFor(page);
 
-      expect(violations, `axe violations on the mobile Front Page in ${scheme}`).toEqual([]);
+      expect(violations, `axe violations with the mobile Sheet open in ${scheme}`).toEqual([]);
     });
   });
 }

@@ -16,7 +16,6 @@ const CATEGORY_TOOLS = CATEGORIES.map((category) => ({
   tools: TOOLS.filter((tool) => tool.category === category.slug).map((tool) => ({
     path: tool.path,
     title: tool.title,
-    story: tool.story,
   })),
 }));
 
@@ -52,7 +51,6 @@ for (const category of CATEGORY_TOOLS) {
 
     for (const [index, tool] of category.tools.entries()) {
       await expect(cards.nth(index)).toContainText(tool.title);
-      await expect(cards.nth(index)).toContainText(tool.story);
       await expect(links.nth(index)).toHaveAttribute("href", tool.path);
     }
 
@@ -71,7 +69,7 @@ test("an unknown Category slug shows the 404 page", async ({ page }) => {
   await expect(main(page).locator('[data-slot="tool-card"]')).toHaveCount(0);
 });
 
-test("the sitemap lists every Category page and every Tool page, and the Front Page", async ({
+test("the sitemap lists every Category page and every Tool page, and not the root", async ({
   page,
 }) => {
   const response = await page.request.get("/sitemap.xml");
@@ -84,8 +82,8 @@ test("the sitemap lists every Category page and every Tool page, and the Front P
     return new URL(location).pathname;
   });
 
+  expect(paths).not.toContain("/");
   expect(paths).toEqual([
-    "/",
     ...CATEGORIES.map((category) => `/categories/${category.slug}`),
     ...TOOL_PATHS,
   ]);

@@ -2,8 +2,6 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
-import { useLocale } from "@/lib/locale/locale-provider";
-
 import type { CommandSpec } from "../core/commands";
 import { SLASH_MENU_GROUP_LABEL, SLASH_MENU_LABEL } from "../core/copy";
 import { revealScrollTop } from "../core/menu-scroll";
@@ -109,7 +107,6 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
   { className, items, command, tabsToApply = false },
   ref,
 ) {
-  const { t } = useLocale();
   const [selected, setSelected] = useState(0);
   const root = useRef<HTMLDivElement>(null);
 
@@ -194,7 +191,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
      * that layer rather than gaining the row's.
      */
     <div
-      aria-label={t(SLASH_MENU_LABEL)}
+      aria-label={SLASH_MENU_LABEL}
       className={className === undefined ? MENU_CLASS : `${MENU_CLASS} ${className}`}
       ref={root}
       role="menu"
@@ -215,9 +212,9 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
            * the element; `min-w-0` releases its UA `min-inline-size` so the rows still
            * clamp.
            */
-          <fieldset aria-label={t(label)} className="min-w-0" key={group.start}>
+          <fieldset aria-label={label} className="min-w-0" key={group.start}>
             <p aria-hidden className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
-              {t(label)}
+              {label}
             </p>
             {group.rows.map(({ index, item }) => (
               <button
@@ -236,7 +233,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
                 type="button"
               >
                 <span aria-hidden className={`icon ${item.icon} shrink-0`} />
-                <span className="truncate">{t(item.label)}</span>
+                <span className="truncate">{item.label}</span>
               </button>
             ))}
           </fieldset>

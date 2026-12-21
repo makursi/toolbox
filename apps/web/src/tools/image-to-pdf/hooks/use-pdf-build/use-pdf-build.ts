@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useLocale } from "@/lib/locale/locale-provider";
 import { describeFailure } from "@/tools/image-to-pdf/core/failures";
 import type { Paper } from "@/tools/image-to-pdf/core/geometry";
 import { pdfFileName } from "@/tools/image-to-pdf/core/naming";
@@ -41,7 +40,6 @@ export type PdfResult = {
 };
 
 export function usePdfBuild() {
-  const { locale } = useLocale();
   const [status, setStatus] = useState<BuildStatus>("idle");
   const [result, setResult] = useState<PdfResult | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -89,72 +87,69 @@ export function usePdfBuild() {
     [],
   );
 
-  const start = useCallback(
-    async (pages: readonly PageEntry[], paper: Paper) => {
-      if (pages.length === 0 || running.current) return;
+  const start = useCallback(async (pages: readonly PageEntry[], paper: Paper) => {
+    if (pages.length === 0 || running.current) return;
 
-      const run = generation.current + 1;
-      generation.current = run;
-      const abort = new AbortController();
-      controller.current = abort;
-      running.current = true;
+    const run = generation.current + 1;
+    generation.current = run;
+    const abort = new AbortController();
+    controller.current = abort;
+    running.current = true;
 
-      setResult(null);
-      setFailure(null);
-      // The run's size is known before the first page finishes, so the line
-      // starts at "0 of N" rather than appearing after the first decode.
-      setProgress({ done: 0, total: pages.length });
-      setStatus("building");
+    setResult(null);
+    setFailure(null);
+    // The run's size is known before the first page finishes, so the line
+    // starts at "0 of N" rather than appearing after the first decode.
+    setProgress({ done: 0, total: pages.length });
+    setStatus("building");
 
-      try {
-        // The page sources are handed over transferred: the Worker owns the
-        // bytes while it builds, and the page keeps no partial document.
-        const sources = await Promise.all(pages.map((page) => page.file.arrayBuffer()));
+    try {
+      // The page sources are handed over transferred: the Worker owns the
+      // bytes while it builds, and the page keeps no partial document.
+      const sources = await Promise.all(pages.map((page) => page.file.arrayBuffer()));
 
-        // A cancel during the reads is already a cancelled run: the Worker it
-        // would have spawned is never spawned.
-        if (run !== generation.current) return;
+      // A cancel during the reads is already a cancelled run: the Worker it
+      // would have spawned is never spawned.
+      if (run !== generation.current) return;
 
-        const bytes = await buildInWorker(
-          { paper, pages: sources },
-          {
-            signal: abort.signal,
-            onProgress: (next) => {
-              if (run === generation.current) {
-                setProgress({ done: next.done, total: next.total });
-              }
-            },
+      const bytes = await buildInWorker(
+        { paper, pages: sources },
+        {
+          signal: abort.signal,
+          onProgress: (next) => {
+            if (run === generation.current) {
+              setProgress({ done: next.done, total: next.total });
+            }
           },
-        );
+        },
+      );
 
-        // A Worker that was terminated cannot send, but a result that was
-        // already in flight when the visitor pressed 取消 must not be painted.
-        if (run !== generation.current) return;
+      // A Worker that was terminated cannot send, but a result that was
+      // already in flight when the visitor pressed 取消 must not be painted.
+      if (run !== generation.current) return;
 
-        setResult({ bytes, name: pdfFileName(new Date(), locale) });
-        setStatus("done");
-      } catch (error) {
-        // A cancelled run is not a failure: the form is already back in "not
-        // converted yet", and the console has nothing to explain.
-        if (run !== generation.current || error instanceof BuildCancelled) return;
+      setResult({ bytes, name: pdfFileName(new Date()) });
+      setStatus("done");
+    } catch (error) {
+      // A cancelled run is not a failure: the form is already back in "not
+      // converted yet", and the console has nothing to explain.
+      if (run !== generation.current || error instanceof BuildCancelled) return;
 
-        // The console gets the raw failure; the row gets a sentence that was
-        // written for a visitor.
-        // oxlint-disable-next-line no-console -- a failed build is worth one line, and the interface has only the sentence.
-        console.error("PDF build failed:", error);
-        setFailure(describeFailure(error));
-        setStatus("failed");
-      } finally {
-        // Only the run that owns the form may put it down: a cancelled run's
-        // `finally` must not reopen the form while its replacement is running.
-        if (run === generation.current) {
-          running.current = false;
-          controller.current = null;
-        }
+      // The console gets the raw failure; the row gets a sentence that was
+      // written for a visitor.
+      // oxlint-disable-next-line no-console -- a failed build is worth one line, and the interface has only the sentence.
+      console.error("PDF build failed:", error);
+      setFailure(describeFailure(error));
+      setStatus("failed");
+    } finally {
+      // Only the run that owns the form may put it down: a cancelled run's
+      // `finally` must not reopen the form while its replacement is running.
+      if (run === generation.current) {
+        running.current = false;
+        controller.current = null;
       }
-    },
-    [locale],
-  );
+    }
+  }, []);
 
   return { status, result, failure, progress, start, reset: stop, cancel: stop };
 }

@@ -5,11 +5,9 @@
  */
 import type { Metadata } from "next";
 
-import { translate, type Locale } from "@/lib/locale/locale";
-
 const fallbackUrl = "http://localhost:3000";
 
-export const siteName = "白日梦邮报";
+export const siteName = "马库斯的大书箱";
 
 /**
  * What the site is, in one sentence, for the site's default metadata, each
@@ -37,16 +35,9 @@ export const siteUrl = resolveSiteUrl();
 export function shareMetadata(
   title: string,
   description: string,
-  locale: Locale,
 ): Pick<Metadata, "openGraph" | "twitter"> {
   return {
-    openGraph: {
-      type: "website",
-      siteName: translate(locale, siteName),
-      locale: locale.replace("-", "_"),
-      title,
-      description,
-    },
+    openGraph: { type: "website", siteName, locale: "zh_CN", title, description },
     twitter: { card: "summary", title, description },
   };
 }

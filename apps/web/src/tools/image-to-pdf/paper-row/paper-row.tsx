@@ -1,7 +1,6 @@
 "use client";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useLocale } from "@/lib/locale/locale-provider";
 import { PAPERS, type Paper } from "@/tools/image-to-pdf/core/geometry";
 import { originalSizeHint, paperHeading, paperLabels } from "@/tools/image-to-pdf/core/hints";
 
@@ -48,11 +47,10 @@ export function PaperRow({
   disabled: boolean;
   onChange: (paper: Paper) => void;
 }) {
-  const { t } = useLocale();
   return (
     <section data-slot="pdf-paper">
       <h2 className="text-[18px] leading-[1.45] font-semibold" id="pdf-paper-heading">
-        {t(paperHeading)}
+        {paperHeading}
       </h2>
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
@@ -89,13 +87,13 @@ export function PaperRow({
               key={choice}
               value={choice}
             >
-              {t(paperLabels[choice])}
+              {paperLabels[choice]}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
 
         <p className="text-sm leading-[1.45] text-muted-foreground" id="pdf-paper-hint">
-          {t(originalSizeHint)}
+          {originalSizeHint}
         </p>
       </div>
     </section>

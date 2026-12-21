@@ -6,7 +6,6 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useObjectUrl } from "@/hooks/use-object-url/use-object-url";
-import { useLocale } from "@/lib/locale/locale-provider";
 
 import { DEFAULT_PAPER, type Paper } from "./core/geometry";
 import {
@@ -53,7 +52,6 @@ const SECONDARY_ACTION =
   "h-[42px] border-input bg-card px-[22px] text-base leading-4 font-semibold hover:bg-secondary dark:bg-card dark:hover:bg-secondary";
 
 export function ImageToPdf() {
-  const { t } = useLocale();
   const { pages, refused, addFiles, remove, reorder, clear } = usePageList();
   const { status, result, failure, progress, start, reset, cancel } = usePdfBuild();
   const input = useRef<HTMLInputElement | null>(null);
@@ -142,7 +140,7 @@ export function ImageToPdf() {
         declares for this page (#200).
       */}
       <section data-slot="pdf-add">
-        <h2 className="text-[18px] leading-[1.45] font-semibold">{t(addHeading)}</h2>
+        <h2 className="text-[18px] leading-[1.45] font-semibold">{addHeading}</h2>
 
         {/*
           The dashed box invites a drop while the list is empty; once it holds
@@ -187,19 +185,19 @@ export function ImageToPdf() {
                 onClick={() => input.current?.click()}
                 variant="outline"
               >
-                {t(pickLabel)}
+                {pickLabel}
               </Button>
             </div>
           ) : (
             <>
-              <p className="text-sm leading-[1.45] text-muted-foreground">{t(addMoreLabel)}</p>
+              <p className="text-sm leading-[1.45] text-muted-foreground">{addMoreLabel}</p>
               <Button
                 className={`add-files-button touch-target shrink-0 ${SECONDARY_ACTION}`}
                 disabled={building}
                 onClick={() => input.current?.click()}
                 variant="outline"
               >
-                {t(pickLabel)}
+                {pickLabel}
               </Button>
             </>
           )}
@@ -210,7 +208,7 @@ export function ImageToPdf() {
             pick, or choosing the same file twice would fire no change event.
           */}
           <input
-            aria-label={t("选择图片文件")}
+            aria-label="选择图片文件"
             className="sr-only"
             disabled={building}
             multiple
@@ -231,7 +229,7 @@ export function ImageToPdf() {
         */}
         {refused.length > 0 && (
           <Alert className="mt-4" variant="destructive">
-            <AlertTitle>{t(refusedTitle)}</AlertTitle>
+            <AlertTitle>{refusedTitle}</AlertTitle>
             <div className="col-start-2 flex flex-col gap-1">
               {refused.map((entry, index) => (
                 <p
@@ -239,7 +237,7 @@ export function ImageToPdf() {
                   key={`${entry.name}:${entry.message}:${String(index)}`}
                 >
                   <span className="font-medium">{entry.name}</span>
-                  {`: ${t(entry.message)}`}
+                  {`: ${entry.message}`}
                 </p>
               ))}
             </div>
@@ -250,14 +248,14 @@ export function ImageToPdf() {
       {pages.length > 0 && (
         <section data-slot="pdf-pages">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-[18px] leading-[1.45] font-semibold">{t(pagesHeading)}</h2>
+            <h2 className="text-[18px] leading-[1.45] font-semibold">{pagesHeading}</h2>
             <Button
               className="touch-target h-[26px] border-input bg-card px-2 text-sm leading-none font-semibold hover:bg-secondary dark:bg-card dark:hover:bg-secondary"
               disabled={building}
               onClick={clearPages}
               variant="outline"
             >
-              {t(clearLabel)}
+              {clearLabel}
             </Button>
           </div>
 
@@ -272,7 +270,7 @@ export function ImageToPdf() {
       )}
 
       {pages.length === 0 && (
-        <p className="text-sm leading-[1.45] text-muted-foreground">{t(emptyPages)}</p>
+        <p className="text-sm leading-[1.45] text-muted-foreground">{emptyPages}</p>
       )}
 
       {/*
@@ -298,7 +296,7 @@ export function ImageToPdf() {
             disabled={building || pages.length === 0}
             onClick={() => void start(pages, paper)}
           >
-            {t(convertLabel)}
+            {convertLabel}
           </Button>
           {/*
             The way out of a run that is taking too long. It exists only while
@@ -315,11 +313,11 @@ export function ImageToPdf() {
               onClick={cancel}
               variant="outline"
             >
-              {t(cancelLabel)}
+              {cancelLabel}
             </Button>
           )}
           {blocked !== null && (
-            <p className="text-sm leading-[1.45] text-muted-foreground">{t(blocked)}</p>
+            <p className="text-sm leading-[1.45] text-muted-foreground">{blocked}</p>
           )}
         </div>
 
@@ -334,7 +332,7 @@ export function ImageToPdf() {
           {progress !== null && (
             <div className="flex w-full flex-col gap-2" data-slot="pdf-progress">
               <p className="text-sm leading-[1.45]">
-                {t(progressText(progress.done, progress.total))}
+                {progressText(progress.done, progress.total)}
               </p>
               {/*
                 The site's own two values: a hover-surface track and an ink
@@ -349,7 +347,7 @@ export function ImageToPdf() {
           )}
 
           {status === "failed" && failure !== null && (
-            <p className="text-sm leading-[1.45] text-destructive">{t(failure)}</p>
+            <p className="text-sm leading-[1.45] text-destructive">{failure}</p>
           )}
 
           {status === "done" && result !== null && (
@@ -374,7 +372,6 @@ export function ImageToPdf() {
  * The bytes are immutable for this element's life: a new run is a new result.
  */
 function DownloadLink({ bytes, name }: { bytes: Uint8Array<ArrayBuffer>; name: string }) {
-  const { t } = useLocale();
   const url = useObjectUrl(bytes, "application/pdf");
 
   return (
@@ -389,7 +386,7 @@ function DownloadLink({ bytes, name }: { bytes: Uint8Array<ArrayBuffer>; name: s
         download={name}
         href={url}
       >
-        {t(downloadLabel)}
+        {downloadLabel}
       </a>
     </>
   );

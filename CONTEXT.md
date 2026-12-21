@@ -36,33 +36,30 @@ stuff, library; and "design system", which belongs to the Design doc set
 **App**: A deployable workspace package. Today the only App is `@toolbox/web`.
 _Avoid_: site, project
 
-**Tool Registry**: The single list read by the Front Page, Category pages and
-sitemap. _Avoid_: tool list, manifest, catalog
+**Tool Registry**: The single list of Tools that exist; the Category pages and
+the sitemap both read it. _Avoid_: tool list, manifest, catalog
 
 **Category**: A declared group of Tools. A Tool belongs to exactly one Category,
-and Categories do not nest. The Sections index lists them, and each Category has
-a page that shows its Tools. _Avoid_: type, group, tag; and "classification" for
-the Category itself
+and Categories do not nest; the sidebar lists them, and each Category has a page
+that shows its Tools. _Avoid_: type, group, tag; and "classification" for the
+Category itself
 
 **Category page**: The route `/categories/<slug>` that lists the Tools of one
 Category. _Avoid_: category detail, category view, category listing
 
-**Front Page**: The index at `/`. The first Tool in Registry order leads the
-edition. The remaining Tools appear once each, grouped by Category.
+**Landing Category**: The first Category in definition order that holds at least
+one Tool; when every Category is empty, the first Category. `/` redirects to its
+Category page, and the site has no homepage. _Avoid_: homepage, home page,
+default category
 
-**Masthead**: The publication name linking home, with the English subtitle on
-the Front Page. The compact form leaves room for work.
+**Tool Card**: The card that presents one entry of the Tool Registry on a
+Category page, and the only place a Tool's cover is used. A Tool without a cover
+is set in type instead. _Avoid_: tile, list item, preview
 
-**Sections index**: The six permanent Category links below the Masthead, with
-the current Category underlined.
-
-**Tool Card**: A linked illustrated story for one Tool on the Front Page or a
-Category page. A Tool without a cover is set in type.
-
-**Site name**: The Daydream Post (English) / 白日梦邮报 (Simplified Chinese) —
-the name a visitor sees, in the header, the page titles and a shared link's card
-(`siteName` in `apps/web/src/lib/site.ts`). It is not the Project's name, and
-the two stopped being the same word on 2026-09-18. _Avoid_: brand, product
+**Site name**: 马库斯的大书箱 — the name a visitor sees, in the header, the page
+titles and a shared link's card (`siteName` in `apps/web/src/lib/site.ts`). It
+is not the Project's name, and the two stopped being the same word on
+2026-09-18. _Avoid_: brand, product
 
 **Project**: toolbox — the repository and the workspace packages (`@toolbox/*`),
 which is also what these docs are about. Naming a site is not renaming a
@@ -130,11 +127,10 @@ the **modules**, one per area, each owning its rules and their reasoning.
 _Avoid_: style guide, design guidelines, design system
 
 **Site-level rule**: A rule that binds every Tool because it is about the site
-itself: the shell (Masthead, Sections index, cards, registry, routes), the
-design language, the CSP, the gate and instrument tiers, the Tool contract, the
-copy discipline. It lives in the design doc set or a repo-level ADR, and a Tool
-that breaks it reopens that decision. _Avoid_: common rule, shared rule, public
-rule
+itself: the shell (header, sidebar, cards, registry, routes), the design
+language, the CSP, the gate and instrument tiers, the Tool contract, the copy
+discipline. It lives in the design doc set or a repo-level ADR, and a Tool that
+breaks it reopens that decision. _Avoid_: common rule, shared rule, public rule
 
 **Tool-scoped rule**: A rule that records one Tool's own product decision — its
 page structure, its input model, its export surface, its numbers and wording,

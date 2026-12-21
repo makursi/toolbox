@@ -18,22 +18,69 @@ prose and routes are in `touch-target-claims.md`.
   1024×900, 1280×900, 1440×900. 900 used to be the only height because only
   width was measured; the short screen's defect (the cover preview eating half
   the viewport) is invisible at 900. 375×667 is the owner's own iPhone SE, a
-  width and height needed to check shorter screens. The two wide cases exercise
-  both media workbenches.
+  width and a height that were never in the table before. 1280×900 is #353's and
+  1440×900 is #359's two wide cases; #365 moved the desktop shell's start to
+  768px, so the 768, 1024, 1280 and 1440 cases all read the official Sidebar.
 - **`NARROW_BELOW`** — 768, the site's own `sm` (Mantine's `sm` is 48em,
   Tailwind's `md` is 48rem — the same 768). Below it a Tool page keeps its
   one-column layout; at or above it the cover generator's editor and canvas sit
   side by side. The layout Claim expects this number rather than reading the
   page's `flex-direction`, which would let the check ratify any band, including
   the wrong one.
+- **`SIDEBAR_FROM`** — 768, the width at which the official Sidebar's desktop
+  geometry starts. From it the `hit-areas` reading reaches the collapsed rail;
+  below it the header trigger opens the official mobile Sheet and the same
+  reading reaches the open Sheet's controls. The trigger is a shell control at
+  every width (#366), so `SHELL_CONTROLS` names it.
+- **`SHELL_SIDEBAR_WIDTH`** — 256 (16rem), the expanded official Sidebar's width
+  from 768px up (#365). The `desktop-shell` Claim compares the rendered
+  `site-nav` fixed container against it, the same number as `--sidebar-width`,
+  written here rather than read back from the page.
+- **`SHELL_RAIL_WIDTH`** — 48 (3rem), the collapsed rail's width;
+  `desktop-shell` checks it and the 208px widening of the main area.
+- **`SHELL_SHEET_WIDTH`** — 288 (18rem), the generated Sidebar's mobile Sheet
+  width; `mobile-sheet` compares the rendered `[data-mobile="true"]` box against
+  it rather than reading `--sidebar-width` back from the page.
+- **`SHELL_SHEET_TITLE`** / **`SHELL_SHEET_DESCRIPTION`** /
+  **`SHELL_SHEET_CLOSE`** — 「分类侧栏」「选择要浏览的分类。」「关闭分类侧栏」,
+  the localized accessible strings `mobile-sheet` holds the open Sheet to.
+- **`SHELL_NOTE_MARK`** / **`SHELL_NOTE_EDITOR`** / **`SHELL_NOTE_EDITOR_PATH`**
+  — 「本地运行」, the editor
+  exception 「文档在本机，插入的图片上传到本站。」 and
+  `/tools/rich-text-editor`: `mobile-sheet` expects the footer note's
+  `aria-label` to follow the page.
+- **`SHELL_CONTENT_PADDING`** — 16, the shared horizontal padding (#360): the
+  header inner row and every page content wrapper carry `px-4`; the official
+  Sidebar rows use the registry's own `SidebarGroup p-2` plus menu-row `p-2`
+  instead (#365). `desktop-shell` holds a Category page's content edges to
+  `<main>`'s edges inset by this number instead of reading the page's padding
+  back, and holds a Tool page's or the 404's content box to `<main>`'s left edge
+  inset by it.
+- **`SHELL_HEADER_HEIGHT`** — 61, the site header's measured height (#365):
+  `desktop-shell` holds the header box to it in both sidebar states, so a grown
+  header row goes red.
+- **`TOOL_COLUMN_WIDTH`** — 960, the maximum width of the 404's content column
+  and of a Tool page's content column below 1280px (#361, moved to `md` by
+  #365). `desktop-shell` compares the 404 against `min(960, main width)` at
+  every wide case and Tool pages against it below 1280, so a centred, narrowed
+  or stretched column goes red; the value is written here rather than read off
+  the `max-w-[960px]` class.
 - **`TOOL_WIDE_FROM`** — 1280, Tailwind's `xl` (#395). From this width every
-  Tool page fills the main area. Both media Tools use a desktop workbench. Below
-  this threshold the shared shell keeps min(960, main width). The 404 never uses
-  this number and keeps its 960px column at every width.
+  Tool page drops the 960px cap and fills the main area to the right of the
+  sidebar, and both media Tools enter the desktop workbench (#401); below it the
+  shared shell keeps min(960, main width). The 404 never uses this number and
+  keeps its 960px column at every width.
 - **`COVER_RAIL_WIDTH`** — 288, the Cover generator's fixed desktop rail width
   (#401); **`CROPPER_RAIL_WIDTH`** — 272, the Image cropper's. Both rails of a
   Tool must equal its declared number; the numbers are written here and in the
   page descriptor rather than read back from the class that draws them.
+- **`CATEGORY_CARD_MIN`** — 480, the readable minimum width of a Tool Card's
+  220px-cover-and-text row; **`CATEGORY_CARD_MAX`** — 560, its maximum;
+  **`CATEGORY_CARD_GAP`** — 16, the grid's `gap-4`. Together they give the
+  column threshold `max(1, floor((grid width + gap) / (min + gap)))`: one column
+  below 976px of content width, two from 976 to 1471, three from 1472 to 1967,
+  and so on. The numbers are written here and checked against the rendered
+  `grid-template-columns` track count, never read off the classes.
 - **`POINTERS`** — the two pointers the site keeps apart ("narrow and touch are
   two things", `apps/web/docs/design/layout.md`). Every width runs the desktop
   pass first because it is the strict case for the 44px rule: the touch branch
@@ -85,24 +132,28 @@ prose and routes are in `touch-target-claims.md`.
 
 ## Page hooks
 
-The fourteen page entries cover thirteen routes including the Front Page. The
-Image cropper has separate empty and loaded entries. Every page declares the
-Masthead link 白日梦邮报, the language control (English in this run), theme
-control and all six Section links at every width. A page whose controls exist
-only after a file is dropped names its input in `fileInput`; `afterFile` is an
-optional hook that reaches a state after that file has loaded, and a Claim that
-needs the page list to scroll also names `fileCount` (#200). `layout` asks for
-the cover generator's two-column check; `pinned` marks the Image to PDF result
-row; `selection`, `image`, `table`, `slash`, `upload`, `files` and `convertMenu`
-declare the states a Claim has to be read in; `cropperGeometry` marks the Image
-cropper page the `cropper-geometry` Claim reads, and
-`mediaWorkbench: { kind, railWidth }` marks the Cover generator, loaded Image
-cropper and empty Image cropper entries the desktop workbench claims read at
-1280×900 and 1440×900 (cover 288px rails, cropper 272px). Both Image cropper
-entries also set `resultRow: true` for the below-1280px `pinned-result-row`
-Claim. `isCoverDesktop(page, shape)` is the one desktop-Cover predicate (also
-exported and used by `named-controls`, `section-isolation` and
-`section-presence`), and `isCoverDesktopGroup` shares
+`PAGES` is thirteen page entries over twelve routes (the Image cropper has one
+loaded and one empty entry) and what each must carry. Every page's `controls`
+also carries the shell's shared controls — `切换到`, the wordmark
+`马库斯的大书箱`, the `切换分类侧栏` header trigger and the six `CATEGORY_NAMES`
+(the shell's Category links on every route since #353, the trigger at every
+width since #366). Below 768px the six links exist only while the Sheet is open,
+so the wait in `openSection` skips them at those widths and `named-controls`
+reads them through `measureMobileSheet`'s open-Sheet reading instead. A page
+whose controls exist only after a file is dropped names its input in
+`fileInput`; `afterFile` is an optional hook that reaches a state after that
+file has loaded, and a Claim that needs the page list to scroll also names
+`fileCount` (#200). `layout` asks for the cover generator's two-column check;
+`pinned` marks the Image to PDF result row; `selection`, `image`, `table`,
+`slash`, `upload`, `files` and `convertMenu` declare the states a Claim has to
+be read in; `cropperGeometry` marks the Image cropper page the
+`cropper-geometry` Claim reads, and `mediaWorkbench: { kind, railWidth }` marks
+the Cover generator, loaded Image cropper and empty Image cropper entries the
+desktop workbench claims read at 1280×900 and 1440×900 (cover 288px rails,
+cropper 272px). Both Image cropper entries also set `resultRow: true` for the
+below-1280px `pinned-result-row` Claim. `isCoverDesktop(page, shape)` is the one
+desktop-Cover predicate (also exported and used by `named-controls`,
+`section-isolation` and `section-presence`), and `isCoverDesktopGroup` shares
 the 内容 / 样式 / 导出 exemption with `openSection`. At 1280 and up on Cover the
 three panels are all mounted and there are no tabs, so `openSection` skips
 `selectTab`; `section-isolation`, `section-presence` and the old narrow
@@ -138,8 +189,8 @@ definition in `src/tools/categories.ts`. Each declares the shell's `切换到`, 
 wordmark and the six Category links: the Tool Cards are whole-card links with no
 `.touch-target` control to name, and an empty Category renders the same page
 with only the empty-state line. All six are in `PAGES` so the shell's controls
-are measured at every Category address. The Front Page also checks the lead and
-supporting columns.
+are measured at every Category address, empty or not (#352). `category-convert`
+is also the landing Category page `/` resolves to (#354).
 
 ### tool (Image Converter)
 
@@ -206,8 +257,8 @@ state's 选择图片 control with the shell's controls.
 Both entries declare `mediaWorkbench: { kind, railWidth: 272 }` and
 `resultRow: true`: at 1280×900 and 1440×900 `media-workbench` reads the shared
 three columns, the equal fixed rails, the flexible centre, both rail scroll
-boxes and page scroll, and the fitted stage below the Masthead. The loaded entry
-also sets `cropperGeometry: true` for `cropper-geometry`; its
+boxes and page scroll, and the fitted stage in both sidebar states. The loaded
+entry also sets `cropperGeometry: true` for `cropper-geometry`; its
 `cropper-workbench` Claim reads the left / right allocation, the centre stage
 and 裁切框 readout, and the right-toolbar result feedback in both states. The
 empty entry's `cropper-empty-workbench` Claim reads the kept skeleton, the
@@ -247,16 +298,16 @@ reading, as every other Tool page does.
 
 At 1280×900 and 1440×900 the Cover entry declares
 `mediaWorkbench: { kind: "cover", railWidth: 288 }`. `media-workbench` reads the
-shared columns and fitted preview. The `cover-workbench` Claim reads the three
-all-visible panels, headings, tabs absence, every routine control in its toolbar
-and the complete `COVER_ROUTINE_CONTROLS` inventory (each declared control once,
-visible, inside its declared rail), and `cover-icon-results` wheel-scrolls the
-icon result list to prove it remains scrollable with its scrollbar hidden. At
-these widths the three panels are all mounted and the tab row is gone, so
-`openSection` skips `selectTab` and `named-controls` leaves
-the 内容 / 样式 / 导出 names to `cover-workbench`; `section-isolation`,
-`section-presence`, `column-order`, the two preview claims and `tab-row-pinned`
-remain narrower-than-1280 readings.
+shared columns and fitted preview in both sidebar states, `cover-workbench`
+reads the three all-visible panels, headings, tabs absence, every routine
+control in its toolbar and the complete `COVER_ROUTINE_CONTROLS` inventory (each
+declared control once, visible, inside its declared rail), and
+`cover-icon-results` wheel-scrolls the icon result list to prove it remains
+scrollable with its scrollbar hidden. At these widths the three panels are all
+mounted and the tab row is gone, so `openSection` skips `selectTab` and
+`named-controls` leaves the 内容 / 样式 / 导出 names to `cover-workbench`;
+`section-isolation`, `section-presence`, `column-order`, the two preview claims
+and `tab-row-pinned` remain narrower-than-1280 readings.
 
 ### rich-text-editor
 
@@ -395,12 +446,22 @@ The page's own sweep: every `.touch-target`, landed on whole pixels and read
 with `WALK`, plus the label, its own box, the page's overflow and the overlay.
 Each control also carries whether it sits in the site navigation (`nav`, the
 `named-controls` shell rule) — an ancestor `[data-slot="site-nav"]` or
-`nav[aria-label="分类"]`. The walk is built from `LABEL` and `WALK`; the landing
-is where a row's fractional top would otherwise make the same 44px control
-measure differently from one visit to the next (the cover tab row read 43 one
-pass and 41 the next with only the scroll position different, #91). The page is
-landed by scrolling/positioning the control so its box starts on an integer; the
-walk then answers in whole pixels.
+`nav[aria-label="分类"]`, so the open Sheet's links count too — and inside the
+header or navigation (`shell`, the collapsed rail's subject). The walk is built
+from `LABEL` and `WALK`; the landing is where a row's fractional top would
+otherwise make the same 44px control measure differently from one visit to the
+next (the cover tab row read 43 one pass and 41 the next with only the scroll
+position different, #91). The page is landed by scrolling/positioning the
+control so its box starts on an integer; the walk then answers in whole pixels.
+
+### `MEASURE_MOBILE_SHEET`
+
+The controls inside the open mobile Sheet, read by `read` with the same
+arithmetic. The Sheet is fixed and its close control, six 44px links and shell
+note fit every narrow viewport, so this reading neither scrolls nor lands a
+control: `read` is applied to each `.touch-target` inside `[data-mobile="true"]`
+(#366). `measureMobileSheet` returns the lines as `controls`, and `hit-areas`
+prints each with the `(open sheet)` state suffix.
 
 ### `FILE_MENU`
 
@@ -566,8 +627,10 @@ value, every slot the workbench claims render, the five cropper groups from the
 exported `CROPPER_SETTINGS_GROUPS` roster, crop readout text, empty pick button,
 tabs, and every `.touch-target` except the ~50 `.cover-icon-option` rows (each
 with its rail, visibility, disabled state and box). `measureMediaWorkbench`
-calls it once per context. The page descriptor's `railWidth` (Cover 288, Image
-cropper 272) is the declared fixed width — never read back from the page.
+calls it once with the sidebar expanded and once after reaching `collapsed` and
+settling, then restores `expanded`. The page descriptor's `railWidth` (Cover
+288, Image cropper 272) is the declared fixed width — never read back from the
+page.
 
 ### `CROPPER_SKELETON`
 
@@ -596,21 +659,22 @@ Claim only runs where `resultRow` is declared and the width is below 1280px.
 `scrollbar-width` / `overflow-y`, `scrollTop`, client rect and the page's
 `scrollY` at read time. The helper fires a real CDP `mouseWheel` at the list's
 centre after resetting its `scrollTop` to zero, polls for `scrollTop > 0`, and
-restores both the list and the page before returning the reading.
+restores both the list and the page before returning the reading in both sidebar
+states.
 
 The Claims' predicates and thresholds are the `#401` and review-fix bullets in
 `apps/web/docs/design/instruments.md`: three ordered columns, equal fixed rails
-of the declared width, a centre filling the remaining space, no page or rail
-scroll in either direction, media fitted inside the centre's content box with
-its aspect preserved, Cover's all-visible panels and routine controls with no
-tabs, Image cropper's left / right allocation and centre readout / right result
-feedback, the empty skeleton's visible disabled side controls, and the icon
-list's hidden scrollbar with wheel scrolling. The #398 review fix adds the
-complete `COVER_ROUTINE_CONTROLS` inventory to the Cover claim, the restored
-below-1280px `pinned-result-row` claim, and `cropper-load-stable`'s
-empty-to-loaded skeleton comparison (positions and widths within ±1px, heights
-for the fixed skeleton slots, not the content-dependent export / result
-heights).
+of the declared width, a flexible centre that takes the workbench remainder and
+grows 208px when the navigation collapses, no page or rail scroll in either
+direction, media fitted inside the centre's content box with its aspect
+preserved, Cover's all-visible panels and routine controls with no tabs, Image
+cropper's left / right allocation and centre readout / right result feedback,
+the empty skeleton's visible disabled side controls, and the icon list's hidden
+scrollbar with wheel scrolling. The #398 review fix adds the complete
+`COVER_ROUTINE_CONTROLS` inventory to the Cover claim, the restored below-1280px
+`pinned-result-row` claim, and `cropper-load-stable`'s empty-to-loaded skeleton
+comparison (positions and widths within ±1px, heights for the fixed skeleton
+slots, not the content-dependent export / result heights).
 
 ### `SELECTION_CLEARANCE`
 
@@ -774,8 +838,11 @@ rather than assuming them, so the printed line says where the difference between
 expression's arithmetic, so the column and the card are measured the same way.
 `layout` is `<main>`'s width. Since #395 the shared Tool page drops its 960px
 cap from 1280px up and fills the main area; below 1280px the column is
-`min(960px, main width)`. The breakpoint uses viewport width. Available width
-excludes the scrollbar.
+`min(960px, main width)`. In the measured 768 and 1024 expanded cases the main
+area is narrower than 960px, and the 1024 collapsed main area is 961px — the
+960px cap is therefore 1px away and passes only through the ±1px tolerance the
+Claim applies; the column's width must equal that reading within 1px, with a
+platform scrollbar part of what is read.
 
 ### `IMAGE_MEASURE`
 
@@ -801,10 +868,100 @@ finds. It returns each card's top, left and label, the button's bottom and
 `window.innerHeight`. The design module's `touch-targets` bullet for
 `format-row` (`apps/web/docs/design/instruments.md`) owns the rule.
 
-### Publication geometry
+### `DESKTOP_SHELL`
 
-`publication-shell` reads the Masthead, Sections, main area and illustrated
-entries directly. See `apps/web/docs/design/instruments.md` for dimensions.
+The desktop shell's rendered geometry, read at 768×900, 1024×900, 1280×900 and
+1440×900 by `desktop-shell` (#359, official-Sidebar geometry #365). The
+expression scrolls the page to the top first — earlier Claims leave it at
+`MEASURE`'s last control — then reads boxes for the site header, the header
+inner row, the wordmark link (`a[href="/"]` inside the inner row), the sidebar
+trigger (`[data-slot="site-sidebar-trigger"]`), the colour-scheme switch
+(`[data-slot="theme-toggle"]`), the official Sidebar's fixed container
+(`[data-slot="site-nav"]`, whose `data-slot` the caller overrides on the
+generated `Sidebar`), the flow gap (`[data-slot="sidebar-gap"]`), the sidebar
+content (`[data-slot="sidebar-content"]`) with its computed `overflow-y`, the
+sidebar footer (`[data-slot="sidebar-footer"]`), `[data-slot="site-main"]` and
+the shell note. Each box carries its rounded edges plus its content edges on the
+header inner row (padding and border taken off), and `viewport` is
+`document.documentElement.clientWidth` by `window.innerHeight` — the client
+width excludes a vertical scrollbar, which is the layout width the shell
+actually fills. It also reads `getComputedStyle(...).position` for the header
+and sidebar. A missing header, inner row, wordmark, trigger, switch, sidebar,
+gap, content, footer or main returns `{ missing }` so the Claim prints a FAIL
+rather than silence. The arithmetic is the design module's `desktop-shell`
+bullet: the header and inner row span `<main>` in both states with the trigger
+at the left content edge before the wordmark and the switch at the right content
+edge, a static 61px header; the fixed sidebar starts at the viewport's left and
+top edges, is 256px wide and viewport-tall in the expanded state and 48px in the
+collapsed one, with the flow gap the same width; main starts at the sidebar's
+right edge and reaches the viewport's right edge; the collapsed rail widens main
+by 208px; `SidebarContent` scrolls (`overflow-y: auto` expanded); the
+`SidebarFooter` and shell note end at the viewport's bottom inside the sidebar.
+
+On a Category page the same expression also reads `[data-slot="category-page"]`:
+its border box and content edges, its h1, its `[data-slot="category-empty"]`
+sentence when there is no grid, the grid (the parent of the first Tool Card's
+link) with its computed `grid-template-columns` track count, and every
+`[data-slot="tool-card"]` box. An empty Category has no grid and no cards, so
+its reading carries the h1 and the empty sentence only. `category` is `null` on
+every other page, so the page-side expression keeps one shape.
+
+On a Tool page or the 404 the same expression reads the single
+`[data-slot="tool-page"]` or `[data-slot="not-found"]` wrapper and its h1.
+`column` is `null` on every Category page, so the page-side expression keeps one
+shape. The wrapper starts at `<main>`'s left edge and its content box at the
+shared `SHELL_CONTENT_PADDING` (16px) left content edge, with the h1 on that
+same edge. The 404 keeps the 960px `TOOL_COLUMN_WIDTH` at most, its width is
+`min(960, main width)` in both sidebar states. A Tool page below
+`TOOL_WIDE_FROM` (1280) has the same min(960, main width) width — the 768 and
+1024 desktop cases have a main area narrower than 960px except the collapsed
+1024 state, which is 961px and stays capped at 960px — while at 1280 and 1440 it
+fills `<main>` (`max-w-none`) so its width equals the main area's width in both
+sidebar states.
+
+The arithmetic the #360 lines judge: the wrapper starts and ends with `<main>`;
+its content edges sit `SHELL_CONTENT_PADDING` (16px) inside `<main>`'s edges;
+the h1, empty sentence and grid start at the left content edge and the grid ends
+at the right content edge; the computed column count must equal
+`max(1, floor((grid width + CATEGORY_CARD_GAP) / (CATEGORY_CARD_MIN + CATEGORY_CARD_GAP)))`;
+and every card is within `CATEGORY_CARD_MIN`..`CATEGORY_CARD_MAX`, inside the
+grid, with the first card at the grid's left edge. The card maximum lives on the
+whole-card link (`md:max-w-[560px]` that #365 moved from `xl`), so the clicked
+box and the drawn card have one width. Every comparison keeps the 1px tolerance
+the other boxes use.
+
+The #361/#395 lines judge the same way: for a Tool page or the 404, each state's
+wrapper left edge equals `<main>`'s left edge, the 404's width equals
+`min(TOOL_COLUMN_WIDTH, main width)`, a Tool page's width equals `main width`
+from `TOOL_WIDE_FROM` up and `min(TOOL_COLUMN_WIDTH, main width)` below it, its
+`contentLeft` equals `<main>`'s left edge plus `SHELL_CONTENT_PADDING`, and the
+h1's left edge equals that content edge, in both the expanded and collapsed
+sidebar states.
+
+### `MOBILE_SHEET`
+
+The mobile Sheet's rendered geometry and accessible controls, read at 360×900,
+375×667 and 390×900 by `mobile-sheet` (#366). The expression reads the
+`[data-mobile="true"]` SheetContent and its `[data-slot="sheet-overlay"]`, the
+`[data-slot="sheet-close"]` control, `[data-slot="sidebar-footer"]` and
+`[data-slot="shell-note"]`, `.site-nav-label` visibility, the six
+`[data-slot="site-nav-link"]` boxes/labels/hrefs/current, and resolves the
+Sheet's `aria-labelledby` / `aria-describedby` to the rendered title and
+description. `viewport` is `document.documentElement.clientWidth` by
+`window.innerHeight`, `overflow` is the page's horizontal overflow while the
+Sheet is open, and the Sheet and overlay carry their computed `position`. A
+missing Sheet, overlay, close control, footer, note or content returns
+`{ missing }` so the Claim prints a FAIL rather than silence. The arithmetic is
+the design module's `mobile-sheet` bullet: the Sheet is fixed at the viewport's
+left/top edge, 288px wide and viewport-tall inside the viewport with no sideways
+overflow and the trigger's `aria-expanded=true`; the overlay is fixed over the
+whole viewport; the role is `dialog`, the title and description resolve to the
+localized strings and the close control has the localized name, a box inside the
+Sheet and ends above the first Category; the six links are in declared order
+with icons, visible names, `/categories/<slug>` hrefs and boxes inside the
+Sheet, top to bottom; the footer ends at the viewport's bottom with the note on
+that bottom edge and inside the Sheet, named per route, visible with its
+sentence shown, and `SidebarContent`'s `overflow-y` is `auto`.
 
 ## Hooks and helpers
 
@@ -927,18 +1084,69 @@ word and return before the write landed. Pressing a control in the pinned row
 can have scrolled the page; the scroll is put back the way the file-menu and
 slash hooks do, so the next Claim reads the page it expected.
 
+### `reachSidebarState(client, state)` and `measureCollapsedRail(client)`
+
+The 768×900, 1024×900, 1280×900 and 1440×900 `hit-areas` readings measure the
+desktop shell in both sidebar states. `reachSidebarState` checks
+`<html data-sidebar>`, presses `[data-slot="site-sidebar-trigger"]` once when it
+is not the wanted state, and waits for the attribute to name that state.
+`measureCollapsedRail(client, allControls = false)` reaches `collapsed`,
+settles, reads `MEASURE` again, puts the sidebar back to `expanded`, and settles
+once more. By default the reading returns only the controls `read` marked
+`shell` — those inside the site header or the site navigation, the header
+trigger, the header wordmark, the header switch, the six icon-only links and the
+shell note — because those are the desktop shell's controls whose 44px must
+survive the rail; the page's other controls were already read in the expanded
+state. On the Cover generator and both Image cropper entries #401 passes
+`allControls = true`, so every `.touch-target` in the workbench is measured
+again under the collapsed sidebar (the media workbench claims read geometry in
+that state too). A toggle that cannot be pressed, a state that never arrives, or
+a restore that fails is a `missing` answer. The FALSIFY entry scoped to
+`[data-sidebar="collapsed"]` `[data-slot="site-nav-link"]` proves the collapsed
+lines can go red; the two 768×900 entries that hide the trigger and the note
+prove those two hit-area lines can go red; the two #401 entries that hide the
+Cover icon rows and 圆形头像 only under `data-sidebar="collapsed"` prove the
+media workbench controls are read in both states.
+
+### `measureDesktopShell(client)`
+
+The `desktop-shell` reading in both sidebar states (#359, official Sidebar and
+Category geometry #360/#361/#365). It ensures the sidebar is expanded through
+`reachSidebarState`, settles, and evaluates `DESKTOP_SHELL`; then toggles it to
+`collapsed` through the same function, settles and evaluates `DESKTOP_SHELL`
+again, and restores `expanded` and settles once more. It returns
+`{ expanded, collapsed }`, or a `{ missing }` when either state cannot be read,
+or naming the toggle when a state cannot be reached. The `desktop-shell` Claim's
+FALSIFY entries rely on this order: the shell-row injections change the expanded
+and/or collapsed readings, the `[data-sidebar="collapsed"]` width, main-area
+`flex`, Category-wrapper caps and collapsed Tool-column injection leave the
+expanded reading green and change only the collapsed one, and the other header,
+shell, Category and Tool/404 injections hit both states because they are not
+scoped to the sidebar attribute. The full list is the `FALSIFY` export; the
+module's `desktop-shell` bullet summarises the 34 entries.
+
 ### `measureMediaWorkbench(client, descriptor)` and `measureIconResults(client)`
 
-`measureMediaWorkbench` reads `MEDIA_WORKBENCH(descriptor.kind)`. Its shared
-reading is cached under `workbench` until the context resets.
+`measureMediaWorkbench` and `measureIconResults` share
+`measureInBothSidebarStates(client, read)`: it ensures the sidebar is expanded,
+settles, reads, reaches `collapsed`, settles, reads, restores `expanded`,
+settles, and returns `{ expanded, collapsed }` or `{ missing }` naming the
+sidebar trigger (or the first state's missing answer). `measureMediaWorkbench`
+reads `MEDIA_WORKBENCH(descriptor.kind)` against the page's `mediaWorkbench`
+descriptor. Each state carries its `sidebar` attribute so the Claim can refuse a
+state that never arrived. The claims module caches the result in `ctx.cache`
+under `workbench` so the shared geometry, Cover, Image cropper and empty-state
+Claims share one toggle per context; any claim that resets the context causes
+one fresh read.
 
 `measureIconResults` reaches the Cover generator's
-`[data-slot="cover-icon-results"]` using `readIconResultsState`. The helper
-resets the list's `scrollTop` to zero, dispatches a real
-`Input.dispatchMouseEvent` `mouseWheel` at the list centre, polls via
-`pollUntil` for `scrollTop > 0`, evaluates `ICON_RESULTS`, then resets the list
-and page scroll. A list that seems present but never moves is returned with
-`scrolled: false` so the Claim goes red rather than treating the wheel as proof.
+`[data-slot="cover-icon-results"]` in both sidebar states, using
+`readIconResultsState` for each. That helper scrolls to the top, resets the
+list's `scrollTop` to zero, dispatches a real `Input.dispatchMouseEvent`
+`mouseWheel` at the list centre, polls via `pollUntil` for `scrollTop > 0`,
+evaluates `ICON_RESULTS`, then resets the list and page scroll. A list that
+seems present but never moves is returned with `scrolled: false` so the Claim
+goes red rather than treating the wheel as proof.
 
 `measureCropperSkeletonLoad` reads `CROPPER_SKELETON` empty, loads the shared
 fixture through the page's own hidden file input, reads the same slots after the
@@ -946,10 +1154,32 @@ stage and a non-empty file row arrive, then presses the page's own 移除 and
 waits for `cropper-empty` to return, returning `{ before, after }` or
 `{ missing }`.
 
+### `measureMobileSheet(client)`
+
+The `mobile-sheet` reading and the open-Sheet `hit-areas` lines (#366). It
+presses `[data-slot="site-sidebar-trigger"]` with `clickOnce`, waits through
+`pollUntil` until the trigger reports `aria-expanded="true"` and
+`[data-mobile="true"]` is in the DOM, settles, evaluates `MOBILE_SHEET` and
+`MEASURE_MOBILE_SHEET`, then presses the Sheet's own `[data-slot="sheet-close"]`
+and waits through `pollUntil` until the Sheet is gone and `aria-expanded` is
+false again, settling once more and restoring the scroll offset recorded before
+it opened. It returns the geometry/accessibility reading plus `controls`, or
+`{ missing }` naming the trigger or Sheet state that did not arrive.
+`mobile-sheet` and `hit-areas` both read through it at narrow widths; the claims
+module caches the result per context (`ctx.cache`) so `named-controls` and
+`hit-areas` share one open/close pair per section, and `ctx.reset()` clears it
+with the cached expressions. The FALSIFY entries that hide a link, the note or
+the close control inside `[data-mobile="true"]` rely on this hook reaching the
+open state before the reading is taken.
+
 ### `pollUntil(client, expression)`
 
-Poll a browser expression up to 80 times at 50ms intervals. Return false if it
-never becomes true.
+One polling loop for both Sheet transitions: it evaluates the page-side
+predicate up to 80 times 50ms apart and returns true as soon as it answers true,
+or false after the last attempt. `measureMobileSheet` calls it twice — once for
+the open state (the trigger's `aria-expanded="true"` and `[data-mobile="true"]`
+present) and once for the closed state (`aria-expanded="false"` and no Sheet) —
+so the two transition predicates are two expressions over one helper.
 
 ### `waitForElement` / `waitForGone` / `clickOnce`
 
@@ -1355,8 +1585,10 @@ object rather than six positional arguments: `client`, `pointer`, `scheme` and
 declares nothing is held to the whole document, the strictest reading, because
 "I did not say" is not "I claim less".
 
-`names` combines page and section controls. `reset` clears both readings and
-cached hook results.
+`wide` is `shape.width >= SIDEBAR_FROM`; `names` is the page's `controls` plus
+the section's. The trigger is in `SHELL_CONTROLS` at every width (#366); `cache`
+is a per-context Map for hook results (`mobile-sheet` uses it), cleared by
+`reset` together with the readings map.
 
 ### `runClaims(scope, ctx, names)` and `runClaim(claim, ctx)`
 
@@ -1414,8 +1646,11 @@ page (#200).
 
 ### `openSection(client, page, section, shape)`
 
-Open the section and wait for every declared page and section control, including
-the six Section links.
+Open one of a page's sections, and wait until every control the page and that
+section name is on the page — the state every Claim is measured in. At narrow
+widths the six Category names are skipped in this wait because their links only
+exist once `measureMobileSheet` opens the Sheet; every other shell control,
+including the trigger, is waited for at every width.
 
 ### `sweep(baseUrl, options)`
 

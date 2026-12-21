@@ -1,8 +1,5 @@
 # A global sidebar, and Categories are pages
 
-> Partly superseded by [ADR-0026](0026-the-front-page-and-masthead.md) for the
-> publication design and navigation.
-
 > **Scope**: this decision binds the site shell — the header, the sidebar and
 > its narrow form, the Category pages and the removed footer — and the
 > site-level rules that own them (`apps/web/docs/design/layout.md`,
